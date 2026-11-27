@@ -11,5 +11,5 @@ test("la fiche Club affiche la ville et calcule la version depuis id_sexe", asyn
   assert.match(api, /version: sexes\.get\(sexeId\)/)
   assert.doesNotMatch(api, /pickFirst\(row, \["version"\]\)/)
   assert.match(page, /label: "Ville", value: club\.ville/)
-  assert.match(page, /label: "Version", value: club\.version/)
+  assert.match(page, /label: "Sexe", value: club\.version/)
 })

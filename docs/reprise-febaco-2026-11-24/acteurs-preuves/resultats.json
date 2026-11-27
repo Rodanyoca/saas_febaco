@@ -1,0 +1,135 @@
+{
+  "scenarios": 32,
+  "results": [
+    {
+      "case": "liste-athletes-desktop",
+      "passed": true
+    },
+    {
+      "case": "liste-coachs-desktop",
+      "passed": true
+    },
+    {
+      "case": "liste-officiels-desktop",
+      "passed": true
+    },
+    {
+      "case": "liste-arbitres-desktop",
+      "passed": true
+    },
+    {
+      "case": "liste-medecins-desktop",
+      "passed": true
+    },
+    {
+      "case": "liste-autres-desktop",
+      "passed": true
+    },
+    {
+      "case": "liste-athletes-mobile",
+      "passed": true
+    },
+    {
+      "case": "liste-coachs-mobile",
+      "passed": true
+    },
+    {
+      "case": "liste-officiels-mobile",
+      "passed": true
+    },
+    {
+      "case": "liste-arbitres-mobile",
+      "passed": true
+    },
+    {
+      "case": "liste-medecins-mobile",
+      "passed": true
+    },
+    {
+      "case": "liste-autres-mobile",
+      "passed": true
+    },
+    {
+      "case": "fiche-edition-athletes",
+      "passed": true
+    },
+    {
+      "case": "fiche-edition-coachs",
+      "passed": true
+    },
+    {
+      "case": "fiche-edition-officiels",
+      "passed": true
+    },
+    {
+      "case": "fiche-edition-arbitres",
+      "passed": true
+    },
+    {
+      "case": "fiche-edition-medecins",
+      "passed": true
+    },
+    {
+      "case": "fiche-edition-autres",
+      "passed": true
+    },
+    {
+      "case": "references-retry-validation-double-submit",
+      "passed": true
+    },
+    {
+      "case": "pagination-recherche-locale",
+      "passed": true
+    },
+    {
+      "case": "erreur-fiche-reprise-athletes",
+      "passed": true
+    },
+    {
+      "case": "erreur-fiche-reprise-coachs",
+      "passed": true
+    },
+    {
+      "case": "erreur-fiche-reprise-officiels",
+      "passed": true
+    },
+    {
+      "case": "erreur-fiche-reprise-arbitres",
+      "passed": true
+    },
+    {
+      "case": "erreur-fiche-reprise-medecins",
+      "passed": true
+    },
+    {
+      "case": "erreur-fiche-reprise-autres",
+      "passed": true
+    },
+    {
+      "case": "viewer-sans-creation",
+      "passed": true
+    },
+    {
+      "case": "territorial-sans-creation",
+      "passed": true
+    },
+    {
+      "case": "historique-athlete-cible-une-lecture",
+      "passed": true
+    },
+    {
+      "case": "erreur-liste-reprise-aucun-resultat-autres",
+      "passed": true
+    },
+    {
+      "case": "erreur-liste-reprise-aucun-resultat-coachs",
+      "passed": true
+    },
+    {
+      "case": "liste-vide-distincte",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "scope": "Composants réels, API et navigation simulées, CSS du build FEBACO ; référence coach FEVOCO réelle."
+}

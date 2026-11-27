@@ -15,6 +15,12 @@ import { getAuthenticationSnapshot } from "@/lib/users/data"
 const denied = () => NextResponse.json({ error: "Les informations saisies ne permettent pas d’accéder au système." }, { status: 401 })
 const dummyHash = hashPassword(randomUUID())
 
+function invalidLoginRequest(reason: "JSON_INVALIDE" | "CORPS_INVALIDE" | "EMAIL_ABSENT" | "MOT_DE_PASSE_ABSENT" | "LONGUEUR_DEPASSEE") {
+  // Temporary local diagnostic: reason only, never credentials or request contents.
+  if (process.env.NODE_ENV === "development") console.warn("[DEBUG-login400]", reason)
+  return NextResponse.json({ error: "Requête invalide." }, { status: 400 })
+}
+
 function clientAddress(request: Request) {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip")?.trim() || "adresse-indisponible"
 }
@@ -22,10 +28,12 @@ function clientAddress(request: Request) {
 export async function POST(request: Request) {
   if (!isMutationOriginAllowed(request)) return NextResponse.json({ error: "Origine refusee." }, { status: 403 })
   let body: { email?: unknown; password?: unknown }
-  try { body = await readAuthJson(request) as { email?: unknown; password?: unknown } } catch { return NextResponse.json({ error: "Requête invalide." }, { status: 400 }) }
-  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Requête invalide." }, { status: 400 })
+  try { body = await readAuthJson(request) as { email?: unknown; password?: unknown } } catch { return invalidLoginRequest("JSON_INVALIDE") }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return invalidLoginRequest("CORPS_INVALIDE")
   const email = typeof body.email === "string" ? body.email.trim() : "", password = typeof body.password === "string" ? body.password : ""
-  if (!email || !password || email.length > 254 || password.length > 1024) return NextResponse.json({ error: "Requête invalide." }, { status: 400 })
+  if (!email) return invalidLoginRequest("EMAIL_ABSENT")
+  if (!password) return invalidLoginRequest("MOT_DE_PASSE_ABSENT")
+  if (email.length > 254 || password.length > 1024) return invalidLoginRequest("LONGUEUR_DEPASSEE")
 
   const now = new Date(), requestId = randomUUID()
   try {

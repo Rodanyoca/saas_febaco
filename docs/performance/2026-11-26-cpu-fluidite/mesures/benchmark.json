@@ -1,0 +1,3354 @@
+{
+  "metadata": {
+    "utc": "2026-11-26T19:29:43.893Z",
+    "node": "v24.16.0",
+    "icu": "78.3",
+    "os": {
+      "platform": "win32",
+      "release": "10.0.26200",
+      "arch": "x64",
+      "cpus": 12,
+      "totalMemory": 8216219648,
+      "freeMemory": 763170816,
+      "loadavg": [
+        0,
+        0,
+        0
+      ]
+    },
+    "concurrency": "single diagnostic process; no build/browser/benchmark launched concurrently by this study; other applications uncontrolled",
+    "businessDay": "2026-11-26 Africa/Kinshasa (fixed source Date)",
+    "network": "closed injected adapters; zero real external calls",
+    "warmups": 2,
+    "rounds": 9,
+    "prototype": "in-memory TS transformation in diagnostic loader only; not delivered application code"
+  },
+  "results": [
+    {
+      "scenario": "athletes-list-federal-api",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 11.02699999999993,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 13.627200000000016,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 7.477999999999952,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 10.583700000000022,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 13.23860000000002,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 9.586500000000001,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 7.170499999999947,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 8.499300000000062,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 8.374000000000024,
+          "repetitions": 3,
+          "jsonBytes": 126402,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 5.333333333333333,
+        "p25": 0,
+        "p75": 5.333333333333333,
+        "min": 0,
+        "max": 5.333333333333333
+      },
+      "elapsedMsPerCall": {
+        "median": 3.1955000000000005,
+        "p25": 2.791333333333341,
+        "p75": 3.6756666666666433,
+        "min": 2.3901666666666492,
+        "max": 4.542400000000005
+      },
+      "jsonBytes": 126402,
+      "logicalReadsPerCall": 4,
+      "logicalRangesPerCall": 5
+    },
+    {
+      "scenario": "athletes-list-territorial-api",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 3.5801999999999907,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 6.27699999999993,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 4.6240999999999985,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 4.8052000000000135,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 5.067899999999895,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 3.973700000000008,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 3.934199999999919,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 5.439399999999978,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 3.860400000000027,
+          "repetitions": 3,
+          "jsonBytes": 63103,
+          "logicalReads": 12,
+          "logicalRanges": 15,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 5.333333333333333,
+        "min": 0,
+        "max": 10.333333333333334
+      },
+      "elapsedMsPerCall": {
+        "median": 1.541366666666666,
+        "p25": 1.311399999999973,
+        "p75": 1.689299999999965,
+        "min": 1.193399999999997,
+        "max": 2.09233333333331
+      },
+      "jsonBytes": 63103,
+      "logicalReadsPerCall": 4,
+      "logicalRangesPerCall": 5
+    },
+    {
+      "scenario": "athlete-detail-known-api",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 0.3664999999999736,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.3017000000000962,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.3127999999999247,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.34799999999995634,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.3243000000001075,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.36170000000004165,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5597000000000207,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.3106000000000222,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.28290000000004056,
+          "repetitions": 3,
+          "jsonBytes": 921,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 10.333333333333334
+      },
+      "elapsedMsPerCall": {
+        "median": 0.10810000000003583,
+        "p25": 0.10353333333334074,
+        "p75": 0.12056666666668055,
+        "min": 0.09430000000001353,
+        "max": 0.18656666666667357
+      },
+      "jsonBytes": 921,
+      "logicalReadsPerCall": 2,
+      "logicalRangesPerCall": 2
+    },
+    {
+      "scenario": "athlete-detail-unknown-api",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.2198999999999387,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.47860000000002856,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.19610000000000127,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.16069999999990614,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.16399999999998727,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.16650000000004184,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.1651000000000522,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.1772000000000844,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.16210000000000946,
+          "repetitions": 3,
+          "jsonBytes": 15,
+          "logicalReads": 6,
+          "logicalRanges": 6,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMsPerCall": {
+        "median": 0.05550000000001395,
+        "p25": 0.05466666666666242,
+        "p75": 0.06536666666666709,
+        "min": 0.05356666666663538,
+        "max": 0.15953333333334285
+      },
+      "jsonBytes": 15,
+      "logicalReadsPerCall": 2,
+      "logicalRangesPerCall": 2
+    },
+    {
+      "scenario": "licence-history-known",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 63,
+          "elapsedMs": 73.5711,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 62,
+          "elapsedMs": 70.17430000000013,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 94,
+          "elapsedMs": 87.76209999999992,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 94,
+          "elapsedMs": 101.16410000000019,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 109,
+          "elapsedMs": 97.14909999999986,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 94,
+          "elapsedMs": 103.34040000000005,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 110,
+          "elapsedMs": 105.0009,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 187,
+          "elapsedMs": 147.53729999999996,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 187,
+          "elapsedMs": 185.05690000000004,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 31.333333333333332,
+        "p25": 31.333333333333332,
+        "p75": 36.666666666666664,
+        "min": 20.666666666666668,
+        "max": 62.333333333333336
+      },
+      "elapsedMsPerCall": {
+        "median": 33.72136666666673,
+        "p25": 29.254033333333307,
+        "p75": 35.0003,
+        "min": 23.391433333333378,
+        "max": 61.68563333333335
+      },
+      "jsonBytes": 8293,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licence-history-known",
+      "variant": "prototype",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 2.1259000000000015,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.503500000000031,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.3074000000001433,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.0433000000000447,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.5251000000000658,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.0613000000000739,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.2699999999999818,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.9743999999998323,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.9118000000000848,
+          "repetitions": 3,
+          "jsonBytes": 8293,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 5
+      },
+      "elapsedMsPerCall": {
+        "median": 0.43580000000004776,
+        "p25": 0.35376666666669127,
+        "p75": 0.5083666666666886,
+        "min": 0.3247999999999441,
+        "max": 0.7086333333333338
+      },
+      "jsonBytes": 8293,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licence-history-unknown",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 125,
+          "elapsedMs": 112.91519999999991,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 94,
+          "elapsedMs": 91.92900000000009,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 156,
+          "elapsedMs": 163.39420000000018,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 63,
+          "elapsedMs": 82.54529999999977,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 94,
+          "elapsedMs": 91.60359999999991,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 124,
+          "elapsedMs": 123.13830000000007,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 110,
+          "elapsedMs": 109.43269999999984,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 124,
+          "elapsedMs": 120.02359999999999,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 157,
+          "elapsedMs": 159.9054000000001,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 41.333333333333336,
+        "p25": 31.333333333333332,
+        "p75": 41.666666666666664,
+        "min": 21,
+        "max": 52.333333333333336
+      },
+      "elapsedMsPerCall": {
+        "median": 37.63839999999997,
+        "p25": 30.64300000000003,
+        "p75": 41.046100000000024,
+        "min": 27.515099999999922,
+        "max": 54.46473333333339
+      },
+      "jsonBytes": 6142,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licence-history-unknown",
+      "variant": "prototype",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.2923000000000684,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.2512000000001535,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.29080000000021755,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.22049999999990177,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.462800000000243,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.3768000000000029,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.48660000000018044,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.2887000000000626,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.6174999999998363,
+          "repetitions": 3,
+          "jsonBytes": 6142,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMsPerCall": {
+        "median": 0.09743333333335613,
+        "p25": 0.0962333333333542,
+        "p75": 0.15426666666674768,
+        "min": 0.07349999999996726,
+        "max": 0.20583333333327877
+      },
+      "jsonBytes": 6142,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "affiliation-history-known",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 204,
+          "elapsedMs": 203.6239999999998,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 6.94609999999966,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 7.472099999999955,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 7.241800000000239,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 9.29740000000038,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 7.854600000000119,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 7.88760000000002,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 6.933799999999792,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 7.1445999999996275,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 5.333333333333333,
+        "p25": 0,
+        "p75": 10.333333333333334,
+        "min": 0,
+        "max": 68
+      },
+      "elapsedMsPerCall": {
+        "median": 2.490699999999985,
+        "p25": 2.381533333333209,
+        "p75": 2.6292000000000066,
+        "min": 2.3112666666665973,
+        "max": 67.8746666666666
+      },
+      "jsonBytes": 1668,
+      "logicalReadsPerCall": 7,
+      "logicalRangesPerCall": 7
+    },
+    {
+      "scenario": "affiliation-history-known",
+      "variant": "prototype",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5668000000000575,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.2703999999998814,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 0.37310000000024957,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 0.2798999999999978,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.29520000000002256,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.24860000000035143,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.27549999999973807,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.240099999999984,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.32799999999997453,
+          "repetitions": 3,
+          "jsonBytes": 1668,
+          "logicalReads": 21,
+          "logicalRanges": 21,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 5.333333333333333
+      },
+      "elapsedMsPerCall": {
+        "median": 0.09329999999999927,
+        "p25": 0.0901333333332938,
+        "p75": 0.10933333333332484,
+        "min": 0.080033333333328,
+        "max": 0.1889333333333525
+      },
+      "jsonBytes": 1668,
+      "logicalReadsPerCall": 7,
+      "logicalRangesPerCall": 7
+    },
+    {
+      "scenario": "licence-eligibility-actor",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 312,
+          "elapsedMs": 281.3567000000003,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 359,
+          "elapsedMs": 371.2455,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 407,
+          "elapsedMs": 432.8789999999999,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 453,
+          "elapsedMs": 455.29379999999946,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 515,
+          "elapsedMs": 561.2439000000004,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 453,
+          "elapsedMs": 469.7370000000001,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 500,
+          "elapsedMs": 502.6333999999997,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 485,
+          "elapsedMs": 484.0691999999999,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 531,
+          "elapsedMs": 543.9412999999995,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 151,
+        "p25": 135.66666666666666,
+        "p75": 166.66666666666666,
+        "min": 104,
+        "max": 177
+      },
+      "elapsedMsPerCall": {
+        "median": 156.57900000000004,
+        "p25": 144.29299999999998,
+        "p75": 167.54446666666658,
+        "min": 93.78556666666675,
+        "max": 187.08130000000014
+      },
+      "jsonBytes": 1016,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licence-eligibility-actor",
+      "variant": "prototype",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.126900000000205,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 3.4260999999996784,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 5.185199999999895,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 4.51089999999931,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 6.4408000000003085,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 8.762000000000626,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 7.6296000000002095,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 7.247100000000501,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 47,
+          "elapsedMs": 6.504100000000108,
+          "repetitions": 3,
+          "jsonBytes": 1016,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 5.333333333333333,
+        "min": 0,
+        "max": 15.666666666666666
+      },
+      "elapsedMsPerCall": {
+        "median": 2.146933333333436,
+        "p25": 1.5036333333331033,
+        "p75": 2.4157000000001667,
+        "min": 1.1420333333332262,
+        "max": 2.9206666666668752
+      },
+      "jsonBytes": 1016,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licences-club-summary",
+      "variant": "current",
+      "athletes": 128,
+      "affiliations": 384,
+      "licences": 384,
+      "repetitionsPerSample": 3,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 454,
+          "elapsedMs": 464.04429999999957,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 390,
+          "elapsedMs": 394.7376999999997,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 797,
+          "elapsedMs": 798.6445999999996,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 484,
+          "elapsedMs": 488.57830000000104,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 470,
+          "elapsedMs": 479.0023000000001,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 609,
+          "elapsedMs": 705.2705999999998,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 437,
+          "elapsedMs": 468.547700000001,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 531,
+          "elapsedMs": 528.9750999999997,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 594,
+          "elapsedMs": 582.7255000000005,
+          "repetitions": 3,
+          "jsonBytes": 7102,
+          "logicalReads": 30,
+          "logicalRanges": 30,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 161.33333333333334,
+        "p25": 151.33333333333334,
+        "p75": 198,
+        "min": 130,
+        "max": 265.6666666666667
+      },
+      "elapsedMsPerCall": {
+        "median": 162.85943333333367,
+        "p25": 156.182566666667,
+        "p75": 194.2418333333335,
+        "min": 131.57923333333324,
+        "max": 266.2148666666665
+      },
+      "jsonBytes": 7102,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "athletes-list-federal-api",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 93,
+          "elapsedMs": 48.15300000000025,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 35.06919999999991,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 47,
+          "elapsedMs": 45.22519999999895,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 32,
+          "elapsedMs": 37.35519999999997,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 46,
+          "elapsedMs": 40.07459999999992,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 46,
+          "elapsedMs": 50.16670000000158,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 110,
+          "elapsedMs": 56.30789999999979,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 34.70389999999861,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 47,
+          "elapsedMs": 54.02559999999903,
+          "repetitions": 1,
+          "jsonBytes": 1018842,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 46,
+        "p25": 32,
+        "p75": 47,
+        "min": 31,
+        "max": 110
+      },
+      "elapsedMsPerCall": {
+        "median": 45.22519999999895,
+        "p25": 37.35519999999997,
+        "p75": 50.16670000000158,
+        "min": 34.70389999999861,
+        "max": 56.30789999999979
+      },
+      "jsonBytes": 1018842,
+      "logicalReadsPerCall": 4,
+      "logicalRangesPerCall": 5
+    },
+    {
+      "scenario": "athletes-list-territorial-api",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 18.884299999999712,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 17.468699999999444,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 17.234300000000076,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 19.14509999999973,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 18.263700000001336,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 19.861899999999878,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 15.920099999999366,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 32,
+          "elapsedMs": 21.46390000000065,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 25.361899999999878,
+          "repetitions": 1,
+          "jsonBytes": 508315,
+          "logicalReads": 4,
+          "logicalRanges": 5,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 16,
+        "p25": 15,
+        "p75": 16,
+        "min": 15,
+        "max": 32
+      },
+      "elapsedMsPerCall": {
+        "median": 18.884299999999712,
+        "p25": 17.468699999999444,
+        "p75": 19.861899999999878,
+        "min": 15.920099999999366,
+        "max": 25.361899999999878
+      },
+      "jsonBytes": 508315,
+      "logicalReadsPerCall": 4,
+      "logicalRangesPerCall": 5
+    },
+    {
+      "scenario": "athlete-detail-known-api",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5943000000006577,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.6845000000012078,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.7426000000014028,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.6872000000003027,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.7043000000012398,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.6422999999995227,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.6176000000014028,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.7174000000013621,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5882999999994354,
+          "repetitions": 1,
+          "jsonBytes": 921,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMsPerCall": {
+        "median": 0.6845000000012078,
+        "p25": 0.6176000000014028,
+        "p75": 0.7043000000012398,
+        "min": 0.5882999999994354,
+        "max": 0.7426000000014028
+      },
+      "jsonBytes": 921,
+      "logicalReadsPerCall": 2,
+      "logicalRangesPerCall": 2
+    },
+    {
+      "scenario": "athlete-detail-unknown-api",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5661000000000058,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.7856999999985419,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5434000000004744,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.43469999999979336,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.4236000000000786,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.6291000000001077,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5244000000002416,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.54359999999906,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.511899999999514,
+          "repetitions": 1,
+          "jsonBytes": 15,
+          "logicalReads": 2,
+          "logicalRanges": 2,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMsPerCall": {
+        "median": 0.5434000000004744,
+        "p25": 0.511899999999514,
+        "p75": 0.5661000000000058,
+        "min": 0.4236000000000786,
+        "max": 0.7856999999985419
+      },
+      "jsonBytes": 15,
+      "logicalReadsPerCall": 2,
+      "logicalRangesPerCall": 2
+    },
+    {
+      "scenario": "licence-history-known",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 688,
+          "elapsedMs": 686.9677000000011,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 641,
+          "elapsedMs": 637.0040000000008,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 516,
+          "elapsedMs": 511.51480000000083,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 624,
+          "elapsedMs": 626.168099999999,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 547,
+          "elapsedMs": 571.6876999999986,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 532,
+          "elapsedMs": 528.3204000000005,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 578,
+          "elapsedMs": 719.1503000000012,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 656,
+          "elapsedMs": 659.5868999999984,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 531,
+          "elapsedMs": 560.5867999999973,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 578,
+        "p25": 532,
+        "p75": 641,
+        "min": 516,
+        "max": 688
+      },
+      "elapsedMsPerCall": {
+        "median": 626.168099999999,
+        "p25": 560.5867999999973,
+        "p75": 659.5868999999984,
+        "min": 511.51480000000083,
+        "max": 719.1503000000012
+      },
+      "jsonBytes": 8293,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licence-history-known",
+      "variant": "prototype",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 2.5966000000007625,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.6824999999989814,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.091799999998329,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.8564000000005763,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 2.3479999999981374,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.200300000000425,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 2.559499999999389,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.095900000000256,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 1.5363999999972293,
+          "repetitions": 1,
+          "jsonBytes": 8293,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMsPerCall": {
+        "median": 2.559499999999389,
+        "p25": 2.200300000000425,
+        "p75": 2.6824999999989814,
+        "min": 1.5363999999972293,
+        "max": 4.091799999998329
+      },
+      "jsonBytes": 8293,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licence-history-unknown",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 608,
+          "elapsedMs": 601.3923000000032,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 689,
+          "elapsedMs": 709.3231999999989,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 640,
+          "elapsedMs": 713.6909999999989,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 688,
+          "elapsedMs": 719.2468999999983,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 1843,
+          "elapsedMs": 2032.8151999999973,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 656,
+          "elapsedMs": 658.5269999999982,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 625,
+          "elapsedMs": 634.4710999999952,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 563,
+          "elapsedMs": 640.4169000000038,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 516,
+          "elapsedMs": 501.18649999999616,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 640,
+        "p25": 608,
+        "p75": 688,
+        "min": 516,
+        "max": 1843
+      },
+      "elapsedMsPerCall": {
+        "median": 658.5269999999982,
+        "p25": 634.4710999999952,
+        "p75": 713.6909999999989,
+        "min": 501.18649999999616,
+        "max": 2032.8151999999973
+      },
+      "jsonBytes": 6142,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licence-history-unknown",
+      "variant": "prototype",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.1687999999994645,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.019400000001042,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.2269999999989523,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.3905999999988126,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.6252999999996973,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.552800000001298,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.1661999999996624,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 1.0391000000017812,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.6800999999977648,
+          "repetitions": 1,
+          "jsonBytes": 6142,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 15
+      },
+      "elapsedMsPerCall": {
+        "median": 1.2269999999989523,
+        "p25": 1.1661999999996624,
+        "p75": 1.552800000001298,
+        "min": 1.019400000001042,
+        "max": 1.6800999999977648
+      },
+      "jsonBytes": 6142,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "affiliation-history-known",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 62,
+          "elapsedMs": 27.69959999999992,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 19.154899999994086,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 13.961699999999837,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 12.907799999993586,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 15.451799999995274,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 297,
+          "elapsedMs": 307.812800000007,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 14.460399999996298,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 14.748500000001513,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 13.248500000001513,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 16,
+        "p25": 15,
+        "p75": 16,
+        "min": 0,
+        "max": 297
+      },
+      "elapsedMsPerCall": {
+        "median": 14.748500000001513,
+        "p25": 13.961699999999837,
+        "p75": 19.154899999994086,
+        "min": 12.907799999993586,
+        "max": 307.812800000007
+      },
+      "jsonBytes": 1668,
+      "logicalReadsPerCall": 7,
+      "logicalRangesPerCall": 7
+    },
+    {
+      "scenario": "affiliation-history-known",
+      "variant": "prototype",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5977999999959138,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5043000000005122,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5200000000040745,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.32119999999849824,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.4955000000045402,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.4723999999987427,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.48919999999634456,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.39280000000144355,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 0.4787999999971362,
+          "repetitions": 1,
+          "jsonBytes": 1668,
+          "logicalReads": 7,
+          "logicalRanges": 7,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMsPerCall": {
+        "median": 0.48919999999634456,
+        "p25": 0.4723999999987427,
+        "p75": 0.5043000000005122,
+        "min": 0.32119999999849824,
+        "max": 0.5977999999959138
+      },
+      "jsonBytes": 1668,
+      "logicalReadsPerCall": 7,
+      "logicalRangesPerCall": 7
+    },
+    {
+      "scenario": "licence-eligibility-actor",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 1797,
+          "elapsedMs": 1798.1133999999947,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 2344,
+          "elapsedMs": 2404.7413000000015,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 3265,
+          "elapsedMs": 3329.041400000002,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 1876,
+          "elapsedMs": 1923.0697999999975,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 2109,
+          "elapsedMs": 2161.153599999998,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 2031,
+          "elapsedMs": 2154.3663000000015,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 3078,
+          "elapsedMs": 3127.8943999999974,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 1344,
+          "elapsedMs": 1350.6201999999976,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 1610,
+          "elapsedMs": 1793.9244999999937,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 2031,
+        "p25": 1797,
+        "p75": 2344,
+        "min": 1344,
+        "max": 3265
+      },
+      "elapsedMsPerCall": {
+        "median": 2154.3663000000015,
+        "p25": 1798.1133999999947,
+        "p75": 2404.7413000000015,
+        "min": 1350.6201999999976,
+        "max": 3329.041400000002
+      },
+      "jsonBytes": 1016,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licence-eligibility-actor",
+      "variant": "prototype",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 9.43470000000525,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 11.654399999999441,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 9.702499999999418,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 6.120300000002317,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 7.209199999997509,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 6.2027000000016415,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 3.948000000003958,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.7995000000009895,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.936000000001513,
+          "repetitions": 1,
+          "jsonBytes": 1016,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 0,
+        "p25": 0,
+        "p75": 15,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMsPerCall": {
+        "median": 6.2027000000016415,
+        "p25": 4.936000000001513,
+        "p75": 9.43470000000525,
+        "min": 2.7995000000009895,
+        "max": 11.654399999999441
+      },
+      "jsonBytes": 1016,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    },
+    {
+      "scenario": "licences-club-summary",
+      "variant": "current",
+      "athletes": 1024,
+      "affiliations": 3072,
+      "licences": 3072,
+      "repetitionsPerSample": 1,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 1374,
+          "elapsedMs": 1380.8984000000055,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 1657,
+          "elapsedMs": 1725.7630999999965,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 1250,
+          "elapsedMs": 1243.5472000000009,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 1656,
+          "elapsedMs": 1663.0560000000114,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 1360,
+          "elapsedMs": 1386.3555999999953,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 1405,
+          "elapsedMs": 1467.280500000008,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 1173,
+          "elapsedMs": 1193.2244999999966,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 1187,
+          "elapsedMs": 1244.5980999999883,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 1515,
+          "elapsedMs": 1546.5527000000002,
+          "repetitions": 1,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ],
+      "cpuMsPerCall": {
+        "median": 1374,
+        "p25": 1250,
+        "p75": 1515,
+        "min": 1173,
+        "max": 1657
+      },
+      "elapsedMsPerCall": {
+        "median": 1386.3555999999953,
+        "p25": 1244.5980999999883,
+        "p75": 1546.5527000000002,
+        "min": 1193.2244999999966,
+        "max": 1725.7630999999965
+      },
+      "jsonBytes": 7246,
+      "logicalReadsPerCall": 10,
+      "logicalRangesPerCall": 10
+    }
+  ],
+  "comparisons": [
+    {
+      "scenario": "licence-history-known",
+      "n": 128,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "licence-history-unknown",
+      "n": 128,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "affiliation-history-known",
+      "n": 128,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "licence-eligibility-actor",
+      "n": 128,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "licence-history-known",
+      "n": 1024,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "licence-history-unknown",
+      "n": 1024,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "affiliation-history-known",
+      "n": 1024,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "licence-eligibility-actor",
+      "n": 1024,
+      "equivalent": true,
+      "alternatingPairs": 9
+    }
+  ]
+}

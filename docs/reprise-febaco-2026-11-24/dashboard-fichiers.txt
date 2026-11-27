@@ -1,0 +1,8 @@
+app/dashboard/page.tsx
+lib/dashboard/data.ts
+app/api/dashboard/route.ts
+tests/dashboard-affiliations.test.ts
+tests/dashboard-data.test.ts
+lib/dashboard/summary.ts
+tests/dashboard-summary.test.ts
+scripts/verify-dashboard-ui.cjs

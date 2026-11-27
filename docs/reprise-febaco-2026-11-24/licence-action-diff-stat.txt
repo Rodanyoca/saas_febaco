@@ -1,0 +1,15 @@
+ lib/licences.ts                                    |   83 ++++++++++++++++----
+ components/dashboard/licence-editor.tsx            |    6 +
+ app/dashboard/athletes/[id]/page.tsx               |   19 +++--
+ app/dashboard/licences/page.tsx                    |   36 +++------
+ app/api/licences/route.ts                          |    4 +
+ lib/models.ts                                      |    2 
+ docs/modules/acteurs-affiliations-licences.md      |   14 +++
+ docs/ecarts-et-decisions.md                        |    9 ++
+ tests/licences.test.ts                             |   71 +++++++++++++----
+ tests/licences-interface.test.ts                   |   12 +--
+ scripts/verify-athlete-interfaces-ui.cjs           |    2 
+ components/dashboard/athlete-licence-action.tsx    |   17 ++++
+ scripts/verify-athlete-licence-action-ui.cjs       |   31 +++++++
+ .../licence-action-fiche-athlete.md                |   71 +++++++++++++++++
+ 14 files changed, 304 insertions(+), 73 deletions(-)

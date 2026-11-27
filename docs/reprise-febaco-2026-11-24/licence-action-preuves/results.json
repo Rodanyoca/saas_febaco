@@ -1,0 +1,36 @@
+{
+  "results": [
+    {
+      "mode": "success",
+      "passed": true
+    },
+    {
+      "mode": "duplicate",
+      "passed": true
+    },
+    {
+      "mode": "empty",
+      "passed": true
+    },
+    {
+      "mode": "error",
+      "passed": true
+    },
+    {
+      "mode": "unconfirmed",
+      "passed": true
+    },
+    {
+      "mode": "summary",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "mode": "summary",
+      "width": 1440,
+      "passed": true
+    }
+  ],
+  "realAuthentication": false,
+  "realGoogleWrites": false
+}

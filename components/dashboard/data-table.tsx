@@ -1,6 +1,7 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useId, useMemo, useState } from "react"
+import { filterTableRows, tablePage } from "@/lib/data-table-view"
 import {
   Table,
   TableBody,
@@ -38,6 +39,7 @@ export interface Column<T> {
 export interface Filter {
   key: string
   label: string
+  allLabel?: string
   options: { value: string; label: string }[]
 }
 
@@ -58,6 +60,7 @@ interface DataTableProps<T> {
   onFilterValuesChange?: (next: Record<string, string>) => void
   renderActions?: (item: T) => React.ReactNode
   renderMobileCard?: (item: T) => React.ReactNode
+  cardBreakpoint?: "md" | "xl"
 }
 
 function getValue<T extends object>(item: T, key: keyof T | string): unknown {
@@ -86,6 +89,7 @@ export function DataTable<T extends object>({
   onFilterValuesChange,
   renderActions,
   renderMobileCard,
+  cardBreakpoint = "md",
 }: DataTableProps<T>) {
   const [search, setSearch] = useState("")
   const toolbarId = useId()
@@ -106,28 +110,10 @@ export function DataTable<T extends object>({
   }
 
   // Filter and search data
-  const filteredData = data.filter((item) => {
-    // Search filter
-    const searchValues = searchableKeys ? searchableKeys.map(key => getValue(item, key)) : Object.values(item as Record<string, unknown>)
-    const searchMatch = searchValues.some((value) =>
-      String(value).toLowerCase().includes(search.toLowerCase())
-    )
-    if (!searchMatch) return false
-
-    // Apply filters
-    for (const [key, filterValue] of Object.entries(filterValues)) {
-      if (filterValue && filterValue !== "all") {
-        if (String(getValue(item, key)) !== filterValue) {
-          return false
-        }
-      }
-    }
-    return true
-  })
+  const filteredData = useMemo(() => filterTableRows(data, search, filterValues, searchableKeys), [data, search, filterValues, searchableKeys])
 
   // Pagination
-  const totalPages = Math.ceil(filteredData.length / pageSize)
-  const startIndex = (currentPage - 1) * pageSize
+  const { page, totalPages, startIndex } = tablePage(currentPage, filteredData.length, pageSize)
   const paginatedData = filteredData.slice(startIndex, startIndex + pageSize)
 
   return (
@@ -163,11 +149,11 @@ export function DataTable<T extends object>({
               setCurrentPage(1)
             }}
           >
-            <SelectTrigger id={`${toolbarId}-${filter.key}`} aria-label={filter.label} className="w-[180px]">
+            <SelectTrigger id={`${toolbarId}-${filter.key}`} aria-label={filter.label} className={filter.allLabel ? "w-[220px]" : "w-[180px]"}>
               <SelectValue placeholder={filter.label} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tous</SelectItem>
+              <SelectItem value="all">{filter.allLabel || "Tous"}</SelectItem>
               {filter.options.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -182,8 +168,8 @@ export function DataTable<T extends object>({
       </div>
 
       {/* Table */}
-      {renderMobileCard ? <div className="grid gap-3 md:hidden">{paginatedData.map((item, index) => <div key={getDataTableRowKey(item, idKey, index)}>{renderMobileCard(item)}</div>)}</div> : null}
-      <div className={cn("overflow-hidden rounded-xl border border-border/80 bg-card/90 shadow-[0_12px_30px_rgba(1,10,20,0.12)]", renderMobileCard && "hidden md:block")}>
+      {renderMobileCard ? <div className={cn("grid min-w-0 grid-cols-1 gap-3", cardBreakpoint === "xl" ? "xl:hidden" : "md:hidden")}>{paginatedData.length ? paginatedData.map((item, index) => <div className="min-w-0" key={getDataTableRowKey(item, idKey, index)}>{renderMobileCard(item)}</div>) : <p role="status" className="rounded-xl border p-5 text-muted-foreground">{data.length ? "Aucun résultat pour ces critères." : "Aucun élément enregistré."}</p>}</div> : null}
+      <div className={cn("overflow-hidden rounded-xl border border-border/80 bg-card/90 shadow-[0_12px_30px_rgba(1,10,20,0.12)]", renderMobileCard && (cardBreakpoint === "xl" ? "hidden xl:block" : "hidden md:block"))}>
         <Table className={tableClassName}>
           <TableHeader>
             <TableRow className="bg-muted/70 hover:bg-muted/70">
@@ -207,7 +193,7 @@ export function DataTable<T extends object>({
                   colSpan={columns.length + (detailHref || renderActions ? 1 : 0)}
                   className="h-24 text-center text-muted-foreground"
                 >
-                  Aucune donnée trouvée
+                  {data.length ? "Aucun résultat pour ces critères." : "Aucun élément enregistré."}
                 </TableCell>
               </TableRow>
             ) : (
@@ -240,7 +226,7 @@ export function DataTable<T extends object>({
       </div>
 
       {/* Pagination */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>Afficher</span>
           <Select
@@ -250,7 +236,7 @@ export function DataTable<T extends object>({
               setCurrentPage(1)
             }}
           >
-            <SelectTrigger className="w-[70px]">
+            <SelectTrigger className="w-[70px]" aria-label="Nombre d’éléments par page">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -269,19 +255,21 @@ export function DataTable<T extends object>({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
+            onClick={() => setCurrentPage(Math.max(1, page - 1))}
+            disabled={page === 1}
+            aria-label="Page précédente"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {currentPage} sur {totalPages || 1}
+            Page {page} sur {totalPages}
           </span>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages || totalPages === 0}
+            onClick={() => setCurrentPage(Math.min(totalPages, page + 1))}
+            disabled={page === totalPages}
+            aria-label="Page suivante"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>

@@ -17,9 +17,10 @@ test("déduplique aussi les référentiels et compétitions quelle que soit la p
 });
 
 test("déduplique aussi deux lectures fraîches simultanées", async () => {
-  const source = await import("node:fs/promises").then((fs) => fs.readFile("lib/google-sheets.ts", "utf8"));
-  assert.match(source, /const pending = pendingReads\.get\(cacheKey\)/);
-  assert.doesNotMatch(source, /const pending = params\.fresh \? undefined : pendingReads\.get\(cacheKey\)/);
+  const { createSheetsHarness } = require("./helpers/sheets-cache.cjs");
+  const h = createSheetsHarness(), params = { block: "referentiel", sheet: "SAISON", fresh: true };
+  const [a,b] = await Promise.all([h.read.readSheetRows(params), h.read.readSheetRows(params)]);
+  assert.deepEqual(a,b); assert.equal(h.state.calls.length,1);
 });
 
 test("dispose d'un classeur canonique pour le bloc compétitions en production", async () => {

@@ -1,0 +1,125 @@
+diff --git a/lib/licences.ts b/lib/licences.ts
+index 72b2f7b..ab9ad6b 100644
+--- a/lib/licences.ts
++++ b/lib/licences.ts
+@@ -4,9 +4,9 @@ import { kinshasaDay } from "@/lib/athlete-profile-presentation";
+ import { appendSheetRowsAtomically, readSheetRows, upsertSheetRowsAtomically, type SheetRow } from "@/lib/google-sheets";
+ 
+ const clean = (value: unknown) => String(value ?? "").trim();
+-function activeAffiliation(row: SheetRow) {
++function activeAffiliation(row: SheetRow, today = kinshasaDay()) {
+   try {
+-    const start = formatDateForSheet(clean(row.date_debut)), end = formatDateForSheet(clean(row.date_fin)), today = kinshasaDay();
++    const start = formatDateForSheet(clean(row.date_debut)), end = formatDateForSheet(clean(row.date_fin));
+     return clean(row.id_statut_affiliation) === "SAF001" && !!start && start <= today && (!end || end >= today);
+   } catch { return false; }
+ }
+@@ -63,16 +63,16 @@ function allowed(scope: AccessScope, item: { ententeId: string; ligueId: string
+   return scope.role === "federal" || (scope.role === "ligue" ? item.ligueId === scope.ligueId : item.ententeId === scope.ententeId);
+ }
+ 
+-function view(row: SheetRow, maps: ReturnType<typeof indexes>) {
++function view(row: SheetRow, maps: ReturnType<typeof indexes>, today?: string) {
+   const affiliation = maps.affiliations.get(clean(row.id_affiliation_athlete)) || {}, athlete = maps.athletes.get(clean(row.id_athlete)), place = territory(affiliation, maps);
+-  const affiliationActive = activeAffiliation(affiliation) && clean(affiliation.id_athlete) === clean(row.id_athlete);
++  const affiliationActive = activeAffiliation(affiliation, today) && clean(affiliation.id_athlete) === clean(row.id_athlete);
+   const sexId = clean(athlete?.id_sexe), ligue = maps.ligues.get(place.ligueId);
+   return { affiliationActive, valid: affiliationActive && clean(row.id_statut_licence) === "STL001", validity: !affiliationActive ? "Affiliation inactive ou introuvable" : clean(row.id_statut_licence) === "STL001" ? "Valide" : "Non active", __key: clean(row.id_licence), id: clean(row.id_licence), athleteId: clean(row.id_athlete), athleteNom: clean(athlete?.nom_complet) || clean(row.id_athlete), sexId, sexe: maps.sexes.get(sexId) || sexId, affiliationId: clean(row.id_affiliation_athlete), equipeId: place.teamId, equipeNom: clean(place.team?.nom_equipe) || place.teamId, clubId: place.clubId, clubNom: clean(place.club?.nom_club) || place.clubId, structure: clean(place.club?.nom_club) || clean(place.team?.nom_equipe) || "-", ententeId: place.ententeId, ententeNom: clean(place.entente?.nom_entente) || place.ententeId, ligueId: place.ligueId, ligueNom: clean(ligue?.nom_ligue) || place.ligueId, seasonId: clean(row.id_saison), saison: maps.seasons.get(clean(row.id_saison)) || clean(row.id_saison), numero: clean(row.numero_licence), dateDelivrance: clean(row.date_delivrance), statusId: clean(row.id_statut_licence), statut: maps.statuses.get(clean(row.id_statut_licence)) || clean(row.id_statut_licence), observations: clean(row.observations), observation: clean(row.observations) };
+ }
+ 
+ export async function listAthleteLicences(filters: Filters, scope: AccessScope, deps: Dependencies = defaults) {
+-  const data = await load(deps), maps = indexes(data), search = clean(filters.search).toLocaleLowerCase("fr");
+-  const licences = data.licences.map((row) => view(row, maps)).filter((item) => allowed(scope, item)).filter((item) => !filters.seasonId || item.seasonId === filters.seasonId).filter((item) => !filters.teamId || item.equipeId === filters.teamId).filter((item) => !filters.statusId || item.statusId === filters.statusId).filter((item) => !filters.athleteId || item.athleteId === filters.athleteId).filter((item) => !search || `${item.athleteNom} ${item.athleteId} ${item.numero}`.toLocaleLowerCase("fr").includes(search)).sort((a, b) => b.saison.localeCompare(a.saison, "fr", { numeric: true }) || b.dateDelivrance.localeCompare(a.dateDelivrance) || a.athleteNom.localeCompare(b.athleteNom, "fr"));
++  const data = await load(deps), maps = indexes(data), search = clean(filters.search).toLocaleLowerCase("fr"), today = kinshasaDay();
++  const licences = data.licences.filter((row) => !filters.athleteId || clean(row.id_athlete) === filters.athleteId).map((row) => view(row, maps, today)).filter((item) => allowed(scope, item)).filter((item) => !filters.seasonId || item.seasonId === filters.seasonId).filter((item) => !filters.teamId || item.equipeId === filters.teamId).filter((item) => !filters.statusId || item.statusId === filters.statusId).filter((item) => !search || `${item.athleteNom} ${item.athleteId} ${item.numero}`.toLocaleLowerCase("fr").includes(search)).sort((a, b) => b.saison.localeCompare(a.saison, "fr", { numeric: true }) || b.dateDelivrance.localeCompare(a.dateDelivrance) || a.athleteNom.localeCompare(b.athleteNom, "fr"));
+   const teams = data.teams.map((team) => { const club = maps.clubs.get(clean(team.id_club)), entente = maps.ententes.get(clean(club?.id_entente)), ligueId = clean(entente?.id_ligue) || clean(club?.id_ligue_historique); return { id: clean(team.id_equipe), label: clean(team.nom_equipe) || clean(team.id_equipe), clubId: clean(club?.id_club), clubLabel: clean(club?.nom_club), ententeId: clean(club?.id_entente), ententeLabel: clean(entente?.nom_entente), ligueId, ligueLabel: clean(maps.ligues.get(ligueId)?.nom_ligue) }; }).filter((team) => team.id && allowed(scope, team));
+   const clubs = data.clubs.map(club=>{const entente=maps.ententes.get(clean(club.id_entente)),ligueId=clean(entente?.id_ligue)||clean(club.id_ligue_historique);return {id:clean(club.id_club),label:clean(club.nom_club),ententeId:clean(club.id_entente),ententeLabel:clean(entente?.nom_entente),ligueId,ligueLabel:clean(maps.ligues.get(ligueId)?.nom_ligue)}}).filter(club=>club.id&&allowed(scope,club));
+   const unique = [...new Map(licences.map((item) => [`${item.athleteId}:${item.seasonId}`, item])).values()];
+@@ -109,9 +109,19 @@ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Depend
+ export async function getAthleteLicenceEligibility(query: EligibilityQuery, scope: AccessScope, deps: Dependencies = defaults) {
+   const data = await load(deps), maps = indexes(data);
+   if (!maps.seasons.has(query.seasonId)) throw new LicenceError("SAISON_INTROUVABLE", "La saison sélectionnée n’existe pas.", 404, { id_saison: "Saison inconnue." });
+-  const candidates = data.affiliations.filter(activeAffiliation).filter((row) => data.affiliations.filter(other => clean(other.id_athlete) === clean(row.id_athlete) && activeAffiliation(other)).length === 1).filter((row) => query.mode === "ATHLETE" ? clean(row.id_athlete) === query.athleteId : clean(row.id_equipe) === query.teamId).map((affiliation) => {
++  const today = kinshasaDay();
++  const selected = data.affiliations.filter((row) => query.mode === "ATHLETE" ? clean(row.id_athlete) === query.athleteId : clean(row.id_equipe) === query.teamId);
++  const selectedAthletes = new Set(selected.map((row) => clean(row.id_athlete)));
++  const activeCounts = new Map<string, number>();
++  // Count all affiliations of these athletes, including those in other teams.
++  // Restricting this count to the selected team would hide duplicate actives.
++  for (const row of data.affiliations) {
++    const athleteId = clean(row.id_athlete);
++    if (selectedAthletes.has(athleteId) && activeAffiliation(row, today)) activeCounts.set(athleteId, (activeCounts.get(athleteId) || 0) + 1);
++  }
++  const candidates = selected.filter((row) => activeAffiliation(row, today) && activeCounts.get(clean(row.id_athlete)) === 1).map((affiliation) => {
+     const athleteId = clean(affiliation.id_athlete), athlete = maps.athletes.get(athleteId), place = territory(affiliation, maps), existing = data.licences.find((row) => clean(row.id_athlete) === athleteId && clean(row.id_saison) === query.seasonId), previous = data.licences.filter((row) => clean(row.id_athlete) === athleteId && clean(row.numero_licence)).sort((a, b) => clean(b.date_delivrance).localeCompare(clean(a.date_delivrance)))[0];
+-    return { affiliationId: clean(affiliation.id_affiliation_athlete), athleteId, athleteNom: clean(athlete?.nom_complet) || athleteId, sexId: clean(athlete?.id_sexe), sexe: maps.sexes.get(clean(athlete?.id_sexe)) || clean(athlete?.id_sexe), teamId: place.teamId, teamName: clean(place.team?.nom_equipe) || place.teamId, clubName: clean(place.club?.nom_club) || place.clubId, affiliationStatusId: clean(affiliation.id_statut_affiliation), alreadyLicensed: !!existing, existingLicence: existing ? view(existing, maps) : null, previousNumber: permanentNumber(data.licences, athleteId), previousSeason: maps.seasons.get(clean(previous?.id_saison)) || clean(previous?.id_saison), situation: existing ? "Déjà renouvelée" : previous ? "Renouvelable" : "Première licence requise", ententeId: place.ententeId, ligueId: place.ligueId };
++    return { affiliationId: clean(affiliation.id_affiliation_athlete), athleteId, athleteNom: clean(athlete?.nom_complet) || athleteId, sexId: clean(athlete?.id_sexe), sexe: maps.sexes.get(clean(athlete?.id_sexe)) || clean(athlete?.id_sexe), teamId: place.teamId, teamName: clean(place.team?.nom_equipe) || place.teamId, clubName: clean(place.club?.nom_club) || place.clubId, affiliationStatusId: clean(affiliation.id_statut_affiliation), alreadyLicensed: !!existing, existingLicence: existing ? view(existing, maps, today) : null, previousNumber: permanentNumber(data.licences, athleteId), previousSeason: maps.seasons.get(clean(previous?.id_saison)) || clean(previous?.id_saison), situation: existing ? "Déjà renouvelée" : previous ? "Renouvelable" : "Première licence requise", ententeId: place.ententeId, ligueId: place.ligueId };
+   }).filter((item) => maps.athletes.has(item.athleteId) && maps.teams.has(item.teamId) && allowed(scope, item));
+   return { candidates };
+ }
+diff --git a/lib/affiliations.ts b/lib/affiliations.ts
+index 1981415..07d1c10 100644
+--- a/lib/affiliations.ts
++++ b/lib/affiliations.ts
+@@ -63,7 +63,7 @@ export async function listAffiliations(kind: AffiliationKind, filters: string |
+   const teamById = new Map(teams.map((r) => [clean(r.id_equipe), r])), clubById = new Map(clubs.map((r) => [clean(r.id_club), r])), ententeById = new Map(ententes.map((r) => [clean(r.id_entente), r])), functionById = new Map(functions.map((r) => [clean(r.id_fonction), r]))
+   const entityRows = new Map<string, Map<string, SheetRow>>()
+   if (kind === "officiel") for (const [type, ref] of Object.entries(entityTypes)) entityRows.set(type, new Map((await rowsOrUnavailable(deps, ref.block, ref.sheet)).map((r) => [clean(r[ref.id]), r])))
+-  return rows.map((row) => {
++  return rows.filter((row) => !query.actorId || clean(row[config.actor]) === query.actorId).map((row) => {
+     const actorId = clean(row[config.actor]), actor = actorById.get(actorId), item: AffiliationFields = { id: clean(row[config.id]), [config.id]: clean(row[config.id]), actorId, [config.actor]: actorId }
+     for (const field of config.fields) item[field] = clean(row[field])
+     item[actorLabels[kind]] = fullName(actor); item.nomActeur = fullName(actor); item.id_sexe = clean(actor?.id_sexe); item.sexe = item.id_sexe === "SEX001" ? "M" : item.id_sexe === "SEX002" ? "F" : ""; item.statut = clean(statusById.get(item.id_statut_affiliation)?.nom_statut_affiliation) || item.id_statut_affiliation; item.fonction = clean(functionById.get(item.id_fonction)?.nom_fonction)
+diff --git a/tests/licences-individual-work.test.ts b/tests/licences-individual-work.test.ts
+new file mode 100644
+index 0000000..3d3da62
+--- /dev/null
++++ b/tests/licences-individual-work.test.ts
+@@ -0,0 +1,47 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { getAthleteLicenceEligibility, listAthleteLicences } from "../lib/licences"
++import { listAffiliations } from "../lib/affiliations"
++import type { readSheetRows, SheetRow } from "../lib/google-sheets"
++
++function setup() {
++  let unrelatedNames = 0
++  const data: Record<string, SheetRow[]> = {
++    ATHLETES: [{ id_athlete: "0001", nom_complet: "Synthétique 0001" }, { id_athlete: "1", get nom_complet() { unrelatedNames++; return "Autre identité" } }],
++    ATHLETE_AFFILIATIONS: [{ id_affiliation_athlete: "A0", id_athlete: "0001", id_equipe: "T0", date_debut: "2020-01-01", date_fin: "", id_statut_affiliation: "SAF001" }, { id_affiliation_athlete: "A1", id_athlete: "1", id_equipe: "T1", date_debut: "2020-01-01", date_fin: "", id_statut_affiliation: "SAF001" }],
++    ATHLETE_LICENCES: [{ id_licence: "L0", id_athlete: "0001", id_affiliation_athlete: "A0", id_saison: "S", numero_licence: "00077", id_statut_licence: "STL001" }, { id_licence: "L1", id_athlete: "1", id_affiliation_athlete: "A1", id_saison: "S", numero_licence: "77", id_statut_licence: "STL001" }],
++    EQUIPES: [{ id_equipe: "T0", id_club: "C0" }, { id_equipe: "T1", id_club: "C1" }],
++    CLUBS: [{ id_club: "C0", id_entente: "E0" }, { id_club: "C1", id_entente: "E1" }],
++    ENTENTES: [{ id_entente: "E0", id_ligue: "G0" }, { id_entente: "E1", id_ligue: "G1" }],
++    SAISON: [{ id_saison: "S", nom_saison: "2026" }],
++  }
++  const reads: string[] = []
++  const readRows: typeof readSheetRows = async params => { const sheet = typeof params === "string" ? params : params.sheet; reads.push(sheet); return data[sheet] || [] }
++  const deps = { readRows, appendRows: async () => { throw Error("No writes") }, upsertRows: async () => { throw Error("No writes") }, writeRow: async () => { throw Error("No writes") } }
++  return { data, deps, reads, unrelatedNames: () => unrelatedNames }
++}
++
++test("histoires individuelles : zéro initial conservé, aucune présentation d'une autre identité", async () => {
++  const s = setup()
++  const licences = await listAthleteLicences({ athleteId: "0001" }, { role: "federal" }, s.deps)
++  const affiliations = await listAffiliations("athlete", { actorId: "0001" }, s.deps)
++  assert.deepEqual(licences.licences.map(row => [row.id, row.numero]), [["L0", "00077"]])
++  assert.deepEqual(affiliations.map(row => row.id), ["A0"])
++  assert.equal(s.unrelatedNames(), 0)
++  assert.equal(s.reads.length, 17) // Same sources and security seams; no new I/O shortcut.
++})
++
++test("admissibilité : compter aussi la seconde affiliation active dans une autre équipe", async () => {
++  const s = setup()
++  s.data.ATHLETE_AFFILIATIONS.push({ ...s.data.ATHLETE_AFFILIATIONS[0], id_affiliation_athlete: "A2", id_equipe: "T1" })
++  for (const query of [{ mode: "ATHLETE" as const, athleteId: "0001", seasonId: "S" }, { mode: "EQUIPE" as const, teamId: "T0", seasonId: "S" }]) {
++    assert.deepEqual((await getAthleteLicenceEligibility(query, { role: "federal" }, s.deps)).candidates, [])
++  }
++})
++
++test("réponse hors périmètre et référence absente restent filtrées sans élargissement", async () => {
++  const s = setup()
++  assert.deepEqual((await listAthleteLicences({ athleteId: "0001" }, { role: "ligue", ligueId: "G1" }, s.deps)).licences, [])
++  s.data.EQUIPES = []
++  assert.deepEqual((await getAthleteLicenceEligibility({ mode: "ATHLETE", athleteId: "0001", seasonId: "S" }, { role: "federal" }, s.deps)).candidates, [])
++})

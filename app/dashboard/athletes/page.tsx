@@ -1,9 +1,14 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { createResumeRefresh } from "@/lib/resume-refresh"
+import { actorAge as calcAge, actorNameCollator, actorSexLabel } from "@/lib/actor-presentation"
+import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
+import { Button } from "@/components/ui/button"
 import { Header } from "@/components/dashboard/header"
 import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
-import { Athlete, getFilterOptions } from "@/lib/models"
+import { getFilterOptions } from "@/lib/models"
+import type { AthleteTableRow } from "@/lib/athlete-table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { StatusBadge } from "@/components/dashboard/status-badge"
 import { ActorEditor } from "@/components/dashboard/actor-editor"
@@ -19,18 +24,9 @@ function initials(prenom?: string, nom?: string): string {
   return v || "AT"
 }
 
-function calcAge(dateNaissance?: string): number | null {
-  if (!dateNaissance) return null
-  const d = new Date(dateNaissance)
-  if (Number.isNaN(d.getTime())) return null
-  const now = new Date()
-  let age = now.getFullYear() - d.getFullYear()
-  const m = now.getMonth() - d.getMonth()
-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1
-  return age >= 0 ? age : null
-}
 
-const columns: Column<Athlete>[] = [
+
+const columns: Column<AthleteTableRow>[] = [
   {
     key: "licenceDisplay",
     header: "Licence",
@@ -62,11 +58,11 @@ const columns: Column<Athlete>[] = [
   },
   {
     key: "sexe",
-    header: "Sexe / age",
+    header: "Sexe / âge",
     className: "w-[8%] text-center",
     render: (item) => {
       const age = calcAge(item.dateNaissance)
-      const sexe = item.sexe === "F" ? "F" : "M"
+      const sexe = actorSexLabel(item.sexe) || "—"
       return (
         <div className="flex flex-col items-center leading-tight">
           <span className="text-sm font-semibold">{sexe}</span>
@@ -96,34 +92,35 @@ const columns: Column<Athlete>[] = [
 ]
 
 export default function AthletesPage() {
-  const [athletes, setAthletes] = useState<Athlete[]>([])
+  const [athletes, setAthletes] = useState<AthleteTableRow[]>([])
   const [filterValues, setFilterValues] = useState<Record<string, string>>({})
   const [season, setSeason] = useState<SeasonOption | null>(null)
   const [loading, setLoading] = useState(true), [error, setError] = useState("")
   const [sort, setSort] = useState("name")
   const [revision, setRevision] = useState(0)
+  const [hasRead, setHasRead] = useState(false)
+  const readPending = useRef(true)
+  const resumeScheduler = useRef<ReturnType<typeof createResumeRefresh> | null>(null)
 
   useEffect(() => {
     let canceled = false
     const controller = new AbortController()
+    resumeScheduler.current?.cancel()
+    readPending.current = true
     ;(async () => {
       try {
         setLoading(true); setError("")
-        const res = await fetch("/api/athletes", { cache: "no-store", signal: controller.signal })
+        const res = await fetch("/api/athletes?view=table", { cache: "no-store", signal: controller.signal })
         const json = await res.json()
         if (!res.ok) throw new Error(json.error || "Lecture impossible.")
 
         if (!canceled) {
           const normalize = (value: unknown) => String(value ?? "").trim()
-          const normalizeSexe = (value: unknown) => {
-            const v = normalize(value).toLowerCase()
-            if (v === "f" || v.startsWith("f")) return "F"
-            return "M"
-          }
+          const normalizeSexe = actorSexLabel
 
-          const raw = Array.isArray(json?.athletes) ? (json.athletes as Athlete[]) : []
+          const raw = Array.isArray(json?.athletes) ? (json.athletes as AthleteTableRow[]) : []
           const cleaned = raw.map((a) => {
-            const next = { ...a } as Athlete
+            const next = { ...a }
             next.sexe = normalizeSexe(a.sexe)
             next.statut = normalize((a as unknown as { statut?: unknown }).statut)
             return next
@@ -134,7 +131,7 @@ export default function AthletesPage() {
         }
       } catch (cause) {
         if (!canceled) { setAthletes([]); setError(cause instanceof Error ? cause.message : "Lecture impossible.") }
-      } finally { if (!canceled) setLoading(false) }
+      } finally { if (!canceled) { readPending.current = false; setHasRead(true); setLoading(false) } }
     })()
 
     return () => {
@@ -144,18 +141,21 @@ export default function AthletesPage() {
   }, [revision])
 
   useEffect(() => {
-    const refresh = () => setRevision(value => value + 1)
-    const visible = () => { if (document.visibilityState === "visible") refresh() }
-    window.addEventListener("focus", refresh)
+    const resume = createResumeRefresh(() => { readPending.current = true; setRevision(value => value + 1) }, () => readPending.current)
+    resumeScheduler.current = resume
+    const refresh = () => { resume.cancel(); readPending.current = true; setRevision(value => value + 1) }
+    const visible = () => { if (document.visibilityState === "visible") resume.signal() }
+    const focus = () => { if (document.visibilityState === "visible") resume.signal() }
+    window.addEventListener("focus", focus)
     window.addEventListener("febaco:season-changed", refresh)
     document.addEventListener("visibilitychange", visible)
     const channel = "BroadcastChannel" in window ? new BroadcastChannel("febaco-season") : null
     if (channel) channel.onmessage = refresh
-    return () => { window.removeEventListener("focus", refresh); window.removeEventListener("febaco:season-changed", refresh); document.removeEventListener("visibilitychange", visible); channel?.close() }
+    return () => { resume.dispose(); if (resumeScheduler.current === resume) resumeScheduler.current = null; window.removeEventListener("focus", focus); window.removeEventListener("febaco:season-changed", refresh); document.removeEventListener("visibilitychange", visible); channel?.close() }
   }, [])
 
   const sortedAthletes = useMemo(() => [...athletes].sort((a, b) => sort === "name"
-    ? String(a.nomComplet ?? "").localeCompare(String(b.nomComplet ?? ""), "fr", { sensitivity: "base" })
+    ? actorNameCollator.compare(a.nomComplet || "", b.nomComplet || "")
     : compareLicenceNumbers(a, b, sort === "licence-desc" ? "desc" : "asc")), [athletes, sort])
 
   const filters: Filter[] = useMemo(() => {
@@ -164,8 +164,9 @@ export default function AthletesPage() {
         key: "sexe",
         label: "Sexe",
         options: [
-          { value: "M", label: "M" },
-          { value: "F", label: "F" },
+          { value: "M", label: "Masculin" },
+          { value: "F", label: "Féminin" },
+          ...(athletes.some(actor => actor.sexe === "Autre") ? [{value:"Autre",label:"Autre"}] : []),
         ],
       },
       {
@@ -180,14 +181,14 @@ export default function AthletesPage() {
     <div className="flex flex-col">
       <Header title="Athlètes" subtitle={season ? `Licence de la saison courante : ${season.label}` : "Liste des athlètes FEBACO"} />
 
-      <div className="flex-1 p-6">
+      <div className="min-w-0 flex-1 p-4 sm:p-6">
         {!loading && !error && !season ? <div role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">Aucune saison courante n’est définie. Demandez à un administrateur autorisé de la configurer dans Paramètres. Les cellules Licence restent vides.</div> : null}
-        {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
-        {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des athlètes et des licences…</p> : null}
+        {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
+        {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">{hasRead ? "Actualisation des athlètes et des licences…" : "Chargement des athlètes et des licences…"}</p> : null}
         <div className="mb-4 flex justify-end">
-          <ActorEditor kind="athletes" onSaved={() => setRevision(value => value + 1)} />
+          <ActorEditor kind="athletes" buttonLabel="Créer un athlète" onSaved={() => setRevision(value => value + 1)} />
         </div>
-        <DataTable
+        <div hidden={loading||!!error}><DataTable
           data={sortedAthletes}
           showFilterLabels
           toolbarControls={<div className="space-y-1.5"><label htmlFor="athlete-sort" className="text-sm font-medium">Trier par</label><Select value={sort} onValueChange={setSort}><SelectTrigger id="athlete-sort" aria-label="Trier les athlètes" className="w-[240px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="name">Nom complet</SelectItem><SelectItem value="licence-asc">Licence : ordre croissant</SelectItem><SelectItem value="licence-desc">Licence : ordre décroissant</SelectItem></SelectContent></Select></div>}
@@ -197,19 +198,11 @@ export default function AthletesPage() {
           onFilterValuesChange={setFilterValues}
           tableClassName="table-fixed"
           searchPlaceholder="Rechercher par licence, nom…"
-          searchableKeys={["licenceDisplay", "nomComplet", "sexe", "dateNaissance", "idNational", "idFiba", "statut"]}
+          searchableKeys={["id", "licenceDisplay", "nomComplet", "sexe", "dateNaissance", "idNational", "idFiba", "statut"]}
           detailHref={(item) => `/dashboard/athletes/${encodeURIComponent(item.id || item.__key || "")}`}
           idKey="__key"
-          renderMobileCard={item => <div className="rounded-xl border bg-card p-4">
-            <div className="flex items-start gap-3">
-              <Avatar className="size-10"><AvatarImage src={item.avatarUrl || undefined} alt="" /><AvatarFallback>{initials(item.prenom, item.nom)}</AvatarFallback></Avatar>
-              <div className="min-w-0 flex-1"><p className="break-words font-semibold">{item.nomComplet || `${item.prenom} ${item.nom}`}</p><p className="mt-1 break-words text-sm"><span className="text-muted-foreground">Licence : </span>{item.licenceDisplay || ""}</p></div>
-              <StatusBadge status={item.statut} />
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><p className="text-muted-foreground">Sexe / âge</p><p>{item.sexe} · {calcAge(item.dateNaissance) ?? "—"} ans</p></div><div><p className="text-muted-foreground">ID national</p><p className="break-all">{item.idNational || "Non renseigné"}</p></div><div><p className="text-muted-foreground">ID FIBA</p><p className="break-all">{item.idFiba || "Non renseigné"}</p></div></div>
-            <a className="mt-4 block rounded-md border px-3 py-2 text-center text-sm font-medium hover:bg-accent" href={`/dashboard/athletes/${encodeURIComponent(item.id)}`}>Voir la fiche</a>
-          </div>}
-        />
+          renderMobileCard={item => <ActorMobileCard actor={item} kind="athletes" />}
+        /></div>
       </div>
     </div>
   )

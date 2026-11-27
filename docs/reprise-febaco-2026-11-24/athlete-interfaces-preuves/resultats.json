@@ -1,0 +1,19 @@
+{
+  "passed": 12,
+  "results": [
+    "liste-1440",
+    "fiche-1440",
+    "liste-768",
+    "fiche-768",
+    "liste-390",
+    "fiche-390",
+    "edition-clavier-options-differees",
+    "creation-clavier-identite-seule",
+    "pagination-recherche-locale",
+    "lecture-seule",
+    "erreur-affiliations",
+    "erreur-licences"
+  ],
+  "errors": [],
+  "scope": "Interfaces réelles FEBACO et FEVOCO, CSS source, police locale et fixtures synthétiques. Toutes les API interceptées ; aucune session réelle ni mutation."
+}

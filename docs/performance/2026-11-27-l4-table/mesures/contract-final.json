@@ -1,0 +1,27 @@
+{
+  "utc": "2026-11-27T19:15:54.727Z",
+  "comparisons": 240,
+  "cases": [
+    {
+      "variant": "normal",
+      "passed": true
+    },
+    {
+      "variant": "empty",
+      "passed": true
+    },
+    {
+      "variant": "ambiguous",
+      "passed": true
+    },
+    {
+      "variant": "no-season",
+      "passed": true
+    },
+    {
+      "variant": "duplicates",
+      "passed": true
+    }
+  ],
+  "realExternalCalls": 0
+}

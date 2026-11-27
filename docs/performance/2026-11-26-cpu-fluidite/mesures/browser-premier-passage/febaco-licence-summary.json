@@ -1,0 +1,60 @@
+{
+  "name": "febaco-licence-summary",
+  "localFilterExtraApi": 0,
+  "requests": [
+    {
+      "path": "/api/licences",
+      "query": "?view=summary",
+      "method": "GET"
+    }
+  ],
+  "trace": {
+    "events": [
+      {
+        "t": 321.2999999523163,
+        "type": "fetch-start",
+        "path": "/api/licences",
+        "query": "?view=summary",
+        "method": "GET"
+      },
+      {
+        "t": 529,
+        "type": "fetch-response",
+        "path": "/api/licences",
+        "status": 200
+      }
+    ],
+    "states": [
+      {
+        "t": 338.59999990463257,
+        "mainLoading": false,
+        "data": false,
+        "licenceLoading": true,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 567.7000000476837,
+        "mainLoading": false,
+        "data": false,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      }
+    ]
+  },
+  "metrics": {
+    "firstUsefulMs": null,
+    "firstLicenceDataMs": null,
+    "lastVisualChangeMs": 567.7000000476837,
+    "mainLoadingEpisodes": 0,
+    "licenceLoadingEpisodes": 1,
+    "prematureEmptyObserved": false
+  }
+}

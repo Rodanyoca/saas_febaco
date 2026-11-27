@@ -1,0 +1,169 @@
+diff --git a/components/dashboard/actor-editor.tsx b/components/dashboard/actor-editor.tsx
+index a119984..359a6ac 100644
+--- a/components/dashboard/actor-editor.tsx
++++ b/components/dashboard/actor-editor.tsx
+@@ -1,5 +1,5 @@
+ "use client"
+-import { useEffect, useRef, useState } from "react"
++import { useCallback, useEffect, useRef, useState } from "react"
+ import type { ReactNode } from "react"
+ import { Loader2, Pencil, Plus } from "lucide-react"
+ import { Button } from "@/components/ui/button"
+@@ -27,25 +27,31 @@ const initial=(actor?:ActorRecord)=>Object.fromEntries(fields.map(([key,,type])=
+ export function ActorEditor({kind,actor,onSaved,buttonLabel,formExtra,iconOnly=false,canEdit}:{kind:ActorKind;actor?:ActorRecord;onSaved?:(actor:ActorRecord)=>void;buttonLabel?:string;formExtra?:ReactNode;iconOnly?:boolean;canEdit?:boolean}){
+   const {toast}=useToast(), submitting=useRef(false), referenceRequest=useRef<AbortController | null>(null), triggerRef=useRef<HTMLButtonElement | null>(null)
+   const [refsLoading,setRefsLoading]=useState(false),[refsError,setRefsError]=useState("")
++  const loadedReferences = useRef<ActorKind | null>(null)
+   const [federal,setFederal]=useState(false),[open,setOpen]=useState(false),[saving,setSaving]=useState(false),[values,setValues]=useState<Record<string,string>>(()=>initial(actor)),[errors,setErrors]=useState<Record<string,string>>({}),[refs,setRefs]=useState<Record<string,{id:string;label:string}[]>>({})
+   useEffect(()=>{if(canEdit!==undefined){setFederal(canEdit);return}void fetch("/api/auth/me").then(r=>r.json()).then(j=>setFederal(j?.user?.role==="federal"&&j?.user?.typeUser==="ADMIN")).catch(()=>setFederal(false))},[canEdit])
+-  useEffect(()=>()=>referenceRequest.current?.abort(),[])
+   useEffect(()=>{if(open&&Object.keys(errors).length)document.getElementById(`actor-${kind}-${Object.keys(errors).find(key=>key!=="_form")}`)?.focus()},[errors,open,kind])
+-  if(!federal)return null
+   const set=(key:string,value:string)=>setValues(v=>({...v,[key]:value}))
+-  const loadReferences=async()=>{
+-    referenceRequest.current?.abort()
++  const loadReferences=useCallback(async()=>{
++    if(referenceRequest.current || loadedReferences.current===kind)return
+     const controller=new AbortController();referenceRequest.current=controller
++    loadedReferences.current=null
+     setRefsLoading(true);setRefsError("");setRefs({})
+     try{
+-      const r=await fetch("/api/acteurs/referentiels",{cache:"no-store",signal:controller.signal}),j=await r.json()
++      const r=await fetch(`/api/acteurs/referentiels?kind=${encodeURIComponent(kind)}`,{cache:"no-store",signal:controller.signal}),j=await r.json()
+       if(!r.ok)throw new Error("Référentiels temporairement indisponibles.")
+       const required=["SEXES",...(kind==="medecins"?["SPECIALITES_MEDECINS"]:kind==="autres"?["TYPES_AUTRES_ACTEURS"]:[])]
+       if(required.some(key=>!Array.isArray(j.referentiels?.[key])||!j.referentiels[key].length))throw new Error("Une liste obligatoire est indisponible. Contactez l’administration.")
+-      if(!controller.signal.aborted)setRefs(j.referentiels)
++      if(!controller.signal.aborted){loadedReferences.current=kind;setRefs(j.referentiels)}
+     }catch{if(!controller.signal.aborted)setRefsError("Les listes de référence sont indisponibles. Réessayez avant d’enregistrer.")}
+-    finally{if(!controller.signal.aborted)setRefsLoading(false)}
+-  }
++    finally{if(referenceRequest.current===controller){referenceRequest.current=null;if(!controller.signal.aborted)setRefsLoading(false)}}
++  },[kind])
++  useEffect(()=>{
++    if(federal)void loadReferences()
++    else {setRefs({});setRefsLoading(false);setRefsError("")}
++    return ()=>{referenceRequest.current?.abort();referenceRequest.current=null;loadedReferences.current=null}
++  },[federal,loadReferences])
++  if(!federal)return null
+   const start=()=>{setValues(initial(actor));setErrors({});setOpen(true);void loadReferences()}
+   const submit=async(e:React.FormEvent)=>{e.preventDefault();if(submitting.current||refsLoading||refsError)return;submitting.current=true;setSaving(true);setErrors({});try{const endpoint=`/api/${kind}${actor?`/${encodeURIComponent(actor.id)}`:""}`,r=await fetch(endpoint,{method:actor?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)}),j=await r.json();if(!r.ok){setErrors({...j?.error?.fields,_form:j?.error?.message||"Enregistrement impossible."});return}if(!j.actor?.id)throw new Error("Réponse incomplète");onSaved?.(j.actor);setOpen(false);toast({title:actor?"Modification enregistrée":"Création enregistrée",description:`La fiche ${labels[kind]} a été enregistrée.`})}catch{setErrors({_form:"Service temporairement indisponible."})}finally{submitting.current=false;setSaving(false)}}
+   const renderField=([key,baseLabel,type]:typeof fields[number])=>{
+@@ -60,5 +66,5 @@ export function ActorEditor({kind,actor,onSaved,buttonLabel,formExtra,iconOnly=f
+     return <div key={key} className={type==="textarea"?"space-y-2 md:col-span-2":"space-y-2"}><Label htmlFor={id}>{label}{key==="nom_complet"?" *":""}</Label>{type==="textarea"?<Textarea id={id} value={values[key]} onChange={e=>set(key,e.target.value)} disabled={saving} aria-invalid={!!error} aria-describedby={error?errorId:undefined}/>:<Input id={id} type={type==="date"?"text":type} inputMode={type==="date"?"numeric":undefined} maxLength={type==="date"?10:undefined} placeholder={type==="date"?"JJ/MM/AAAA":undefined} required={key==="nom_complet"} value={values[key]} onChange={e=>set(key,type==="date"?formatCompactDateInput(e.target.value):e.target.value)} disabled={saving} aria-invalid={!!error} aria-describedby={error?errorId:undefined}/>} {error?<p id={errorId} className="text-sm text-destructive">{error}</p>:null}</div>
+   }
+   const extra=kind==="medecins"?["id_specialite_sante","Spécialité","SPECIALITES_MEDECINS"]:kind==="autres"?["id_type_autre_acteur","Type d’autre acteur","TYPES_AUTRES_ACTEURS"]:kind==="arbitres"?["id_grade_arbitre","Grade","GRADES_ARBITRES"]:null
+-  return <><Button ref={triggerRef} type="button" variant={iconOnly?"ghost":actor?"outline":"default"} size={iconOnly?"icon-sm":"default"} aria-label={iconOnly?`Modifier ${actor?.nom_complet || labels[kind]}`:undefined} title={iconOnly?"Modifier":undefined} onClick={start}>{actor?<Pencil/>:<Plus/>}{iconOnly?null:buttonLabel??(actor?"Modifier":`Ajouter un ${labels[kind]}`)}</Button><Sheet open={open} onOpenChange={v=>{if(!saving){setOpen(v);if(!v)referenceRequest.current?.abort()}}}><SheetContent onCloseAutoFocus={event=>{event.preventDefault();triggerRef.current?.focus()}} className="w-full overflow-y-auto sm:max-w-2xl"><SheetHeader><SheetTitle>{kind==="athletes"?(actor?"Modifier l’athlète":"Créer un athlète"):<>{actor?"Modifier":"Ajouter"} {labels[kind]}</>}</SheetTitle><SheetDescription>Identité et informations stables uniquement. L’identifiant principal est généré par le serveur.</SheetDescription></SheetHeader><form onSubmit={submit} aria-busy={saving||refsLoading} className="space-y-6 px-4 pb-6">{refsLoading?<p role="status" className="text-sm text-muted-foreground">Chargement des listes de référence…</p>:null}{refsError?<div role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm"><p>{refsError}</p><Button type="button" variant="outline" onClick={()=>void loadReferences()}>Réessayer</Button></div>:null}{formExtra}<div className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Identifiant principal : </span>{actor?.id||"Attribué à la création"}</div>{["Identification","Coordonnées","Passeport","Complément"].filter(section=>kind!=="autres"||section!=="Passeport").map(section=><fieldset key={section} className="grid gap-4 md:grid-cols-2"><legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground md:col-span-2">{section}</legend>{fields.filter(f=>f[3]===section).map(renderField)}{section==="Complément"&&extra?<div className="space-y-2"><Label htmlFor={`actor-${kind}-extra`}>{extra[1]}</Label><Select value={values[extra[0]]} onValueChange={v=>set(extra[0],v)} disabled={saving||refsLoading||!!refsError}><SelectTrigger id={`actor-${kind}-extra`} aria-describedby={errors[extra[0]]?`actor-${kind}-extra-error`:undefined} aria-invalid={!!errors[extra[0]]}><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs[extra[2]]||[]).map(o=><SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>{errors[extra[0]]?<p id={`actor-${kind}-extra-error`} className="text-sm text-destructive">{errors[extra[0]]}</p>:null}</div>:null}</fieldset>)}{errors._form?<p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{errors._form}</p>:null}<SheetFooter><Button type="button" variant="outline" onClick={()=>{referenceRequest.current?.abort();setOpen(false)}} disabled={saving}>Annuler</Button><Button type="submit" disabled={saving||refsLoading||!!refsError}>{saving?<><Loader2 className="animate-spin"/>Enregistrement…</>:"Enregistrer"}</Button></SheetFooter></form></SheetContent></Sheet></>
++  return <><Button ref={triggerRef} type="button" variant={iconOnly?"ghost":actor?"outline":"default"} size={iconOnly?"icon-sm":"default"} aria-label={iconOnly?`Modifier ${actor?.nom_complet || labels[kind]}`:undefined} title={iconOnly?"Modifier":undefined} onClick={start}>{actor?<Pencil/>:<Plus/>}{iconOnly?null:buttonLabel??(actor?"Modifier":`Ajouter un ${labels[kind]}`)}</Button><Sheet open={open} onOpenChange={v=>{if(!saving){setOpen(v)}}}><SheetContent onCloseAutoFocus={event=>{event.preventDefault();triggerRef.current?.focus()}} className="w-full overflow-y-auto sm:max-w-2xl"><SheetHeader><SheetTitle>{kind==="athletes"?(actor?"Modifier l’athlète":"Créer un athlète"):<>{actor?"Modifier":"Ajouter"} {labels[kind]}</>}</SheetTitle><SheetDescription>Identité et informations stables uniquement. L’identifiant principal est généré par le serveur.</SheetDescription></SheetHeader><form onSubmit={submit} aria-busy={saving||refsLoading} className="space-y-6 px-4 pb-6">{refsLoading?<p role="status" className="text-sm text-muted-foreground">Chargement des listes de référence…</p>:null}{refsError?<div role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm"><p>{refsError}</p><Button type="button" variant="outline" onClick={()=>void loadReferences()}>Réessayer</Button></div>:null}{formExtra}<div className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Identifiant principal : </span>{actor?.id||"Attribué à la création"}</div>{["Identification","Coordonnées","Passeport","Complément"].filter(section=>(kind!=="autres"||section!=="Passeport")&&!(kind==="athletes"&&!actor&&section==="Passeport")).map(section=><fieldset key={section} className="grid gap-4 md:grid-cols-2">{kind==="athletes"&&!actor&&section==="Complément"?null:<legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground md:col-span-2">{section}</legend>}{fields.filter(f=>f[3]===section).map(renderField)}{section==="Complément"&&extra?<div className="space-y-2"><Label htmlFor={`actor-${kind}-extra`}>{extra[1]}</Label><Select value={values[extra[0]]} onValueChange={v=>set(extra[0],v)} disabled={saving||refsLoading||!!refsError}><SelectTrigger id={`actor-${kind}-extra`} aria-describedby={errors[extra[0]]?`actor-${kind}-extra-error`:undefined} aria-invalid={!!errors[extra[0]]}><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs[extra[2]]||[]).map(o=><SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>{errors[extra[0]]?<p id={`actor-${kind}-extra-error`} className="text-sm text-destructive">{errors[extra[0]]}</p>:null}</div>:null}</fieldset>)}{errors._form?<p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{errors._form}</p>:null}<SheetFooter><Button type="button" variant="outline" onClick={()=>{setOpen(false)}} disabled={saving}>Annuler</Button><Button type="submit" disabled={saving||refsLoading||!!refsError}>{saving?<><Loader2 className="animate-spin"/>Enregistrement…</>:"Enregistrer"}</Button></SheetFooter></form></SheetContent></Sheet></>
+ }
+diff --git a/app/api/acteurs/referentiels/route.ts b/app/api/acteurs/referentiels/route.ts
+index ccc43ad..9419179 100644
+--- a/app/api/acteurs/referentiels/route.ts
++++ b/app/api/acteurs/referentiels/route.ts
+@@ -2,11 +2,13 @@ import { protectedRoute } from "@/lib/auth/guard"
+ import { NextResponse } from "next/server"
+ import { getSessionUser } from "@/lib/auth-session"
+ import { readSheetRowsBatch } from "@/lib/google-sheets"
++import { actorReferenceSheets } from "@/lib/actor-reference-sheets"
+ 
+-async function GETHandler(){
++async function GETHandler(request: Request){
+   if(!await getSessionUser())return NextResponse.json({error:"Non authentifié."},{status:401})
++  const names=actorReferenceSheets(new URL(request.url).searchParams.get("kind") ?? undefined)
++  if(!names)return NextResponse.json({error:"Type d’acteur invalide."},{status:400})
+   try{
+-    const names=["SEXES","SPECIALITES_MEDECINS","TYPES_AUTRES_ACTEURS","GRADES_ARBITRES"]
+     const loaded=await readSheetRowsBatch({block:"referentiel",sheets:names})
+     const entries=names.map(sheet=>{const rows=loaded[sheet]||[];return [sheet,rows.map(row=>{const keys=Object.keys(row),idKey=keys.find(k=>k.startsWith("id_")),labelKey=keys.find(k=>k.startsWith("nom_"));return {id:idKey?row[idKey]:"",label:labelKey?row[labelKey]:""}}).filter(x=>x.id)] as const})
+     return NextResponse.json({referentiels:Object.fromEntries(entries)})
+diff --git a/tests/actor-detail-licences.test.ts b/tests/actor-detail-licences.test.ts
+index bcde346..0921295 100644
+--- a/tests/actor-detail-licences.test.ts
++++ b/tests/actor-detail-licences.test.ts
+@@ -30,7 +30,7 @@ test("l’interface arbitre utilise Grade et son référentiel", async () => {
+     readFile("app/dashboard/arbitres/page.tsx", "utf8"),
+     readFile("app/dashboard/arbitres/[id]/page.tsx", "utf8"),
+     readFile("components/dashboard/actor-editor.tsx", "utf8"),
+-    readFile("app/api/acteurs/referentiels/route.ts", "utf8"),
++    readFile("lib/actor-reference-sheets.ts", "utf8"),
+   ])
+   assert.match(list, /header: "Grade"/)
+   assert.match(detail, /label: "Grade", value: arbitre\.grade/)
+diff --git a/lib/actor-reference-sheets.ts b/lib/actor-reference-sheets.ts
+new file mode 100644
+index 0000000..c34c8fb 100644
+--- /dev/null
++++ b/lib/actor-reference-sheets.ts
+@@ -0,0 +1,6 @@
++import type { ActorKind } from "./actors"
++const extra: Record<ActorKind, string[]> = { athletes: [], coachs: [], arbitres: ["GRADES_ARBITRES"], officiels: [], medecins: ["SPECIALITES_MEDECINS"], autres: ["TYPES_AUTRES_ACTEURS"] }
++export function actorReferenceSheets(kind?: string): string[] | null {
++  if (kind === undefined) return ["SEXES", "SPECIALITES_MEDECINS", "TYPES_AUTRES_ACTEURS", "GRADES_ARBITRES"]
++  return Object.hasOwn(extra,kind) ? ["SEXES",...extra[kind as ActorKind]] : null
++}
+diff --git a/tests/actor-reference-api.test.ts b/tests/actor-reference-api.test.ts
+new file mode 100644
+index 0000000..f8b9116 100644
+--- /dev/null
++++ b/tests/actor-reference-api.test.ts
+@@ -0,0 +1,23 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { build } from "esbuild"
++import { createRequire } from "node:module"
++import { resolve } from "node:path"
++test("référentiels acteur : seules les feuilles utiles, compatibilité, session et erreurs",async()=>{
++  const state={authenticated:true,fail:false,calls:[] as string[][]}
++  const shared=globalThis as typeof globalThis & {__actorReferenceTest?:typeof state};shared.__actorReferenceTest=state
++  const result=await build({entryPoints:["app/api/acteurs/referentiels/route.ts"],bundle:true,platform:"node",format:"cjs",packages:"external",write:false,logLevel:"silent",plugins:[{name:"fixture",setup(b){
++    b.onResolve({filter:/^@\/lib\/(auth\/guard|auth-session|google-sheets)$/},args=>({path:args.path,namespace:"fixture"}))
++    b.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"ts",contents:args.path.endsWith("guard")?`export const protectedRoute=handler=>handler`:args.path.endsWith("auth-session")?`export async function getSessionUser(){return globalThis.__actorReferenceTest.authenticated?{role:'federal'}:null}`:`export async function readSheetRowsBatch({sheets}){const state=globalThis.__actorReferenceTest;state.calls.push(sheets);if(state.fail)throw Error('PRIVATE_PROVIDER_ERROR');return Object.fromEntries(sheets.map(sheet=>[sheet,[{id_reference:'0001',nom_reference:'Libellé test'}]]))}` }))
++  }}]})
++  const mod={exports:{} as {GET:(request:Request)=>Promise<Response>}}
++  new Function("require","module","exports",result.outputFiles[0].text)(createRequire(resolve("package.json")),mod,mod.exports)
++  const read=(query="")=>mod.exports.GET(new Request("https://febaco.invalid/api/acteurs/referentiels"+query))
++  try{
++    for(const [kind,sheets] of [["athletes",["SEXES"]],["coachs",["SEXES"]],["officiels",["SEXES"]],["medecins",["SEXES","SPECIALITES_MEDECINS"]],["arbitres",["SEXES","GRADES_ARBITRES"]],["autres",["SEXES","TYPES_AUTRES_ACTEURS"]]] as const){const response=await read(`?kind=${kind}`);assert.equal(response.status,200);assert.deepEqual(state.calls.at(-1),sheets);const body=await response.json();assert.equal(body.referentiels.SEXES[0].id,"0001")}
++    assert.equal((await read()).status,200);assert.deepEqual(state.calls.at(-1),["SEXES","SPECIALITES_MEDECINS","TYPES_AUTRES_ACTEURS","GRADES_ARBITRES"])
++    const calls=state.calls.length;assert.equal((await read("?kind=inconnu")).status,400);assert.equal(state.calls.length,calls)
++    state.authenticated=false;assert.equal((await read("?kind=athletes")).status,401);assert.equal(state.calls.length,calls)
++    state.authenticated=true;state.fail=true;const failure=await read("?kind=athletes");assert.equal(failure.status,503);assert.ok(!(await failure.text()).includes("PRIVATE_PROVIDER_ERROR"))
++  }finally{delete shared.__actorReferenceTest}
++})
+diff --git a/scripts/verify-actor-reference-ui.cjs b/scripts/verify-actor-reference-ui.cjs
+new file mode 100644
+index 0000000..02f0536 100644
+--- /dev/null
++++ b/scripts/verify-actor-reference-ui.cjs
+@@ -0,0 +1,31 @@
++const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict')
++const root=path.resolve(__dirname,'..'),reference=path.resolve(root,'../fevoco-managment')
++const {webpack}=require('next/dist/compiled/webpack/webpack'),{chromium}=require(path.join(reference,'node_modules/@playwright/test'))
++const out=path.join(root,'.next/cache/actor-reference-ui'),evidence=path.join(root,'docs/reprise-febaco-2026-11-24/actor-reference-preuves')
++async function bundle(name, sourceRoot, entry) {
++  const dir = path.join(out, name); await fs.mkdir(dir, { recursive: true })
++  await fs.writeFile(path.join(dir, 'loader.cjs'), `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=function(s){return ts.transpileModule(s,{fileName:this.resourcePath,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText}`)
++  await fs.writeFile(path.join(dir, 'navigation.ts'), `export const useRouter=()=>({push:(p:string)=>location.href=p,back:()=>history.back(),refresh(){}});export const useParams=()=>({id:'01'});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`)
++  await fs.writeFile(path.join(dir, 'link.tsx'), `import React from 'react';export default function Link(p:any){return <a {...p}/>} `)
++  await fs.writeFile(path.join(dir, 'image.tsx'), 'import React from "react";export default function Image({priority,fill,...p}:any){return <img {...p}/>}');await fs.writeFile(path.join(dir, 'entry.tsx'), entry)
++  await new Promise((resolve, reject) => {
++    const compiler = webpack({ mode: 'development', devtool: false, entry: path.join(dir, 'entry.tsx'), output: { path: dir, filename: 'bundle.js' }, resolve: { alias: { '@': sourceRoot, 'react': path.join(root, 'node_modules/react'), 'react-dom': path.join(root, 'node_modules/react-dom'), 'next/image': path.join(dir, 'image.tsx'), 'next/navigation': path.join(dir, 'navigation.ts'), 'next/link': path.join(dir, 'link.tsx') }, extensions: ['.tsx', '.ts', '.js'] }, module: { rules: [{ test: /\.tsx?$/, use: path.join(dir, 'loader.cjs') }] } })
++    compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || new Error(stats.toString({ all: false, errors: true }))) : resolve()))
++  })
++  return fs.readFile(path.join(dir, 'bundle.js'))
++}
++async function main(){
++  await fs.mkdir(evidence,{recursive:true})
++  const target=await bundle('target',root,`import React from'react';import{createRoot}from'react-dom/client';import{ActorEditor}from'@/components/dashboard/actor-editor';const root=createRoot(document.getElementById('root')!);root.render(<ActorEditor kind="athletes" canEdit buttonLabel="Créer un athlète"/>);(window as any).unmountEditor=()=>root.unmount();`)
++  const css=(await require('postcss')([require('@tailwindcss/postcss')({base:root})]).process(await fs.readFile(path.join(root,'app/globals.css'),'utf8'),{from:path.join(root,'app/globals.css')})).css
++  const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/bundle.js'?'text/javascript':'text/html; charset=utf-8');res.end(req.url==='/bundle.js'?target:`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>`)})
++  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true}),errors=[],results=[]
++  async function open(mode={}){const page=await browser.newPage({viewport:{width:390,height:844}}),calls=[];let release;page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/**',async route=>{calls.push(route.request().url());assert.equal(route.request().method(),'GET');assert.equal(new URL(route.request().url()).pathname,'/api/acteurs/referentiels');if(mode.pending)await new Promise(resolve=>release=resolve);return mode.error?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{referentiels:{SEXES:[{id:'SEX002',label:'Féminin'}]}}})});await page.goto(origin);await page.getByRole('button',{name:'Créer un athlète',exact:true}).waitFor();return{page,calls,release(){release?.()}}}
++  try{
++    const mode={pending:true},f=await open(mode);await f.page.waitForTimeout(400);assert.equal(f.calls.length,1,'Le préchargement doit démarrer avant le clic, comme les sexes déjà fournis par FEVOCO');assert.equal(new URL(f.calls[0]).searchParams.get('kind'),'athletes');await f.page.getByRole('button',{name:'Créer un athlète',exact:true}).click();await f.page.getByRole('dialog').waitFor();assert.equal(await f.page.getByText('Passeport',{exact:true}).count(),0);assert.equal(await f.page.getByText('Complément',{exact:true}).count(),0);assert.equal(await f.page.getByLabel('Numéro de passeport',{exact:true}).count(),0);await f.page.getByLabel('Observations',{exact:true}).waitFor();await f.page.getByLabel('Nom complet *',{exact:true}).fill('Fixture saisie pendant attente');assert(await f.page.getByRole('button',{name:'Enregistrer',exact:true}).isDisabled());assert.equal(f.calls.length,1,'Le clic ne doit pas doubler la lecture en cours');mode.pending=false;f.release();await f.page.getByLabel('Sexe *',{exact:true}).waitFor();await f.page.waitForFunction(()=>!document.querySelector('[id="actor-athletes-id_sexe"]')?.hasAttribute('disabled'));assert.equal(await f.page.getByLabel('Nom complet *',{exact:true}).inputValue(),'Fixture saisie pendant attente');await f.page.keyboard.press('Escape');await f.page.getByRole('dialog').waitFor({state:'hidden'});await f.page.getByRole('button',{name:'Créer un athlète',exact:true}).click();await f.page.getByRole('dialog').waitFor();assert.equal(await f.page.getByText('Chargement des listes de référence…',{exact:true}).count(),0);assert.equal(f.calls.length,1,'La réouverture doit réutiliser les référentiels de cette page');await f.page.screenshot({path:path.join(evidence,'ouverture-prechargee-mobile.png'),fullPage:true});await f.page.close();results.push('prechargement-lecture-unique-reouverture-sans-attente')
++    const failed={error:true},g=await open(failed);await g.page.getByRole('button',{name:'Créer un athlète',exact:true}).click();await g.page.getByRole('alert').waitFor();assert(await g.page.getByRole('button',{name:'Enregistrer',exact:true}).isDisabled());failed.error=false;await g.page.getByRole('button',{name:'Réessayer',exact:true}).click();await g.page.getByRole('alert').waitFor({state:'hidden'});assert(await g.page.getByRole('button',{name:'Enregistrer',exact:true}).isEnabled());await g.page.close();results.push('erreur-reprise-validation-conservee')
++    assert.deepEqual(errors,[]);await fs.writeFile(path.join(evidence,'resultats.json'),JSON.stringify({passed:results.length,results,errors,scope:'ActorEditor réel, référentiels synthétiques retenus puis libérés par la recette, aucun appel Google ni mutation.'},null,2));console.log(JSON.stringify({passed:results.length,errors}))
++  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
++}
++main().catch(e=>{console.error(e);process.exitCode=1})
++

@@ -1,0 +1,46 @@
+{
+  "name": "fevoco-client-list",
+  "identities": "already supplied as server props; no SSR or security timed",
+  "licencePromiseDelayMs": 500,
+  "focusExtraRequests": 0,
+  "requests": [],
+  "initiators": [],
+  "trace": {
+    "events": [],
+    "states": [
+      {
+        "t": 452.7999999523163,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": true
+      },
+      {
+        "t": 859.9000000953674,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      }
+    ]
+  },
+  "metrics": {
+    "firstUsefulMs": 452.7999999523163,
+    "firstLicenceDataMs": null,
+    "lastVisualChangeMs": 859.9000000953674,
+    "mainLoadingEpisodes": 0,
+    "licenceLoadingEpisodes": 0,
+    "affiliationLoadingEpisodes": 0,
+    "prematureEmptyObserved": false,
+    "contentResets": 0,
+    "loadingBlankLoadingObserved": false
+  }
+}

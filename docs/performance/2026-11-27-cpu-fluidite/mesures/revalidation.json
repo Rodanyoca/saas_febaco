@@ -1,0 +1,37 @@
+{
+  "checkedAtUtc": "2026-11-27T18:34:26.930Z",
+  "sourceCaptureUtc": "2026-11-27T18:32:36.474Z",
+  "sourceAndReferencesUnchanged": true,
+  "differences": [],
+  "bases": {
+    "FEBACO": {
+      "path": "C:\\Projets\\SNDS-RDC\\data\\monosport\\febaco-managment",
+      "branch": "main",
+      "sha": "47f8f00e74e4401cc1e41a275d87dbdf76f46966",
+      "localChanges": 186,
+      "protectedFiles": 351
+    },
+    "FEVOCO": {
+      "path": "C:\\Projets\\SNDS-RDC\\data\\monosport\\fevoco-managment",
+      "branch": "feature/competitions-fevoco",
+      "sha": "2c437e30b21faf793f018b1084b1eaf644e9341f",
+      "localChanges": 3,
+      "protectedFiles": 507
+    },
+    "COC": {
+      "path": "C:\\Projets\\SNDS-RDC\\data\\multisport\\coc-managment",
+      "branch": "design/coc-febaco-visual-20261019",
+      "sha": "710528f9bb2914110ccef68addc26c797f52d292",
+      "localChanges": 7,
+      "protectedFiles": 381
+    }
+  },
+  "historicalMeasurementUtc": "2026-11-26T19:29:43.893Z",
+  "historicalValidationUtc": "2026-11-26T19:53:05.653Z",
+  "reusedCpuSamples": 234,
+  "reusedCpuSeries": 26,
+  "documentsChecked": 37,
+  "diagnosticScriptsChecked": 10,
+  "newCpuBenchmarkExecuted": false,
+  "productionVersionVerified": false
+}

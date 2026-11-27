@@ -1,0 +1,33 @@
+{
+  "utc": "2026-11-26T19:53:05.653Z",
+  "documents": 10,
+  "registryEntries": 37,
+  "checksPassed": 11,
+  "equivalenceComparisons": 90,
+  "cpuSeries": 26,
+  "samples": 234,
+  "pairedScenarios": 8,
+  "browserScenarios": 9,
+  "browserTarget": "RED expected; no application correction",
+  "realGoogleCalls": 0,
+  "googleWrites": 0,
+  "fullBuilds": 0,
+  "scriptHashes": {
+    "bases.cjs": "cd7e2458d83d630fc729cdde474ec76c1fd8a0b9525949004b3bdfe6c321781a",
+    "benchmark.cjs": "770ad259d21be4f4bdbf957211b4b9ccbb21efb13b87e6b3a97f53e0568ffa08",
+    "browser.cjs": "2f261332b0ef3eba9681a5a32771d448315c3045987a67235d89ac5640686deb",
+    "checks.cjs": "fe5c8ebfdc5d6759c2736c0ce0fc37fa5c8efc27df73abe85f7cf69732c0e89c",
+    "count-work.cjs": "2de78451f1c5d70a52fd22b3e4ec2afd9b8ed0dc4abfd4301dc7a181d3be0a16",
+    "documents.cjs": "5afefa50a110dc2ca9564704a31f51212b478e69e8ed6f0891b272030b0ce5de",
+    "finish.cjs": "1248654195924d61d70327478c4223e45976441d193167fcd77a48ff7b51b0e2",
+    "fixtures.cjs": "56194f94fc6bc414c48d0cad379ed43c6970aa18c572510ac2d4808cc9fd95d1",
+    "loader.cjs": "1d8c8ac48b19a53c0578ff28625dca57e886db43e68ff309f55b52c7d8a9109a",
+    "services.cjs": "2cd8281739176a9ecc318827c4504f83d223a7c14f992f2ecac34615ee6b8630"
+  },
+  "sourceSnapshotUtc": "2026-11-26T09:49:11.106Z",
+  "preservation": {
+    "utc": "2026-11-26T19:53:03.231Z",
+    "changes": [],
+    "unchanged": true
+  }
+}

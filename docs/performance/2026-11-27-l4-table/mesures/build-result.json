@@ -1,0 +1,6 @@
+﻿{
+    "utc":  "2026-11-27T21:24:24.3507222Z",
+    "exitCode":  0,
+    "command":  "npm.cmd run build",
+    "networkRetry":  true
+}

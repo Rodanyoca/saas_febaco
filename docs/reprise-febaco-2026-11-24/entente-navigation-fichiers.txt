@@ -1,0 +1,14 @@
+components/dashboard/sidebar.tsx
+components/dashboard/territorial-profile-view.tsx
+lib/territorial-profile.ts
+proxy.ts
+lib/auth/guard.ts
+lib/auth/route-policy.ts
+lib/dashboard/data.ts
+app/dashboard/page.tsx
+tests/dashboard-data.test.ts
+lib/module-availability.ts
+components/dashboard/coming-soon-page.tsx
+app/dashboard/bientot-disponible/page.tsx
+tests/entente-navigation.test.ts
+scripts/verify-entente-navigation-ui.cjs

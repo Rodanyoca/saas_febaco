@@ -1,0 +1,43 @@
+{
+  "scenarios": 9,
+  "results": [
+    {
+      "case": "entente-desktop",
+      "passed": true
+    },
+    {
+      "case": "entente-mobile",
+      "passed": true
+    },
+    {
+      "case": "kpi-erreur-explicite",
+      "passed": true
+    },
+    {
+      "case": "navigation-ordre-icones-indisponibilite-clavier",
+      "passed": true
+    },
+    {
+      "case": "coming-soon-competitions",
+      "passed": true
+    },
+    {
+      "case": "coming-soon-national",
+      "passed": true
+    },
+    {
+      "case": "coming-soon-activities",
+      "passed": true
+    },
+    {
+      "case": "coming-soon-documents",
+      "passed": true
+    },
+    {
+      "case": "coming-soon-settings",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "scope": "Composants réels, API de fiche et navigation simulées, CSS du build FEBACO ; composants Entente et Sidebar FEVOCO réels en référence."
+}

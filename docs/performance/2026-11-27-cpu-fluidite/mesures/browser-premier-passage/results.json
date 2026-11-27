@@ -1,0 +1,92 @@
+{
+  "utc": "2026-11-26T19:34:04.861Z",
+  "environment": "real client components in local webpack harness; no Next server, proxy, RSC or real session; artificial delays, not real Google performance",
+  "scenarios": [
+    {
+      "name": "febaco-first-list",
+      "metrics": {
+        "firstUsefulMs": 776.9000000953674,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 1102.5,
+        "mainLoadingEpisodes": 1,
+        "licenceLoadingEpisodes": 0,
+        "prematureEmptyObserved": false
+      },
+      "requests": 3
+    },
+    {
+      "name": "febaco-focus-visible",
+      "metrics": {
+        "firstUsefulMs": 586.3999998569489,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 955.6999998092651,
+        "mainLoadingEpisodes": 2,
+        "licenceLoadingEpisodes": 0,
+        "prematureEmptyObserved": false
+      },
+      "requests": 5
+    },
+    {
+      "name": "febaco-detail-and-fixture-mutation",
+      "metrics": {
+        "firstUsefulMs": 434.5,
+        "firstLicenceDataMs": 957.6999998092651,
+        "lastVisualChangeMs": 3311.0999999046326,
+        "mainLoadingEpisodes": 1,
+        "licenceLoadingEpisodes": 2,
+        "prematureEmptyObserved": false
+      },
+      "requests": 9
+    },
+    {
+      "name": "febaco-licence-summary",
+      "metrics": {
+        "firstUsefulMs": null,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 567.7000000476837,
+        "mainLoadingEpisodes": 0,
+        "licenceLoadingEpisodes": 1,
+        "prematureEmptyObserved": false
+      },
+      "requests": 1
+    },
+    {
+      "name": "febaco-slow-source",
+      "metrics": {
+        "firstUsefulMs": 2043.7000000476837,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 2043.7000000476837,
+        "mainLoadingEpisodes": 1,
+        "licenceLoadingEpisodes": 0,
+        "prematureEmptyObserved": false
+      },
+      "requests": 3
+    },
+    {
+      "name": "febaco-real-error-fixture",
+      "metrics": {
+        "firstUsefulMs": 898.7000000476837,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 898.7000000476837,
+        "mainLoadingEpisodes": 2,
+        "licenceLoadingEpisodes": 0,
+        "prematureEmptyObserved": false
+      },
+      "requests": 4
+    },
+    {
+      "name": "fevoco-client-list",
+      "metrics": {
+        "firstUsefulMs": 402.2000000476837,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 842,
+        "mainLoadingEpisodes": 0,
+        "licenceLoadingEpisodes": 0,
+        "prematureEmptyObserved": false
+      },
+      "requests": 0
+    }
+  ],
+  "pageErrors": [],
+  "realGoogleCalls": 0
+}

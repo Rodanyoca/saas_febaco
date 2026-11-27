@@ -26,17 +26,13 @@ test("l'éditeur couvre l'enregistrement individuel, le renouvellement collectif
   assert.match(source, /id_equipe:teamId,id_athlete:candidate\?\.athleteId,id_affiliation_athlete:candidate\?\.affiliationId/);
   assert.match(source, /x\.situation/);
   assert.match(source, /Première licence à enregistrer individuellement/);
-  assert.match(source, /if\(saving\|\|readOnly\)return/);
+  assert.match(source, /candidate\?\.alreadyLicensed/);
   assert.match(source, /disabled=\{readOnly\}/);
 });
 
-test("la page masque les actions d'écriture aux rôles non fédéraux et rend des cartes mobiles", async () => {
-  const source = await readFile("app/dashboard/licences/page.tsx", "utf8");
-  assert.match(source, /setFederal\(p\?\.user\?\.role==="federal"\)/);
-  assert.match(source, /\{federal\?/);
-  assert.match(source, /renderMobileCard/);
-  assert.match(source, /Réessayer/);
-  assert.match(source, /readOnly=\{editorReadOnly\}/);
+test("la page expose uniquement la synthèse par club et les filtres locaux", async()=>{
+const source=await readFile("app/dashboard/licences/page.tsx","utf8");assert.match(source,/view=summary/);assert.match(source,/Synthèse territoriale/);assert.doesNotMatch(source,/LicenceEditor|renderMobileCard/);
+const action=await readFile("components/dashboard/athlete-licence-action.tsx","utf8");assert.match(action,/alreadyLicensed/);assert.match(action,/busy.current/);assert.match(action,/<form/);
 });
 
 test("les nouvelles écritures ciblent uniquement les huit colonnes ATHLETE_LICENCES", async () => {

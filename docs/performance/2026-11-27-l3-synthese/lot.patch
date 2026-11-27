@@ -1,0 +1,95 @@
+diff --git a/lib/licences.ts b/lib/licences.ts
+index ab9ad6b..6139437 100644
+--- a/lib/licences.ts
++++ b/lib/licences.ts
+@@ -88,11 +88,26 @@ export async function athleteLicenceOptions(deps: Dependencies = defaults) {
+ }
+ 
+ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Dependencies = defaults) {
+-  const data = await listAthleteLicences({},scope,deps);
+-  const clubs = data.references.clubs;
++  const data = await load(deps), maps = indexes(data), today = kinshasaDay();
++  const clubs = data.clubs.map(club=>{const entente=maps.ententes.get(clean(club.id_entente)),ligueId=clean(entente?.id_ligue)||clean(club.id_ligue_historique);return {id:clean(club.id_club),label:clean(club.nom_club),ententeId:clean(club.id_entente),ententeLabel:clean(entente?.nom_entente),ligueId,ligueLabel:clean(maps.ligues.get(ligueId)?.nom_ligue)}}).filter(club=>club.id&&allowed(scope,club));
++  const clubIds = new Set(clubs.map(club => club.id));
++  const rows: Array<{ athleteId: string; seasonId: string; clubId: string; sexId: string; valid: boolean; saison: string; dateDelivrance: string }> = [];
++  let unresolved = 0;
++  for (const licence of data.licences) {
++    const affiliation = maps.affiliations.get(clean(licence.id_affiliation_athlete)) || {}, place = territory(affiliation, maps);
++    if (!allowed(scope, place)) continue;
++    const athleteId = clean(licence.id_athlete), seasonId = clean(licence.id_saison);
++    rows.push({ athleteId, seasonId, clubId: place.clubId, sexId: clean(maps.athletes.get(athleteId)?.id_sexe), valid: activeAffiliation(affiliation, today) && clean(affiliation.id_athlete) === athleteId && clean(licence.id_statut_licence) === "STL001", saison: maps.seasons.get(seasonId) || seasonId, dateDelivrance: clean(licence.date_delivrance) });
++    // Count unresolved licences before deduplication, as in the full reader.
++    if (!clubIds.has(place.clubId)) unresolved++;
++  }
++  // Preserve the full reader's priority and stable ties: they select the first
++  // licence per athlete/season and determine the order of the output groups.
++  const seasonCollator = new Intl.Collator("fr", { numeric: true }), nameCollator = new Intl.Collator("fr");
++  rows.sort((a, b) => seasonCollator.compare(b.saison, a.saison) || b.dateDelivrance.localeCompare(a.dateDelivrance) || nameCollator.compare(clean(maps.athletes.get(a.athleteId)?.nom_complet) || a.athleteId, clean(maps.athletes.get(b.athleteId)?.nom_complet) || b.athleteId));
+   const groups = new Map<string, {clubId:string;seasonId:string;total:number;hommes:number;femmes:number;actives:number;nonActives:number}>();
+   const seen = new Set<string>();
+-  for (const row of data.licences) {
++  for (const row of rows) {
+     const personSeason = JSON.stringify([row.athleteId,row.seasonId]);
+     if (seen.has(personSeason)) continue;
+     seen.add(personSeason);
+@@ -102,8 +117,8 @@ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Depend
+     if(row.valid)group.actives++;else group.nonActives++;
+     groups.set(key,group);
+   }
+-  const unresolved = data.licences.filter(row=>!clubs.some(club=>club.id===row.clubId)).length;
+-  return {clubs,seasons:data.references.seasons,summary:[...groups.values()],unresolved};
++  const seasons = [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true }));
++  return {clubs,seasons,summary:[...groups.values()],unresolved};
+ }
+ 
+ export async function getAthleteLicenceEligibility(query: EligibilityQuery, scope: AccessScope, deps: Dependencies = defaults) {
+diff --git a/tests/licence-club-summary-work.test.ts b/tests/licence-club-summary-work.test.ts
+new file mode 100644
+index 0000000..6b51310
+--- /dev/null
++++ b/tests/licence-club-summary-work.test.ts
+@@ -0,0 +1,44 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { athleteLicenceClubSummary } from "../lib/licences"
++import type { readSheetRows, SheetRow } from "../lib/google-sheets"
++
++function setup() {
++  let unusedLicenceFields = 0
++  const data: Record<string, SheetRow[]> = {
++    ATHLETES: [{ id_athlete: "0001", nom_complet: "Synthétique", id_sexe: "SEX001" }],
++    ATHLETE_AFFILIATIONS: [{ id_affiliation_athlete: "A", id_athlete: "0001", id_equipe: "T", date_debut: "2020-01-01", id_statut_affiliation: "SAF001" }],
++    ATHLETE_LICENCES: [{ id_licence: "L", id_athlete: "0001", id_affiliation_athlete: "A", id_saison: "S", date_delivrance: "2026-01-02", id_statut_licence: "STL001", get observations() { unusedLicenceFields++; return "Privé" }, get numero_licence() { unusedLicenceFields++; return "00077" } }],
++    EQUIPES: [{ id_equipe: "T", id_club: "0002" }], CLUBS: [{ id_club: "0002", nom_club: "Club synthétique", id_entente: "E" }, { id_club: "0003", nom_club: "Sans équipe", id_entente: "E" }],
++    ENTENTES: [{ id_entente: "E", id_ligue: "G" }], SAISON: [{ id_saison: "S", nom_saison: "2026" }],
++  }
++  const reads: string[] = []
++  const readRows: typeof readSheetRows = async params => { const sheet = typeof params === "string" ? params : params.sheet; reads.push(sheet); return data[sheet] || [] }
++  return { data, reads, unused: () => unusedLicenceFields, deps: { readRows, appendRows: async () => { throw Error("No writes") }, upsertRows: async () => { throw Error("No writes") } } }
++}
++
++test("synthèse club : aucun DTO individuel, mêmes sources et aucune donnée personnelle", async () => {
++  const s = setup(), summary = await athleteLicenceClubSummary({ role: "federal" }, s.deps)
++  assert.equal(s.unused(), 0, "La synthèse ne doit pas lire les champs individuels inutilisés")
++  assert.equal(s.reads.length, 10)
++  assert.equal(summary.clubs.length, 2)
++  assert.deepEqual(summary.summary, [{ clubId: "0002", seasonId: "S", total: 1, hommes: 1, femmes: 0, actives: 1, nonActives: 0 }])
++  assert.equal(JSON.stringify(summary).includes("Privé"), false)
++  assert.equal(JSON.stringify(summary).includes("00077"), false)
++})
++
++test("synthèse : doublon prioritaire récent, référence manquante comptée avant déduplication", async () => {
++  const s = setup()
++  s.data.ATHLETE_LICENCES.push({ ...s.data.ATHLETE_LICENCES[0], id_licence: "NEW", id_affiliation_athlete: "MISSING", date_delivrance: "2026-02-01" })
++  s.data.ATHLETE_LICENCES.push({ ...s.data.ATHLETE_LICENCES[1], id_licence: "NEW2" })
++  const summary = await athleteLicenceClubSummary({ role: "federal" }, s.deps)
++  assert.equal(summary.unresolved, 2)
++  assert.deepEqual(summary.summary, [{ clubId: "", seasonId: "S", total: 1, hommes: 1, femmes: 0, actives: 0, nonActives: 1 }])
++})
++
++test("synthèse : refus territorial et panne de source ne deviennent pas un succès élargi", async () => {
++  const s = setup()
++  const summary = await athleteLicenceClubSummary({ role: "entente", ententeId: "OTHER" }, s.deps)
++  assert.deepEqual(summary.clubs, []); assert.deepEqual(summary.summary, []); assert.equal(summary.unresolved, 0)
++  await assert.rejects(athleteLicenceClubSummary({ role: "federal" }, { ...s.deps, readRows: async () => { throw Error("Synthetic outage") } }), /Synthetic outage/)
++})

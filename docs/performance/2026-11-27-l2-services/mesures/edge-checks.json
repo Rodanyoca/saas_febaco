@@ -1,0 +1,28 @@
+{
+  "utc": "2026-11-27T18:58:13.041Z",
+  "comparisons": 305,
+  "results": [
+    {
+      "variant": "normal",
+      "passed": true
+    },
+    {
+      "variant": "malformed",
+      "passed": true
+    },
+    {
+      "variant": "duplicates",
+      "passed": true
+    },
+    {
+      "variant": "zero-ids",
+      "passed": true
+    },
+    {
+      "variant": "number-conflict",
+      "passed": true
+    }
+  ],
+  "midnight": "before, after and within-response coherent day passed",
+  "realExternalCalls": 0
+}

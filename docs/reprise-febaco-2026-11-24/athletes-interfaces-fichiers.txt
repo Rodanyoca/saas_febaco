@@ -1,0 +1,9 @@
+app/dashboard/athletes/page.tsx
+app/dashboard/athletes/[id]/page.tsx
+components/dashboard/actor-editor.tsx
+components/dashboard/affiliations-panel.tsx
+lib/models.ts
+scripts/verify-actors-ui.cjs
+lib/athlete-profile-presentation.ts
+tests/athlete-profile-presentation.test.ts
+scripts/verify-athlete-interfaces-ui.cjs

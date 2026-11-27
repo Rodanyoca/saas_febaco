@@ -1,0 +1,671 @@
+diff --git a/lib/licences.ts b/lib/licences.ts
+index 9f40f62..72b2f7b 100644
+--- a/lib/licences.ts
++++ b/lib/licences.ts
+@@ -1,7 +1,22 @@
+ import type { AccessScope } from "@/lib/auth-scope";
++import { formatDateForSheet } from "@/lib/compact-date";
++import { kinshasaDay } from "@/lib/athlete-profile-presentation";
+ import { appendSheetRowsAtomically, readSheetRows, upsertSheetRowsAtomically, type SheetRow } from "@/lib/google-sheets";
+ 
+ const clean = (value: unknown) => String(value ?? "").trim();
++function activeAffiliation(row: SheetRow) {
++  try {
++    const start = formatDateForSheet(clean(row.date_debut)), end = formatDateForSheet(clean(row.date_fin)), today = kinshasaDay();
++    return clean(row.id_statut_affiliation) === "SAF001" && !!start && start <= today && (!end || end >= today);
++  } catch { return false; }
++}
++function permanentNumber(rows: SheetRow[], athleteId: string, supplied = "") {
++  const numbers = [...new Set(rows.filter(row => clean(row.id_athlete) === athleteId).map(row => clean(row.numero_licence)).filter(Boolean))];
++  if (numbers.length > 1 || (numbers.length === 1 && supplied && supplied !== numbers[0])) throw new LicenceError("NUMERO_IMMUABLE", "Le numéro de licence attribué à vie doit être conservé.", 409, { numero_licence: "Conservez le numéro officiel existant." });
++  const number = numbers[0] || supplied;
++  if (number && rows.some(row => clean(row.id_athlete) !== athleteId && clean(row.numero_licence) === number)) throw new LicenceError("NUMERO_PARTAGE", "Ce numéro est déjà attribué à un autre athlète.", 409, { numero_licence: "Numéro officiel indisponible." });
++  return number;
++}
+ export class LicenceError extends Error {
+   constructor(public code: string, message: string, public status = 400, public fields: Record<string, string> = {}) { super(message); }
+ }
+@@ -12,10 +27,10 @@ type IdFactory = (context: { seasonLabel: string; existing: SheetRow[]; offset:
+ type Filters = { seasonId?: string; teamId?: string; statusId?: string; athleteId?: string; search?: string };
+ type EligibilityQuery = { mode: "ATHLETE"; seasonId: string; athleteId: string } | { mode: "EQUIPE"; seasonId: string; teamId: string };
+ 
+-async function load(deps: Dependencies) {
++async function load(deps: Dependencies, fresh = false) {
+   const [licences, affiliations, athletes, teams, clubs, ententes, ligues, seasons, statuses, sexes] = await Promise.all([
+-    deps.readRows({ block: "licences", sheet: "ATHLETE_LICENCES", range: "A:H" }),
+-    deps.readRows({ block: "affiliations", sheet: "ATHLETE_AFFILIATIONS", range: "A:G" }),
++    deps.readRows({ block: "licences", sheet: "ATHLETE_LICENCES", range: "A:H", fresh }),
++    deps.readRows({ block: "affiliations", sheet: "ATHLETE_AFFILIATIONS", range: "A:G", fresh }),
+     deps.readRows({ block: "acteurs", sheet: "ATHLETES", range: "A:ZZ" }),
+     deps.readRows({ block: "structure", sheet: "EQUIPES", range: "A:ZZ" }),
+     deps.readRows({ block: "structure", sheet: "CLUBS", range: "A:ZZ" }),
+@@ -50,27 +65,53 @@ function allowed(scope: AccessScope, item: { ententeId: string; ligueId: string
+ 
+ function view(row: SheetRow, maps: ReturnType<typeof indexes>) {
+   const affiliation = maps.affiliations.get(clean(row.id_affiliation_athlete)) || {}, athlete = maps.athletes.get(clean(row.id_athlete)), place = territory(affiliation, maps);
++  const affiliationActive = activeAffiliation(affiliation) && clean(affiliation.id_athlete) === clean(row.id_athlete);
+   const sexId = clean(athlete?.id_sexe), ligue = maps.ligues.get(place.ligueId);
+-  return { __key: clean(row.id_licence), id: clean(row.id_licence), athleteId: clean(row.id_athlete), athleteNom: clean(athlete?.nom_complet) || clean(row.id_athlete), sexId, sexe: maps.sexes.get(sexId) || sexId, affiliationId: clean(row.id_affiliation_athlete), equipeId: place.teamId, equipeNom: clean(place.team?.nom_equipe) || place.teamId, clubId: place.clubId, clubNom: clean(place.club?.nom_club) || place.clubId, structure: clean(place.club?.nom_club) || clean(place.team?.nom_equipe) || "-", ententeId: place.ententeId, ententeNom: clean(place.entente?.nom_entente) || place.ententeId, ligueId: place.ligueId, ligueNom: clean(ligue?.nom_ligue) || place.ligueId, seasonId: clean(row.id_saison), saison: maps.seasons.get(clean(row.id_saison)) || clean(row.id_saison), numero: clean(row.numero_licence), dateDelivrance: clean(row.date_delivrance), statusId: clean(row.id_statut_licence), statut: maps.statuses.get(clean(row.id_statut_licence)) || clean(row.id_statut_licence), observations: clean(row.observations), observation: clean(row.observations) };
++  return { affiliationActive, valid: affiliationActive && clean(row.id_statut_licence) === "STL001", validity: !affiliationActive ? "Affiliation inactive ou introuvable" : clean(row.id_statut_licence) === "STL001" ? "Valide" : "Non active", __key: clean(row.id_licence), id: clean(row.id_licence), athleteId: clean(row.id_athlete), athleteNom: clean(athlete?.nom_complet) || clean(row.id_athlete), sexId, sexe: maps.sexes.get(sexId) || sexId, affiliationId: clean(row.id_affiliation_athlete), equipeId: place.teamId, equipeNom: clean(place.team?.nom_equipe) || place.teamId, clubId: place.clubId, clubNom: clean(place.club?.nom_club) || place.clubId, structure: clean(place.club?.nom_club) || clean(place.team?.nom_equipe) || "-", ententeId: place.ententeId, ententeNom: clean(place.entente?.nom_entente) || place.ententeId, ligueId: place.ligueId, ligueNom: clean(ligue?.nom_ligue) || place.ligueId, seasonId: clean(row.id_saison), saison: maps.seasons.get(clean(row.id_saison)) || clean(row.id_saison), numero: clean(row.numero_licence), dateDelivrance: clean(row.date_delivrance), statusId: clean(row.id_statut_licence), statut: maps.statuses.get(clean(row.id_statut_licence)) || clean(row.id_statut_licence), observations: clean(row.observations), observation: clean(row.observations) };
+ }
+ 
+ export async function listAthleteLicences(filters: Filters, scope: AccessScope, deps: Dependencies = defaults) {
+   const data = await load(deps), maps = indexes(data), search = clean(filters.search).toLocaleLowerCase("fr");
+   const licences = data.licences.map((row) => view(row, maps)).filter((item) => allowed(scope, item)).filter((item) => !filters.seasonId || item.seasonId === filters.seasonId).filter((item) => !filters.teamId || item.equipeId === filters.teamId).filter((item) => !filters.statusId || item.statusId === filters.statusId).filter((item) => !filters.athleteId || item.athleteId === filters.athleteId).filter((item) => !search || `${item.athleteNom} ${item.athleteId} ${item.numero}`.toLocaleLowerCase("fr").includes(search)).sort((a, b) => b.saison.localeCompare(a.saison, "fr", { numeric: true }) || b.dateDelivrance.localeCompare(a.dateDelivrance) || a.athleteNom.localeCompare(b.athleteNom, "fr"));
+   const teams = data.teams.map((team) => { const club = maps.clubs.get(clean(team.id_club)), entente = maps.ententes.get(clean(club?.id_entente)), ligueId = clean(entente?.id_ligue) || clean(club?.id_ligue_historique); return { id: clean(team.id_equipe), label: clean(team.nom_equipe) || clean(team.id_equipe), clubId: clean(club?.id_club), clubLabel: clean(club?.nom_club), ententeId: clean(club?.id_entente), ententeLabel: clean(entente?.nom_entente), ligueId, ligueLabel: clean(maps.ligues.get(ligueId)?.nom_ligue) }; }).filter((team) => team.id && allowed(scope, team));
++  const clubs = data.clubs.map(club=>{const entente=maps.ententes.get(clean(club.id_entente)),ligueId=clean(entente?.id_ligue)||clean(club.id_ligue_historique);return {id:clean(club.id_club),label:clean(club.nom_club),ententeId:clean(club.id_entente),ententeLabel:clean(entente?.nom_entente),ligueId,ligueLabel:clean(maps.ligues.get(ligueId)?.nom_ligue)}}).filter(club=>club.id&&allowed(scope,club));
+   const unique = [...new Map(licences.map((item) => [`${item.athleteId}:${item.seasonId}`, item])).values()];
+-  const summarize = (rows: typeof unique) => ({ total: rows.length, hommes: rows.filter((item) => item.sexId === "SEX001").length, femmes: rows.filter((item) => item.sexId === "SEX002").length, actives: rows.filter((item) => item.statusId === "STL001").length, nonActives: rows.filter((item) => ["STL002", "STL004"].includes(item.statusId)).length });
++  const summarize = (rows: typeof unique) => ({ total: rows.length, hommes: rows.filter((item) => item.sexId === "SEX001").length, femmes: rows.filter((item) => item.sexId === "SEX002").length, actives: rows.filter((item) => item.valid).length, nonActives: rows.filter((item) => !item.valid).length });
+   const summary = summarize(unique);
+   const teamSummary = teams.map((team) => ({ ...team, ...summarize(unique.filter((item) => item.equipeId === team.id)) })).filter((item) => item.total > 0);
+-  return { licences, summary, teamSummary, references: { seasons: [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true })), statuses: [...maps.statuses].map(([id, label]) => ({ id, label })), teams, athletes: [] } };
++  return { licences, summary, teamSummary, references: { clubs, seasons: [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true })), statuses: [...maps.statuses].map(([id, label]) => ({ id, label })), teams, athletes: [] } };
++}
++
++export async function athleteLicenceOptions(deps: Dependencies = defaults) {
++  const [seasons, statuses] = await Promise.all([deps.readRows({block:"referentiel",sheet:"SAISON",range:"A:C"}), deps.readRows({block:"referentiel",sheet:"STATUT_LICENCE",range:"A:D"})]);
++  return {seasons: seasons.map(row=>({id:clean(row.id_saison),label:clean(row.nom_saison)})).filter(row=>row.id), statuses:statuses.map(row=>({id:clean(row.id_statut_licence),label:clean(row.nom_statut_licence)})).filter(row=>row.id)};
++}
++
++export async function athleteLicenceClubSummary(scope: AccessScope, deps: Dependencies = defaults) {
++  const data = await listAthleteLicences({},scope,deps);
++  const clubs = data.references.clubs;
++  const groups = new Map<string, {clubId:string;seasonId:string;total:number;hommes:number;femmes:number;actives:number;nonActives:number}>();
++  const seen = new Set<string>();
++  for (const row of data.licences) {
++    const personSeason = JSON.stringify([row.athleteId,row.seasonId]);
++    if (seen.has(personSeason)) continue;
++    seen.add(personSeason);
++    const key = JSON.stringify([row.clubId,row.seasonId]);
++    const group = groups.get(key) || {clubId:row.clubId,seasonId:row.seasonId,total:0,hommes:0,femmes:0,actives:0,nonActives:0};
++    group.total++; if(row.sexId==="SEX001")group.hommes++; if(row.sexId==="SEX002")group.femmes++;
++    if(row.valid)group.actives++;else group.nonActives++;
++    groups.set(key,group);
++  }
++  const unresolved = data.licences.filter(row=>!clubs.some(club=>club.id===row.clubId)).length;
++  return {clubs,seasons:data.references.seasons,summary:[...groups.values()],unresolved};
+ }
+ 
+ export async function getAthleteLicenceEligibility(query: EligibilityQuery, scope: AccessScope, deps: Dependencies = defaults) {
+   const data = await load(deps), maps = indexes(data);
+   if (!maps.seasons.has(query.seasonId)) throw new LicenceError("SAISON_INTROUVABLE", "La saison sélectionnée n’existe pas.", 404, { id_saison: "Saison inconnue." });
+-  const candidates = data.affiliations.filter((row) => query.mode === "ATHLETE" ? clean(row.id_athlete) === query.athleteId : clean(row.id_equipe) === query.teamId).map((affiliation) => {
++  const candidates = data.affiliations.filter(activeAffiliation).filter((row) => data.affiliations.filter(other => clean(other.id_athlete) === clean(row.id_athlete) && activeAffiliation(other)).length === 1).filter((row) => query.mode === "ATHLETE" ? clean(row.id_athlete) === query.athleteId : clean(row.id_equipe) === query.teamId).map((affiliation) => {
+     const athleteId = clean(affiliation.id_athlete), athlete = maps.athletes.get(athleteId), place = territory(affiliation, maps), existing = data.licences.find((row) => clean(row.id_athlete) === athleteId && clean(row.id_saison) === query.seasonId), previous = data.licences.filter((row) => clean(row.id_athlete) === athleteId && clean(row.numero_licence)).sort((a, b) => clean(b.date_delivrance).localeCompare(clean(a.date_delivrance)))[0];
+-    return { affiliationId: clean(affiliation.id_affiliation_athlete), athleteId, athleteNom: clean(athlete?.nom_complet) || athleteId, sexId: clean(athlete?.id_sexe), sexe: maps.sexes.get(clean(athlete?.id_sexe)) || clean(athlete?.id_sexe), teamId: place.teamId, teamName: clean(place.team?.nom_equipe) || place.teamId, clubName: clean(place.club?.nom_club) || place.clubId, affiliationStatusId: clean(affiliation.id_statut_affiliation), alreadyLicensed: !!existing, existingLicence: existing ? view(existing, maps) : null, previousNumber: clean(previous?.numero_licence), previousSeason: maps.seasons.get(clean(previous?.id_saison)) || clean(previous?.id_saison), situation: existing ? "Déjà renouvelée" : previous ? "Renouvelable" : "Première licence requise", ententeId: place.ententeId, ligueId: place.ligueId };
++    return { affiliationId: clean(affiliation.id_affiliation_athlete), athleteId, athleteNom: clean(athlete?.nom_complet) || athleteId, sexId: clean(athlete?.id_sexe), sexe: maps.sexes.get(clean(athlete?.id_sexe)) || clean(athlete?.id_sexe), teamId: place.teamId, teamName: clean(place.team?.nom_equipe) || place.teamId, clubName: clean(place.club?.nom_club) || place.clubId, affiliationStatusId: clean(affiliation.id_statut_affiliation), alreadyLicensed: !!existing, existingLicence: existing ? view(existing, maps) : null, previousNumber: permanentNumber(data.licences, athleteId), previousSeason: maps.seasons.get(clean(previous?.id_saison)) || clean(previous?.id_saison), situation: existing ? "Déjà renouvelée" : previous ? "Renouvelable" : "Première licence requise", ententeId: place.ententeId, ligueId: place.ligueId };
+   }).filter((item) => maps.athletes.has(item.athleteId) && maps.teams.has(item.teamId) && allowed(scope, item));
+   return { candidates };
+ }
+@@ -78,7 +119,7 @@ export async function getAthleteLicenceEligibility(query: EligibilityQuery, scop
+ function commandSource(body: unknown) { return body && typeof body === "object" ? body as Record<string, unknown> : {}; }
+ function validateAdmin(input: Record<string, unknown>, data: Awaited<ReturnType<typeof load>>) {
+   const date = clean(input.date_delivrance), status = clean(input.id_statut_licence), fields: Record<string, string> = {};
+-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("1900-")) fields.date_delivrance = "Date de délivrance invalide.";
++  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("1900-") || (() => { try { return formatDateForSheet(date) !== date } catch { return true } })()) fields.date_delivrance = "Date de délivrance invalide.";
+   if (!data.statuses.some((row) => clean(row.id_statut_licence) === status)) fields.id_statut_licence = "Statut de licence inconnu.";
+   if (status === "STL099" && !clean(input.observations)) fields.observations = "Une observation est obligatoire pour le statut AUTRE.";
+   if (Object.keys(fields).length) throw new LicenceError("VALIDATION", "Veuillez corriger les champs indiqués.", 400, fields);
+@@ -91,8 +132,8 @@ export const generateLicenceId: IdFactory = ({ seasonLabel, existing, offset })
+   return `BKB-LIC-${year}-${String(highest + offset + 1).padStart(6, "0")}`;
+ };
+ 
+-export async function renewAthleteLicences(body: unknown, deps: Dependencies = defaults, makeId: IdFactory = generateLicenceId) {
+-  const source = commandSource(body), input: Record<string, unknown> = { ...source, id_statut_licence: clean(source.id_statut_licence) || "STL001" }, mode = clean(input.mode), seasonId = clean(input.id_saison), data = await load(deps), maps = indexes(data);
++async function renewUnlocked(body: unknown, deps: Dependencies = defaults, makeId: IdFactory = generateLicenceId) {
++  const source = commandSource(body), input: Record<string, unknown> = { ...source, id_statut_licence: clean(source.id_statut_licence) || "STL001" }, mode = clean(input.mode), seasonId = clean(input.id_saison), data = await load(deps, true), maps = indexes(data);
+   if (!maps.seasons.has(seasonId)) throw new LicenceError("SAISON_INTROUVABLE", "La saison sélectionnée n’existe pas.", 404, { id_saison: "Saison inconnue." });
+   validateAdmin(input, data);
+   const affiliationIds = mode === "ATHLETE" ? [clean(input.id_affiliation_athlete)] : Array.isArray(input.id_affiliations_athletes) ? [...new Set(input.id_affiliations_athletes.map(clean).filter(Boolean))] : [];
+@@ -108,14 +149,18 @@ export async function renewAthleteLicences(body: unknown, deps: Dependencies = d
+     if (data.licences.some((row) => clean(row.id_athlete) === athleteId && clean(row.id_saison) === seasonId)) {
+       throw new LicenceError("LICENCE_EXISTANTE", "Cet athlète possède déjà une licence pour cette saison.", 409);
+     }
++    if (!activeAffiliation(affiliation) || data.affiliations.filter(row => clean(row.id_athlete) === athleteId && activeAffiliation(row)).length !== 1) throw new LicenceError("AFFILIATION_INACTIVE", "Une affiliation active unique et en cours est requise.", 409);
++    if (clean(input.date_delivrance) < formatDateForSheet(clean(affiliation.date_debut)) || clean(input.date_delivrance) > kinshasaDay()) throw new LicenceError("DATE_HORS_AFFILIATION", "La délivrance doit se situer entre le début de l’affiliation active et aujourd’hui.", 400, { date_delivrance: "Date hors de la période admissible." });
+     selectedAthletes.add(athleteId);
+     selected.push(affiliation);
+   }
+-  if (mode === "ATHLETE" && !clean(input.numero_licence)) throw new LicenceError("NUMERO_REQUIS", "Le numéro officiel est obligatoire pour une première licence.", 400, { numero_licence: "Saisissez le numéro officiel." });
++  if (mode === "ATHLETE" && !permanentNumber(data.licences, clean(selected[0]?.id_athlete), clean(input.numero_licence))) throw new LicenceError("NUMERO_REQUIS", "Le numéro officiel est obligatoire pour une première licence.", 400, { numero_licence: "Saisissez le numéro officiel." });
+   if (!selected.length) throw new LicenceError("AUCUNE_LICENCE_A_CREER", "Tous les athlètes sélectionnés possèdent déjà une licence pour cette saison.", 409);
+-  const seasonLabel = maps.seasons.get(seasonId)!, values = selected.map((affiliation, offset) => { const athleteId = clean(affiliation.id_athlete), previous = data.licences.filter((row) => clean(row.id_athlete) === athleteId && clean(row.numero_licence)).sort((a, b) => clean(b.date_delivrance).localeCompare(clean(a.date_delivrance)))[0]; return { id_licence: makeId({ seasonLabel, existing: data.licences, offset }), id_athlete: athleteId, id_saison: seasonId, id_affiliation_athlete: clean(affiliation.id_affiliation_athlete), numero_licence: mode === "EQUIPE" ? clean(previous?.numero_licence) : clean(input.numero_licence), date_delivrance: clean(input.date_delivrance), id_statut_licence: "STL001", observations: clean(input.observations) }; });
++  const seasonLabel = maps.seasons.get(seasonId)!, values = selected.map((affiliation, offset) => { const athleteId = clean(affiliation.id_athlete), previous = data.licences.filter((row) => clean(row.id_athlete) === athleteId && clean(row.numero_licence)).sort((a, b) => clean(b.date_delivrance).localeCompare(clean(a.date_delivrance)))[0]; return { id_licence: makeId({ seasonLabel, existing: data.licences, offset }), id_athlete: athleteId, id_saison: seasonId, id_affiliation_athlete: clean(affiliation.id_affiliation_athlete), numero_licence: permanentNumber(data.licences, athleteId, mode === "ATHLETE" ? clean(input.numero_licence) : ""), date_delivrance: clean(input.date_delivrance), id_statut_licence: clean(input.id_statut_licence), observations: clean(input.observations) }; });
+   if (mode === "EQUIPE" && values.some((row) => !row.numero_licence)) throw new LicenceError("PREMIERE_LICENCE_REQUISE", "Une première licence doit être enregistrée individuellement.", 409);
+-  await deps.appendRows({ block: "licences", rows: values.map((row) => ({ sheet: "ATHLETE_LICENCES", values: row })) });
++  await deps.upsertRows({ block: "licences", rows: values.map((row) => ({ sheet: "ATHLETE_LICENCES", idHeader: "id_licence", expected: null, values: row })) });
++  const confirmed = await deps.readRows({block:"licences",sheet:"ATHLETE_LICENCES",range:"A:H",fresh:true});
++  if (!values.every(value => confirmed.filter(row => clean(row.id_athlete) === value.id_athlete && clean(row.id_saison) === value.id_saison).length === 1 && confirmed.some(row => Object.entries(value).every(([key,text])=>clean(row[key])===text)))) throw new LicenceError("CONFIRMATION_INDISPONIBLE", "Vérifiez l’historique avant de réessayer : la confirmation d’enregistrement est indisponible.", 503);
+   return values;
+ }
+ 
+@@ -125,7 +170,15 @@ export async function updateAthleteLicence(id: string, body: unknown, deps: Depe
+   const affiliation = maps.affiliations.get(clean(existing.id_affiliation_athlete));
+   if (!affiliation || clean(affiliation.id_athlete) !== clean(existing.id_athlete)) throw new LicenceError("RELATION_INCOHERENTE", "La licence n’est plus liée à une affiliation cohérente.", 409);
+   validateAdmin(input, data);
+-  const values = { ...existing, id_licence: licenceId, id_athlete: clean(existing.id_athlete), id_saison: clean(existing.id_saison), id_affiliation_athlete: clean(existing.id_affiliation_athlete), numero_licence: clean(input.numero_licence), date_delivrance: clean(input.date_delivrance), id_statut_licence: clean(input.id_statut_licence), observations: clean(input.observations) };
++  if (clean(input.id_statut_licence) === "STL001" && clean(existing.id_statut_licence) !== "STL001" && !activeAffiliation(affiliation)) throw new LicenceError("AFFILIATION_INACTIVE", "Une affiliation active est requise pour réactiver la licence.", 409);
++  const values = { ...existing, id_licence: licenceId, id_athlete: clean(existing.id_athlete), id_saison: clean(existing.id_saison), id_affiliation_athlete: clean(existing.id_affiliation_athlete), numero_licence: permanentNumber(data.licences, clean(existing.id_athlete), clean(input.numero_licence)), date_delivrance: clean(input.date_delivrance), id_statut_licence: clean(input.id_statut_licence), observations: clean(input.observations) };
+   await deps.upsertRows({ block: "licences", rows: [{ sheet: "ATHLETE_LICENCES", idHeader: "id_licence", values }] });
+   return values;
+ }
++
++let mutationQueue: Promise<unknown> = Promise.resolve();
++export function renewAthleteLicences(body: unknown, deps: Dependencies = defaults, makeId: IdFactory = generateLicenceId) {
++  const operation = mutationQueue.then(()=>renewUnlocked(body,deps,makeId));
++  mutationQueue = operation.catch(()=>undefined);
++  return operation;
++}
+diff --git a/components/dashboard/licence-editor.tsx b/components/dashboard/licence-editor.tsx
+index b2e2d46..9b53a7c 100644
+--- a/components/dashboard/licence-editor.tsx
++++ b/components/dashboard/licence-editor.tsx
+@@ -20,14 +20,14 @@ function SearchPicker({value,onChange,options,placeholder,disabled}:{value:strin
+ const today=()=>new Date().toISOString().slice(0,10)
+ 
+ export function LicenceEditor({open,onOpenChange,references,editing,initialMode="ATHLETE",readOnly=false,onSaved}:{open:boolean;onOpenChange:(open:boolean)=>void;references:References;editing?:LicenceView|null;initialMode?:"ATHLETE"|"EQUIPE";readOnly?:boolean;onSaved:()=>void}){
+- const {toast}=useToast(),refs=useMemo(()=>({seasons:sanitizeLicenceOptions(references.seasons),statuses:sanitizeLicenceOptions(references.statuses),teams:sanitizeLicenceOptions(references.teams)}),[references]);const[mode,setMode]=useState<"ATHLETE"|"EQUIPE">(initialMode),[seasonId,setSeasonId]=useState(""),[teamId,setTeamId]=useState(""),[athleteId,setAthleteId]=useState(""),[candidates,setCandidates]=useState<Candidate[]>([]),[selected,setSelected]=useState<string[]>([]),[numero,setNumero]=useState(""),[date,setDate]=useState(today()),[statusId,setStatusId]=useState("STL001"),[observations,setObservations]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[errors,setErrors]=useState<Record<string,string>>({});const candidate=candidates.find(x=>x.affiliationId===athleteId),existing=editing||candidate?.existingLicence||null
++ const {toast}=useToast(),refs=useMemo(()=>({seasons:sanitizeLicenceOptions(references.seasons),statuses:sanitizeLicenceOptions(references.statuses),teams:sanitizeLicenceOptions(references.teams)}),[references]);const[mode,setMode]=useState<"ATHLETE"|"EQUIPE">(initialMode),[seasonId,setSeasonId]=useState(""),[teamId,setTeamId]=useState(""),[athleteId,setAthleteId]=useState(""),[candidates,setCandidates]=useState<Candidate[]>([]),[selected,setSelected]=useState<string[]>([]),[numero,setNumero]=useState(""),[date,setDate]=useState(today()),[statusId,setStatusId]=useState("STL001"),[observations,setObservations]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[errors,setErrors]=useState<Record<string,string>>({});const candidate=candidates.find(x=>x.affiliationId===athleteId),existing=editing||null
+  useEffect(()=>{if(!open)return;setErrors({});setCandidates([]);setSelected([]);setSearch("");if(editing){setMode("ATHLETE");setSeasonId(editing.seasonId);setTeamId(editing.equipeId);setAthleteId(editing.affiliationId);setNumero(editing.numero);setDate(editing.dateDelivrance);setStatusId(editing.statusId);setObservations(editing.observations)}else{setMode(initialMode);setSeasonId(refs.seasons.find(x=>x.label===String(new Date().getFullYear()))?.id||refs.seasons[0]?.id||"");setTeamId("");setAthleteId("");setNumero("");setDate(today());setStatusId("STL001");setObservations("")}},[open,editing,initialMode,refs.seasons])
+  useEffect(()=>{if(!open||editing||!seasonId||!teamId){if(!editing)setCandidates([]);return}setLoading(true);setErrors({});const q=new URLSearchParams({mode:"EQUIPE",id_saison:seasonId,id_equipe:teamId});void fetch(`/api/licences/eligibilite?${q}`,{cache:"no-store"}).then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p?.error?.message||"Éligibilité indisponible.");setCandidates(p.candidates||[])}).catch(e=>setErrors({_form:e instanceof Error?e.message:"Éligibilité indisponible."})).finally(()=>setLoading(false))},[open,editing,seasonId,teamId])
+  useEffect(()=>{if(editing||mode!=="ATHLETE")return;if(candidate?.existingLicence){setNumero(candidate.existingLicence.numero);setDate(candidate.existingLicence.dateDelivrance);setStatusId(candidate.existingLicence.statusId);setObservations(candidate.existingLicence.observations)}else{setNumero("");setDate(today());setStatusId("STL001");setObservations("")}},[candidate,editing,mode])
+  const available=candidates.filter(x=>x.situation==="Renouvelable"),visible=candidates.filter(x=>`${x.athleteNom} ${x.athleteId} ${x.affiliationId}`.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))),athleteOptions=candidates.map(x=>({id:x.affiliationId,label:`${x.athleteNom} — affiliation ${x.affiliationId}`}));const chooseSeason=(id:string)=>{setSeasonId(id);setAthleteId("");setSelected([])},chooseTeam=(id:string)=>{setTeamId(id);setAthleteId("");setSelected([])}
+  const select=(value:string,onChange:(id:string)=>void,options:Option[],disabled=false)=><Select value={value} onValueChange={onChange} disabled={disabled||saving}><SelectTrigger><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{options.map(x=><SelectItem key={x.id} value={x.id}>{x.label}</SelectItem>)}</SelectContent></Select>
+- const submit=async()=>{if(saving||readOnly)return;setSaving(true);setErrors({});const body=existing?{numero_licence:numero,date_delivrance:date,id_statut_licence:statusId,observations}:mode==="ATHLETE"?{mode,id_saison:seasonId,id_equipe:teamId,id_athlete:candidate?.athleteId,id_affiliation_athlete:candidate?.affiliationId,numero_licence:numero,date_delivrance:date,id_statut_licence:statusId,observations}:{mode,id_saison:seasonId,id_equipe:teamId,id_affiliations_athletes:selected,date_delivrance:date,id_statut_licence:"STL001",observations};try{const r=await fetch(existing?`/api/licences/${encodeURIComponent(existing.id)}`:"/api/licences/renouveler",{method:existing?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),p=await r.json();if(!r.ok){setErrors({...p?.error?.fields,_form:p?.error?.message||"Enregistrement impossible."});return}toast({title:existing?"Licence modifiée":mode==="EQUIPE"?`${p.length||selected.length} licence(s) renouvelée(s)`:"Licence enregistrée",description:mode==="EQUIPE"?"Le renouvellement collectif a été ajouté à l’historique.":"Les données de licence ont été actualisées."});onSaved();onOpenChange(false)}catch{setErrors({_form:"Service temporairement indisponible."})}finally{setSaving(false)}}
++ const submit=async()=>{if(saving||readOnly||(!editing&&candidate?.alreadyLicensed))return;setSaving(true);setErrors({});const body=existing?{numero_licence:numero,date_delivrance:date,id_statut_licence:statusId,observations}:mode==="ATHLETE"?{mode,id_saison:seasonId,id_equipe:teamId,id_athlete:candidate?.athleteId,id_affiliation_athlete:candidate?.affiliationId,numero_licence:numero,date_delivrance:date,id_statut_licence:statusId,observations}:{mode,id_saison:seasonId,id_equipe:teamId,id_affiliations_athletes:selected,date_delivrance:date,id_statut_licence:"STL001",observations};try{const r=await fetch(existing?`/api/licences/${encodeURIComponent(existing.id)}`:"/api/licences/renouveler",{method:existing?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),p=await r.json();if(!r.ok){setErrors({...p?.error?.fields,_form:p?.error?.message||"Enregistrement impossible."});return}toast({title:existing?"Licence modifiée":mode==="EQUIPE"?`${p.length||selected.length} licence(s) renouvelée(s)`:"Licence enregistrée",description:mode==="EQUIPE"?"Le renouvellement collectif a été ajouté à l’historique.":"Les données de licence ont été actualisées."});onSaved();onOpenChange(false)}catch{setErrors({_form:"Service temporairement indisponible."})}finally{setSaving(false)}}
+  return <Sheet open={open} onOpenChange={n=>!saving&&onOpenChange(n)}><SheetContent className="w-full overflow-y-auto sm:max-w-3xl"><SheetHeader><SheetTitle>{readOnly?"Consulter la licence":existing?"Modifier la licence":mode==="EQUIPE"?"Renouveler les licences d’une équipe":"Enregistrer une licence"}</SheetTitle><SheetDescription>La licence reste liée à une affiliation réelle et à une saison annuelle.</SheetDescription></SheetHeader><fieldset disabled={readOnly} className="space-y-5 px-4 pb-28"><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>Saison *</Label>{select(seasonId,chooseSeason,refs.seasons,!!editing)}</div><div className="space-y-2"><Label>Équipe *</Label><SearchPicker value={teamId} onChange={chooseTeam} options={refs.teams} placeholder="Rechercher une équipe" disabled={!!editing||saving}/></div>{mode==="ATHLETE"?<div className="space-y-2 sm:col-span-2"><Label>Athlète *</Label><SearchPicker value={athleteId} onChange={setAthleteId} options={athleteOptions} placeholder={teamId?"Rechercher parmi les affiliés":"Sélectionnez d’abord une équipe"} disabled={!teamId||!!editing||saving}/>{candidate?<p className="text-xs text-muted-foreground">Affiliation {candidate.affiliationId} · {candidate.clubName}</p>:null}</div>:null}</div>
+  {mode==="EQUIPE"&&teamId?<div className="space-y-3"><div className="flex flex-wrap justify-between gap-2"><p className="text-sm"><strong>{selected.length}</strong> sélectionné(s) · {available.length} renouvelable(s)</p><Button type="button" size="sm" variant="outline" onClick={()=>setSelected([...new Map(available.map(x=>[x.athleteId,x.affiliationId])).values()])}>Tout sélectionner</Button></div><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher dans l’équipe"/><div className="max-h-80 space-y-2 overflow-y-auto">{visible.map(x=>{const enabled=x.situation==="Renouvelable";return <label key={x.affiliationId} className="flex items-center gap-3 rounded-lg border p-3"><Checkbox checked={selected.includes(x.affiliationId)} disabled={!enabled} onCheckedChange={v=>setSelected(c=>v?[...c.filter(id=>candidates.find(item=>item.affiliationId===id)?.athleteId!==x.athleteId),x.affiliationId]:c.filter(id=>id!==x.affiliationId))}/><span className="min-w-0 flex-1"><span className="block font-medium">{x.athleteNom}</span><span className="block text-xs text-muted-foreground">Affiliation {x.affiliationId} · {x.sexe||"Sexe non défini"} · N° précédent {x.previousNumber||"-"} · {x.previousSeason||"-"}</span></span><span className="text-xs font-medium">{x.situation==="Première licence requise"?"Première licence à enregistrer individuellement":x.situation}</span>{enabled?<Check className="size-4 text-primary"/>:null}</label>})}</div></div>:null}
+- {loading?<p className="text-sm text-muted-foreground">Chargement des affiliations…</p>:null}<div className="grid gap-4 sm:grid-cols-2">{mode==="ATHLETE"?<div className="space-y-2"><Label>Numéro de licence *</Label><Input value={numero} onChange={e=>setNumero(e.target.value)} aria-invalid={!!errors.numero_licence}/>{errors.numero_licence?<p className="text-sm text-destructive">{errors.numero_licence}</p>:null}</div>:null}<div className="space-y-2"><Label>Date de délivrance *</Label><Input type="date" value={date} onChange={e=>setDate(e.target.value)}/></div>{mode==="ATHLETE"?<div className="space-y-2"><Label>Statut *</Label>{select(statusId,setStatusId,refs.statuses)}</div>:null}<div className="space-y-2 sm:col-span-2"><Label>Observations</Label><Textarea value={observations} onChange={e=>setObservations(e.target.value)}/></div></div>{errors._form?<p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{errors._form}</p>:null}</fieldset><SheetFooter className="absolute inset-x-0 bottom-0 border-t bg-background"><Button variant="outline" onClick={()=>onOpenChange(false)} disabled={saving}>{readOnly?"Fermer":"Annuler"}</Button>{readOnly?null:<Button onClick={()=>void submit()} disabled={saving||loading||!seasonId||!teamId||(mode==="ATHLETE"?!athleteId:!selected.length)}>{saving?"Enregistrement…":existing?"Enregistrer les modifications":mode==="EQUIPE"?`Renouveler ${selected.length} licence(s)`:"Enregistrer la licence"}</Button>}</SheetFooter></SheetContent></Sheet>
++ {loading?<p className="text-sm text-muted-foreground">Chargement des affiliations…</p>:null}<div className="grid gap-4 sm:grid-cols-2">{mode==="ATHLETE"?<div className="space-y-2"><Label>Numéro de licence *</Label><Input value={numero} onChange={e=>setNumero(e.target.value)} aria-invalid={!!errors.numero_licence}/>{errors.numero_licence?<p className="text-sm text-destructive">{errors.numero_licence}</p>:null}</div>:null}<div className="space-y-2"><Label>Date de délivrance *</Label><Input type="date" value={date} onChange={e=>setDate(e.target.value)}/></div>{mode==="ATHLETE"?<div className="space-y-2"><Label>Statut *</Label>{select(statusId,setStatusId,refs.statuses)}</div>:null}<div className="space-y-2 sm:col-span-2"><Label>Observations</Label><Textarea value={observations} onChange={e=>setObservations(e.target.value)}/></div></div>{errors._form?<p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{errors._form}</p>:null}</fieldset><SheetFooter className="absolute inset-x-0 bottom-0 border-t bg-background"><Button variant="outline" onClick={()=>onOpenChange(false)} disabled={saving}>{readOnly?"Fermer":"Annuler"}</Button>{readOnly?null:<Button onClick={()=>void submit()} disabled={saving||loading||(!editing&&!!candidate?.alreadyLicensed)||!seasonId||!teamId||(mode==="ATHLETE"?!athleteId:!selected.length)}>{saving?"Enregistrement…":existing?"Enregistrer les modifications":mode==="EQUIPE"?`Renouveler ${selected.length} licence(s)`:"Enregistrer la licence"}</Button>}</SheetFooter></SheetContent></Sheet>
+ }
+diff --git a/app/dashboard/athletes/[id]/page.tsx b/app/dashboard/athletes/[id]/page.tsx
+index 69a51b7..40f5324 100644
+--- a/app/dashboard/athletes/[id]/page.tsx
++++ b/app/dashboard/athletes/[id]/page.tsx
+@@ -1,5 +1,5 @@
+ "use client"
+-import { useEffect, useState } from "react"
++import { useCallback, useEffect, useRef, useState } from "react"
+ import { useParams, useRouter } from "next/navigation"
+ import { Camera } from "lucide-react"
+ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card"
+ import { Header } from "@/components/dashboard/header"
+ import { StatusBadge } from "@/components/dashboard/status-badge"
+ import { ActorEditor } from "@/components/dashboard/actor-editor"
++import { AthleteLicenceAction } from "@/components/dashboard/athlete-licence-action"
+ import { AffiliationsPanel } from "@/components/dashboard/affiliations-panel"
+ import { DataTable, type Column } from "@/components/dashboard/data-table"
+ import { actorAge } from "@/lib/actor-presentation"
+@@ -18,7 +19,7 @@ import type { Athlete, AthleteLicence } from "@/lib/models"
+ 
+ const shown = (value: unknown, fallback = "Non renseigné") => String(value ?? "").trim() || fallback
+ function initials(name: string) { const parts = name.trim().split(/\s+/); return `${parts[0]?.[0] || ""}${parts.length > 1 ? parts.at(-1)?.[0] || "" : ""}`.toUpperCase() || "AT" }
+-const licenceColumns: Column<AthleteLicence>[] = [{key:"saison",header:"Saison"},{key:"numero",header:"Numéro",className:"font-mono"},{key:"structure",header:"Structure"},{key:"dateDelivrance",header:"Délivrée le",render:row=>row.dateDelivrance ? formatDateForDisplay(row.dateDelivrance) : "Non renseigné"},{key:"statut",header:"Statut",render:row=><StatusBadge status={row.statut}/>}]
++const licenceColumns: Column<AthleteLicence>[] = [{key:"saison",header:"Saison"},{key:"numero",header:"Numéro",className:"font-mono"},{key:"structure",header:"Structure"},{key:"dateDelivrance",header:"Délivrée le",render:row=>row.dateDelivrance ? formatDateForDisplay(row.dateDelivrance) : "Non renseigné"},{key:"statut",header:"Statut",render:row=><span><StatusBadge status={row.statut}/>{row.validity?<span className="block text-xs text-muted-foreground">{row.validity}</span>:null}</span>}]
+ 
+ export default function AthleteDetailPage() {
+   const params = useParams(), router = useRouter(), rawId = params?.id, athleteId = Array.isArray(rawId) ? rawId[0] : rawId || ""
+@@ -26,9 +27,17 @@ export default function AthleteDetailPage() {
+   const [canEdit,setCanEdit] = useState(false), [photoOpen,setPhotoOpen] = useState(false)
+   const [licences,setLicences] = useState<AthleteLicence[]>([]), [licencesLoading,setLicencesLoading] = useState(true), [licencesError,setLicencesError] = useState(false), [licencesRevision,setLicencesRevision] = useState(0)
+   const [affiliations,setAffiliations] = useState<AffiliationSnapshot>({items:[],status:"loading"})
++  const previousAffiliations = useRef<string | null>(null)
++  const readAffiliations = useCallback((snapshot: AffiliationSnapshot) => {
++    setAffiliations(snapshot)
++    if (snapshot.status !== "ready") return
++    const signature = JSON.stringify(snapshot.items.map(row=>[row.id,row.id_statut_affiliation,row.date_debut,row.date_fin]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))))
++    if (previousAffiliations.current !== null && previousAffiliations.current !== signature) setLicencesRevision(value=>value+1)
++    previousAffiliations.current = signature
++  },[])
+   useEffect(() => {
+     const controller = new AbortController()
+-    setLoading(true); setError(false); setAthlete(null); setAffiliations({items:[],status:"loading"})
++    setLoading(true); setError(false); setAthlete(null); setAffiliations({items:[],status:"loading"}); previousAffiliations.current = null
+     void fetch(`/api/athletes?id=${encodeURIComponent(athleteId)}`,{cache:"no-store",signal:controller.signal}).then(async response => {
+       const payload = await response.json()
+       if (!response.ok || !Array.isArray(payload.athletes)) throw Error("LECTURE_INDISPONIBLE")
+@@ -67,8 +76,8 @@ export default function AthleteDetailPage() {
+     <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><div className="flex flex-wrap items-center gap-2">{canEdit ? <Button variant="outline" size="sm" onClick={()=>setPhotoOpen(true)}><Camera/>Ajouter la photo</Button> : null}<ActorEditor kind="athletes" buttonLabel="Modifier l’athlète" actor={athlete as unknown as Record<string,string>} canEdit={canEdit} onSaved={saved=>setAthlete(saved as unknown as Athlete)}/></div></div>
+     <Card className="border-border/70" data-testid="athlete-summary"><CardContent className="p-3"><div className="flex flex-col gap-3 lg:flex-row lg:items-center"><div className="flex min-w-0 flex-1 items-center gap-4"><Avatar className="size-12 shrink-0"><AvatarImage src={athlete.avatarUrl || undefined} alt={name}/><AvatarFallback>{initials(name)}</AvatarFallback></Avatar><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="break-words text-xl font-bold uppercase">{name}</h2><StatusBadge status={athlete.statut}/></div><p className="break-all font-mono text-xs text-muted-foreground">{athlete.id}</p></div></div><dl className="grid gap-x-4 gap-y-2 sm:grid-cols-3 lg:min-w-[48%]">{[["Club actuel",summary.club],["Numéro de licence",number],["Première affiliation",summary.first]].map(([label,value])=><div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words font-medium">{value}</dd></div>)}</dl></div></CardContent></Card>
+     <div className="space-y-3">{groups.map((group,index)=><dl key={index} className="grid gap-x-6 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-3">{group.map(([label,value])=><div key={label} className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-b border-border/40 py-1 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className={`min-w-0 break-words font-medium ${label.startsWith("ID ") ? "font-mono" : ""}`}>{value}</dd></div>)}</dl>)}</div>
+-    <section className="space-y-2" aria-labelledby="athlete-affiliations"><h2 id="athlete-affiliations" className="text-sm font-semibold">Historique des affiliations</h2><AffiliationsPanel key={athlete.id} kind="athlete" actorId={athlete.id} canEdit={canEdit} deferReferences onRead={setAffiliations}/></section>
+-    <section className="space-y-2" aria-labelledby="athlete-licences"><h2 id="athlete-licences" className="text-sm font-semibold">Historique des licences</h2>{licencesLoading ? <p role="status" className="text-sm text-muted-foreground">Chargement des licences…</p> : licencesError ? <div role="alert" className="space-y-2 text-sm"><p>Historique temporairement indisponible.</p><Button variant="outline" onClick={()=>setLicencesRevision(value=>value+1)}>Réessayer les licences</Button></div> : licences.length ? <DataTable data={licences} columns={licenceColumns} idKey="id" searchPlaceholder="Rechercher une licence…"/> : <p className="text-sm text-muted-foreground">Aucune licence enregistrée.</p>}</section>
++    <section className="space-y-2" aria-labelledby="athlete-affiliations"><h2 id="athlete-affiliations" className="text-sm font-semibold">Historique des affiliations</h2><AffiliationsPanel key={athlete.id} kind="athlete" actorId={athlete.id} canEdit={canEdit} deferReferences onRead={readAffiliations}/></section>
++    <section className="space-y-2" aria-labelledby="athlete-licences"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="athlete-licences" className="text-sm font-semibold">Historique des licences</h2>{canEdit?<AthleteLicenceAction key={athlete.id} athleteId={athlete.id} name={name} onSaved={()=>setLicencesRevision(value=>value+1)}/>:null}</div>{licencesLoading ? <p role="status" className="text-sm text-muted-foreground">Chargement des licences…</p> : licencesError ? <div role="alert" className="space-y-2 text-sm"><p>Historique temporairement indisponible.</p><Button variant="outline" onClick={()=>setLicencesRevision(value=>value+1)}>Réessayer les licences</Button></div> : licences.length ? <DataTable data={licences} columns={licenceColumns} idKey="id" searchPlaceholder="Rechercher une licence…"/> : <p className="text-sm text-muted-foreground">Aucune licence enregistrée.</p>}</section>
+     {canEdit ? <AvatarUploadModal open={photoOpen} onOpenChange={setPhotoOpen} title="Ajouter la photo" description="Vérifie les informations avant de confirmer la photo." currentImageUrl={athlete.avatarUrl || null} fallbackText={initials(name)} verificationFields={[{label:"Nom",value:name},{label:"Sexe",value:athleteSex(athlete.sexe)}]} dateNaissanceForAge={athlete.dateNaissance} onConfirm={url=>setAthlete(current=>current ? {...current,avatarUrl:url} : null)} onConfirmFile={async file=>{
+       const form = new FormData(); form.append("file",file); form.append("entityType","athlete"); form.append("entityId",athlete.id)
+       const response = await fetch("/api/upload/avatar",{method:"POST",body:form}), payload = await response.json()
+diff --git a/app/dashboard/licences/page.tsx b/app/dashboard/licences/page.tsx
+index 2d9ba4d..63523c7 100644
+--- a/app/dashboard/licences/page.tsx
++++ b/app/dashboard/licences/page.tsx
+@@ -1,28 +1,18 @@
+ "use client"
+-import { useCallback, useEffect, useMemo, useState } from "react"
+-import { Eye, Pencil, Plus, RefreshCw, Users } from "lucide-react"
++import { useEffect, useMemo, useState } from "react"
+ import { Header } from "@/components/dashboard/header"
+ import { DataTable, type Column } from "@/components/dashboard/data-table"
+-import { LicenceEditor, type LicenceView } from "@/components/dashboard/licence-editor"
+-import { StatusBadge } from "@/components/dashboard/status-badge"
+ import { Button } from "@/components/ui/button"
+ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+-import { formatDisplayDate } from "@/lib/date-format"
+-
+-type Option={id:string;label:string;clubId?:string;clubLabel?:string;ententeId?:string;ententeLabel?:string;ligueId?:string;ligueLabel?:string}
+-type Summary={total:number;hommes:number;femmes:number;actives:number;nonActives:number}
+-type TeamSummary=Option&Summary
+-const emptyRefs={seasons:[] as Option[],statuses:[] as Option[],teams:[] as Option[],athletes:[] as Option[]},emptySummary:Summary={total:0,hommes:0,femmes:0,actives:0,nonActives:0}
+-export default function LicencesPage(){const[licences,setLicences]=useState<LicenceView[]>([]),[references,setReferences]=useState(emptyRefs),[summary,setSummary]=useState(emptySummary),[teams,setTeams]=useState<TeamSummary[]>([]),[seasonId,setSeasonId]=useState(""),[ligueId,setLigueId]=useState("all"),[ententeId,setEntenteId]=useState("all"),[clubId,setClubId]=useState("all"),[teamId,setTeamId]=useState("all"),[sexId,setSexId]=useState("all"),[statusId,setStatusId]=useState("all"),[loading,setLoading]=useState(true),[error,setError]=useState(""),[federal,setFederal]=useState(false),[editorOpen,setEditorOpen]=useState(false),[editing,setEditing]=useState<LicenceView|null>(null),[editorMode,setEditorMode]=useState<"ATHLETE"|"EQUIPE">("ATHLETE"),[editorReadOnly,setEditorReadOnly]=useState(false)
+- const load=useCallback(async(selectedSeason="")=>{setLoading(true);setError("");try{const q=selectedSeason?`?saison=${encodeURIComponent(selectedSeason)}`:"",r=await fetch(`/api/licences${q}`,{cache:"no-store"}),p=await r.json();if(!r.ok)throw new Error(p?.error?.message||"Lecture impossible.");setLicences(p.licences||[]);setReferences(p.references||emptyRefs);setSummary(p.summary||emptySummary);setTeams(p.teamSummary||[]);if(!selectedSeason&&!seasonId){const target=(p.references?.seasons||[]).find((x:Option)=>x.label===String(new Date().getFullYear()))?.id||p.references?.seasons?.[0]?.id||"";setSeasonId(target)}}catch(e){setError(e instanceof Error?e.message:"Lecture impossible.")}finally{setLoading(false)}},[seasonId])
+- useEffect(()=>{void load();void fetch("/api/auth/me").then(r=>r.json()).then(p=>setFederal(p?.user?.role==="federal"))},[]) // eslint-disable-line react-hooks/exhaustive-deps
+- useEffect(()=>{if(seasonId)void load(seasonId)},[seasonId]) // eslint-disable-line react-hooks/exhaustive-deps
+- const ligues=useMemo(()=>[...new Map(references.teams.filter(x=>x.ligueId).map(x=>[x.ligueId!,x.ligueLabel||x.ligueId!])).entries()],[references]),ententes=useMemo(()=>[...new Map(references.teams.filter(x=>(ligueId==="all"||x.ligueId===ligueId)&&x.ententeId).map(x=>[x.ententeId!,x.ententeLabel||x.ententeId!])).entries()],[references,ligueId]),clubs=useMemo(()=>[...new Map(references.teams.filter(x=>(ententeId==="all"||x.ententeId===ententeId)&&x.clubId).map(x=>[x.clubId!,x.clubLabel||x.clubId!])).entries()],[references,ententeId]),teamOptions=references.teams.filter(x=>(clubId==="all"||x.clubId===clubId)&&(ententeId==="all"||x.ententeId===ententeId)&&(ligueId==="all"||x.ligueId===ligueId))
+- const visible=licences.filter(x=>(ligueId==="all"||x.ligueId===ligueId)&&(ententeId==="all"||x.ententeId===ententeId)&&(clubId==="all"||x.clubId===clubId)&&(teamId==="all"||x.equipeId===teamId)&&(sexId==="all"||x.sexId===sexId)&&(statusId==="all"||x.statusId===statusId)),visibleTeams=teams.filter(x=>(ligueId==="all"||x.ligueId===ligueId)&&(ententeId==="all"||x.ententeId===ententeId)&&(clubId==="all"||x.clubId===clubId)&&(teamId==="all"||x.id===teamId))
+- const columns:Column<LicenceView>[]=[{key:"numero",header:"N° licence",className:"font-mono"},{key:"athleteNom",header:"Athlète",className:"font-medium"},{key:"sexe",header:"Sexe"},{key:"saison",header:"Saison"},{key:"clubNom",header:"Club"},{key:"dateDelivrance",header:"Délivrée le"},{key:"statut",header:"Statut",render:x=><StatusBadge status={x.statut}/>}]
+- const openEditor=(mode:"ATHLETE"|"EQUIPE",item:LicenceView|null=null,readOnly=false)=>{setEditorMode(mode);setEditing(item);setEditorReadOnly(readOnly);setEditorOpen(true)},picker=(value:string,onChange:(v:string)=>void,label:string,options:[string,string][])=><Select value={value} onValueChange={onChange}><SelectTrigger className="w-full sm:w-48"><SelectValue placeholder={label}/></SelectTrigger><SelectContent><SelectItem value="all">{label}</SelectItem>{options.map(([id,name])=><SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent></Select>
+- return <div className="flex flex-col"><Header title="Licences des athlètes" subtitle="Licences enregistrées par saison et par structure territoriale"/><main className="space-y-6 p-4 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><Select value={seasonId} onValueChange={setSeasonId}><SelectTrigger className="w-44"><SelectValue placeholder="Saison"/></SelectTrigger><SelectContent>{references.seasons.map(x=><SelectItem key={x.id} value={x.id}>{x.label}</SelectItem>)}</SelectContent></Select>{federal?<div className="flex flex-wrap gap-2"><Button onClick={()=>openEditor("ATHLETE")}><Plus/>Enregistrer une licence</Button><Button variant="outline" onClick={()=>openEditor("EQUIPE")}><Users/>Renouveler par équipe</Button></div>:null}</div>
+- {error?<Card className="border-destructive/40"><CardContent className="py-8 text-center"><p className="text-destructive">{error}</p><Button variant="outline" className="mt-3" onClick={()=>void load(seasonId)}><RefreshCw/>Réessayer</Button></CardContent></Card>:<><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{[["Total des licences",summary.total],["Athlètes masculins",summary.hommes],["Athlètes féminins",summary.femmes],["Licences actives",summary.actives],["Expirées / clôturées",summary.nonActives]].map(([label,value])=><Card key={label}><CardContent className="p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></CardContent></Card>)}</div>
+- <Card><CardHeader><CardTitle>Synthèse territoriale</CardTitle></CardHeader><CardContent className="space-y-4"><div className="flex flex-wrap gap-2">{picker(ligueId,v=>{setLigueId(v);setEntenteId("all");setClubId("all");setTeamId("all")},"Toutes les ligues",ligues)}{picker(ententeId,v=>{setEntenteId(v);setClubId("all");setTeamId("all")},"Toutes les ententes",ententes)}{picker(clubId,v=>{setClubId(v);setTeamId("all")},"Tous les clubs",clubs)}{picker(teamId,setTeamId,"Toutes les équipes",teamOptions.map(x=>[x.id,x.label]))}</div><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left">{["Équipe","Club","Total","Hommes","Femmes","Actives","Non actives","Action"].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{visibleTeams.map(x=><tr key={x.id} className="border-b"><td className="p-3 font-medium">{x.label}</td><td className="p-3">{x.clubLabel}</td><td className="p-3">{x.total}</td><td className="p-3">{x.hommes}</td><td className="p-3">{x.femmes}</td><td className="p-3">{x.actives}</td><td className="p-3">{x.nonActives}</td><td className="p-3"><Button size="sm" variant="ghost" onClick={()=>setTeamId(x.id)}>Voir les licenciés</Button></td></tr>)}</tbody></table></div></CardContent></Card>
+- <Card><CardHeader><CardTitle>Licences enregistrées</CardTitle></CardHeader><CardContent className="space-y-4"><div className="flex flex-wrap gap-2">{picker(sexId,setSexId,"Tous les sexes",[["SEX001","Masculin"],["SEX002","Féminin"]])}{picker(statusId,setStatusId,"Tous les statuts",references.statuses.map(x=>[x.id,x.label]))}</div>{loading?<p className="py-8 text-center text-muted-foreground">Chargement…</p>:<DataTable data={visible} columns={columns} idKey="__key" searchPlaceholder="Nom, identifiant ou numéro de licence…" renderActions={item=><div className="flex gap-1"><Button size="icon-sm" variant="ghost" title="Voir" onClick={()=>openEditor("ATHLETE",item,true)}><Eye/></Button>{federal?<Button size="icon-sm" variant="ghost" title="Modifier" onClick={()=>openEditor("ATHLETE",item)}><Pencil/></Button>:null}</div>} renderMobileCard={item=><Card><CardContent className="space-y-2 p-4"><div className="flex justify-between"><strong>{item.athleteNom}</strong><StatusBadge status={item.statut}/></div><p className="text-sm">{item.numero} · {item.equipeNom}</p><p className="text-xs text-muted-foreground">{item.ligueNom} · {formatDisplayDate(item.dateDelivrance)}</p></CardContent></Card>}/>}</CardContent></Card></>}</main><LicenceEditor open={editorOpen} onOpenChange={setEditorOpen} references={references} editing={editing} initialMode={editorMode} readOnly={editorReadOnly} onSaved={()=>void load(seasonId)}/></div>}
++type Club={id:string;label:string;ligueId:string;ligueLabel:string;ententeId:string;ententeLabel:string}
++type Counts={total:number;hommes:number;femmes:number;actives:number;nonActives:number}
++type Payload={unresolved?:number;clubs:Club[];seasons:{id:string;label:string}[];summary:(Counts&{clubId:string;seasonId:string})[]}
++type Row=Club&Counts
++const columns:Column<Row>[]=[{key:"label",header:"Club"},{key:"total",header:"Total"},{key:"hommes",header:"Hommes"},{key:"femmes",header:"Femmes"},{key:"actives",header:"Actives"},{key:"nonActives",header:"Non actives"}]
++export default function LicencesPage(){
++  const [data,setData]=useState<Payload|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(false),[revision,setRevision]=useState(0),[season,setSeason]=useState(""),[ligue,setLigue]=useState(""),[entente,setEntente]=useState(""),[club,setClub]=useState("")
++  useEffect(()=>{const controller=new AbortController();setLoading(true);setError(false);void fetch("/api/licences?view=summary",{cache:"no-store",signal:controller.signal}).then(async r=>{const p=await r.json();if(!r.ok||!Array.isArray(p.clubs)||!Array.isArray(p.summary)||!Array.isArray(p.seasons))throw Error();if(!controller.signal.aborted)setData(p)}).catch(()=>{if(!controller.signal.aborted)setError(true)}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});return()=>controller.abort()},[revision])
++  const rows=useMemo(()=>{if(!data)return [];const counts=new Map<string,Counts>();for(const item of data.summary){if(season&&item.seasonId!==season)continue;const total=counts.get(item.clubId)||{total:0,hommes:0,femmes:0,actives:0,nonActives:0};for(const key of ["total","hommes","femmes","actives","nonActives"] as const)total[key]+=item[key];counts.set(item.clubId,total)}return data.clubs.filter(c=>(!ligue||c.ligueId===ligue)&&(!entente||c.ententeId===entente)&&(!club||c.id===club)).map(c=>({...c,...(counts.get(c.id)||{total:0,hommes:0,femmes:0,actives:0,nonActives:0})}))},[data,season,ligue,entente,club])
++  const picker=(id:string,label:string,value:string,onChange:(value:string)=>void,options:{id:string;label:string}[])=><div className="min-w-0 space-y-1"><label htmlFor={id} className="text-sm font-medium">{label}</label><select id={id} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={value} onChange={e=>onChange(e.target.value)}><option value="">Tous</option>{options.filter(o=>o.id).map(o=><option key={o.id} value={o.id}>{o.label||o.id}</option>)}</select></div>
++  return <><Header title="Licences athlètes"/><main className="min-w-0 space-y-4 p-4 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Les actions et l’historique sont disponibles dans la fiche de chaque athlète.</p><Button variant="outline" disabled={loading} onClick={()=>setRevision(v=>v+1)}>Actualiser</Button></div><Card className="min-w-0"><CardHeader><CardTitle>Synthèse territoriale</CardTitle></CardHeader><CardContent className="min-w-0 space-y-4">{loading?<p role="status">Chargement des licences…</p>:error?<div role="alert"><p>Synthèse temporairement indisponible.</p><Button onClick={()=>setRevision(v=>v+1)}>Réessayer</Button></div>:data?<>{data.unresolved?<p role="status" className="text-sm text-amber-600">Certaines licences ne peuvent pas être rattachées à un club et sont exclues de cette synthèse.</p>:null}<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{picker("season","Saison",season,setSeason,data.seasons)}{picker("ligue","Ligue",ligue,v=>{setLigue(v);setEntente("");setClub("")},[...new Map(data.clubs.map(c=>[c.ligueId,{id:c.ligueId,label:c.ligueLabel}])).values()])}{picker("entente","Entente",entente,v=>{setEntente(v);setClub("")},[...new Map(data.clubs.filter(c=>!ligue||c.ligueId===ligue).map(c=>[c.ententeId,{id:c.ententeId,label:c.ententeLabel}])).values()])}{picker("club","Club",club,setClub,data.clubs.filter(c=>(!ligue||c.ligueId===ligue)&&(!entente||c.ententeId===entente)))}</div>{rows.length?<DataTable data={rows} columns={columns} idKey="id" searchPlaceholder="Rechercher un club…"/>:<p className="text-sm text-muted-foreground">Aucun club pour ces filtres.</p>}<p className="text-xs text-muted-foreground">Actives : statut actif et affiliation en cours. Sans filtre de saison, les périodes successives sont comptées séparément.</p></>:null}</CardContent></Card></main></>
++}
+diff --git a/app/api/licences/route.ts b/app/api/licences/route.ts
+index a1d23be..c5d3ee9 100644
+--- a/app/api/licences/route.ts
++++ b/app/api/licences/route.ts
+@@ -2,7 +2,7 @@ import { protectedRoute } from "@/lib/auth/guard"
+ import { NextResponse } from "next/server";
+ import { getSessionUser } from "@/lib/auth-session";
+ import { scopeFromSession } from "@/lib/auth-scope";
+-import { listAthleteLicences } from "@/lib/licences";
++import { listAthleteLicences, athleteLicenceOptions, athleteLicenceClubSummary } from "@/lib/licences";
+ import { licenceFailure } from "@/app/api/licences/_response";
+ 
+ export const dynamic = "force-dynamic";
+@@ -11,6 +11,8 @@ async function GETHandler(request: Request) {
+   if (!user) return NextResponse.json({ error: { code: "NON_AUTHENTIFIE", message: "Authentification requise." } }, { status: 401 });
+   try {
+     const query = new URL(request.url).searchParams;
++    if(query.get("view")==="options") return NextResponse.json(await athleteLicenceOptions());
++    if(query.get("view")==="summary") return NextResponse.json(await athleteLicenceClubSummary(scopeFromSession(user)));
+     return NextResponse.json(await listAthleteLicences({ seasonId: query.get("saison") || "", teamId: query.get("equipe") || "", statusId: query.get("statut") || "", athleteId: query.get("athlete") || "", search: query.get("recherche") || "" }, scopeFromSession(user)));
+   } catch (error) { return licenceFailure(error); }
+ }
+diff --git a/lib/models.ts b/lib/models.ts
+index e768e76..fca8a29 100644
+--- a/lib/models.ts
++++ b/lib/models.ts
+@@ -125,6 +125,8 @@ export interface Athlete {
+ }
+ 
+ export interface AthleteLicence {
++  valid?: boolean
++  validity?: string
+   __key?: string
+   id: string
+   athleteId?: string
+diff --git a/docs/modules/acteurs-affiliations-licences.md b/docs/modules/acteurs-affiliations-licences.md
+index 5bfded7..419879a 100644
+--- a/docs/modules/acteurs-affiliations-licences.md
++++ b/docs/modules/acteurs-affiliations-licences.md
+@@ -122,3 +122,17 @@ Le code traite comme admissibles les statuts `STL001`, `STL002`, `ACTIVE` et
+ `EXPIREE` lors de ce calcul. Cette liste, en particulier `EXPIREE`, doit être
+ confirmée métier avant de décrire la validité comme une règle fédérale
+ définitive.
++
++## Licence depuis la fiche Athlète — décision du 26 novembre 2026
++
++Le parcours Ajouter / renouveler est indépendant de l'identité et des affiliations.
++Il nécessite une affiliation active unique, effective au jour de Kinshasa. Une
++seule ligne est autorisée par athlète et saison, même si une ancienne affiliation
++est terminée : une nouvelle tentative pour cette saison est bloquée. Le numéro
++officiel est attribué à vie et repris sans perdre les zéros initiaux.
++La consultation distingue statut stocké et validité effective ; elle ne réécrit
++pas les anciennes licences. Ces règles concernent le parcours administratif,
++sans réactiver les compétitions ni modifier leur ancien calcul de qualification.
++
++Voir le [rapport du lot](../reprise-febaco-2026-11-24/licence-action-fiche-athlete.md)
++pour les preuves locales et les limites de concurrence de Sheets.
+diff --git a/docs/ecarts-et-decisions.md b/docs/ecarts-et-decisions.md
+index 8fe647b..e8d0cbb 100644
+--- a/docs/ecarts-et-decisions.md
++++ b/docs/ecarts-et-decisions.md
+@@ -35,3 +35,12 @@ Les fichiers sous [archive](./archive/README.md) n’ont pas été réécrits pe
+ leur déplacement. Leurs liens relatifs entre documents sont conservés autant
+ que possible; les termes « livré », « vérifié » ou les chiffres datés qu’ils
+ contiennent ne prouvent pas l’état courant.
++
++## Décision licence athlète — 26 novembre 2026
++
++Décision du porteur : **bloquer une deuxième licence pour la même saison**,
++y compris si la licence existante est liée à une affiliation désormais terminée.
++Ne pas créer une nouvelle période dans la même saison, ni réaffecter l'ancienne
++ligne. Identité, affiliation et licence restent des opérations distinctes.
++Le [rapport dédié](./reprise-febaco-2026-11-24/licence-action-fiche-athlete.md)
++décrit l'implémentation locale, sa validation et les limites non publiées.
+diff --git a/tests/licences.test.ts b/tests/licences.test.ts
+index 3a26156..4f3956a 100644
+--- a/tests/licences.test.ts
++++ b/tests/licences.test.ts
+@@ -1,6 +1,6 @@
+ import assert from "node:assert/strict";
+ import test from "node:test";
+-import { generateLicenceId, getAthleteLicenceEligibility, listAthleteLicences, renewAthleteLicences, updateAthleteLicence, LicenceError } from "../lib/licences";
++import { athleteLicenceOptions, athleteLicenceClubSummary, generateLicenceId, getAthleteLicenceEligibility, listAthleteLicences, renewAthleteLicences, updateAthleteLicence, LicenceError } from "../lib/licences";
+ import type { SheetRow } from "../lib/google-sheets";
+ 
+ const base: Record<string, SheetRow[]> = {
+@@ -21,8 +21,8 @@ const base: Record<string, SheetRow[]> = {
+ };
+ 
+ function fixture(overrides: Record<string, SheetRow[]> = {}) {
+-  const sheets = { ...base, ...overrides }, batches: Array<Array<{ sheet: string; values: Record<string, string> }>> = [], upserts: unknown[] = [];
+-  return { deps: { readRows: async ({ sheet }: { sheet: string }) => sheets[sheet] || [], appendRows: async ({ rows }: { rows: Array<{ sheet: string; values: Record<string, string> }> }) => { batches.push(rows); }, upsertRows: async (args: unknown) => { upserts.push(args); } } as never, batches, upserts };
++  const sheets = structuredClone({ ...base, ...overrides }), batches: Array<Array<{ sheet: string; values: Record<string, string> }>> = [], upserts: unknown[] = [];
++  return { deps: { readRows: async ({ sheet }: { sheet: string }) => sheets[sheet] || [], appendRows: async ({ rows }: { rows: Array<{ sheet: string; values: Record<string, string> }> }) => { batches.push(rows); }, upsertRows: async (args: any) => { if(args.rows.every((row:any)=>row.expected===null)){batches.push(args.rows); for(const row of args.rows)sheets.ATHLETE_LICENCES.push(row.values)}else upserts.push(args); } } as never, batches, upserts };
+ }
+ 
+ test("liste les licences enrichies et applique le scope territorial", async () => {
+@@ -48,7 +48,7 @@ test("l'éligibilité équipe garde visibles les athlètes déjà licenciés", a
+   assert.equal(result.candidates.find((item) => item.athleteId === "ATH-2")?.alreadyLicensed, false);
+ });
+ 
+-test("ATH19240 reste éligible dans chacune de ses deux équipes et conserve l'affiliation choisie", async () => {
++test("Seule l’affiliation active est admissible", async () => {
+   const setup = fixture({
+     ATHLETE_AFFILIATIONS: [
+       { id_affiliation_athlete: "AFA-009231", id_athlete: "ATH19240", id_equipe: "EQ-1", date_debut: "2024-01-01", date_fin: "", id_statut_affiliation: "SAF001" },
+@@ -59,11 +59,11 @@ test("ATH19240 reste éligible dans chacune de ses deux équipes et conserve l'a
+   const first = await getAthleteLicenceEligibility({ mode: "EQUIPE", seasonId: "SAI006", teamId: "EQ-1" }, { role: "federal" }, setup.deps);
+   const second = await getAthleteLicenceEligibility({ mode: "EQUIPE", seasonId: "SAI006", teamId: "EQ-2" }, { role: "federal" }, setup.deps);
+   assert.deepEqual(first.candidates.map((item) => item.affiliationId), ["AFA-009231"]);
+-  assert.deepEqual(second.candidates.map((item) => item.affiliationId), ["AFA-012277"]);
++  assert.deepEqual(second.candidates.map((item) => item.affiliationId), []);
+ 
+-  const created = await renewAthleteLicences({ mode: "ATHLETE", id_saison: "SAI006", id_equipe: "EQ-2", id_affiliation_athlete: "AFA-012277", numero_licence: "19240", date_delivrance: "2026-09-13", id_statut_licence: "STL001" }, setup.deps, () => "BKB-LIC-2026-019240");
+-  assert.equal(created[0].id_affiliation_athlete, "AFA-012277");
+-  assert.deepEqual(setup.batches[0][0].values.id_affiliation_athlete, "AFA-012277");
++  const created = await renewAthleteLicences({ mode: "ATHLETE", id_saison: "SAI006", id_equipe: "EQ-1", id_affiliation_athlete: "AFA-009231", numero_licence: "19240", date_delivrance: "2026-09-13", id_statut_licence: "STL001" }, setup.deps, () => "BKB-LIC-2026-019240");
++  assert.equal(created[0].id_affiliation_athlete, "AFA-009231");
++  assert.deepEqual(setup.batches[0][0].values.id_affiliation_athlete, "AFA-009231");
+ });
+ 
+ test("renouvelle individuellement depuis une affiliation réelle", async () => {
+@@ -79,7 +79,7 @@ test("refuse le doublon athlète et saison sans écriture", async () => {
+   assert.equal(setup.batches.length, 0);
+ });
+ 
+-test("accepte une affiliation existante indépendamment de son statut et de ses dates", async () => {
++test("refuse une affiliation terminée, future ou expirée", async () => {
+   for (const affiliation of [
+     { ...base.ATHLETE_AFFILIATIONS[0], id_statut_affiliation: "SAF002" },
+     { ...base.ATHLETE_AFFILIATIONS[0], date_debut: "2099-01-01" },
+@@ -87,10 +87,9 @@ test("accepte une affiliation existante indépendamment de son statut et de ses
+   ]) {
+     const setup = fixture({ ATHLETE_AFFILIATIONS: [affiliation] });
+     const eligible = await getAthleteLicenceEligibility({ mode: "EQUIPE", seasonId: "SAI006", teamId: "EQ-1" }, { role: "federal" }, setup.deps);
+-    assert.deepEqual(eligible.candidates.map((item) => item.affiliationId), ["AFA-1"]);
+-    const created = await renewAthleteLicences({ mode: "ATHLETE", id_saison: "SAI006", id_equipe: "EQ-1", id_athlete: "ATH-1", id_affiliation_athlete: "AFA-1", numero_licence: "100", date_delivrance: "2026-09-13", id_statut_licence: "STL001" }, setup.deps, () => "X");
+-    assert.equal(created[0].id_affiliation_athlete, "AFA-1");
+-    assert.equal(setup.batches.length, 1);
++    assert.deepEqual(eligible.candidates.map((item) => item.affiliationId), []);
++    await assert.rejects(renewAthleteLicences({mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"100",date_delivrance:"2026-09-13"},setup.deps), (error: unknown)=>error instanceof LicenceError && error.code === "AFFILIATION_INACTIVE");
++    assert.equal(setup.batches.length,0);
+   }
+ });
+ 
+@@ -100,8 +99,8 @@ test("distingue deux affiliations du même athlète dans la même équipe et ref
+     { ...base.ATHLETE_AFFILIATIONS[0], id_affiliation_athlete: "AFA-NEW", date_debut: "2026-01-01" },
+   ] });
+   const eligible = await getAthleteLicenceEligibility({ mode: "EQUIPE", seasonId: "SAI006", teamId: "EQ-1" }, { role: "federal" }, setup.deps);
+-  assert.deepEqual(eligible.candidates.map((item) => item.affiliationId), ["AFA-OLD", "AFA-NEW"]);
+-  await assert.rejects(renewAthleteLicences({ mode: "EQUIPE", id_saison: "SAI006", id_equipe: "EQ-1", id_affiliations_athletes: ["AFA-OLD", "AFA-NEW"], date_delivrance: "2026-09-13" }, setup.deps), (error: unknown) => error instanceof LicenceError && error.code === "ATHLETE_DUPLIQUE");
++  assert.deepEqual(eligible.candidates.map((item) => item.affiliationId), ["AFA-NEW"]);
++  await assert.rejects(renewAthleteLicences({ mode: "EQUIPE", id_saison: "SAI006", id_equipe: "EQ-1", id_affiliations_athletes: ["AFA-OLD", "AFA-NEW"], date_delivrance: "2026-09-13" }, setup.deps), (error: unknown) => error instanceof LicenceError && error.code === "AFFILIATION_INACTIVE");
+   assert.equal(setup.batches.length, 0);
+ });
+ 
+@@ -170,9 +169,9 @@ test("refuse les dates fictives de 1900", async () => {
+ 
+ test("le PUT conserve les relations et ne modifie que les champs administratifs", async () => {
+   const setup = fixture({ ATHLETE_LICENCES: [{ id_licence: "LIC-1", id_athlete: "ATH-1", id_saison: "SAI006", id_affiliation_athlete: "AFA-1", numero_licence: "100", id_statut_licence: "STL001" }] });
+-  await updateAthleteLicence("LIC-1", { id_athlete: "ATH-3", numero_licence: "101", date_delivrance: "2026-09-13", id_statut_licence: "STL003", observations: "Suspendue" }, setup.deps);
++  await updateAthleteLicence("LIC-1", { id_athlete: "ATH-3", numero_licence: "100", date_delivrance: "2026-09-13", id_statut_licence: "STL003", observations: "Suspendue" }, setup.deps);
+   const values = (setup.upserts[0] as { rows: Array<{ values: SheetRow }> }).rows[0].values;
+-  assert.equal(values.id_licence, "LIC-1"); assert.equal(values.id_athlete, "ATH-1"); assert.equal(values.id_saison, "SAI006"); assert.equal(values.numero_licence, "101");
++  assert.equal(values.id_licence, "LIC-1"); assert.equal(values.id_athlete, "ATH-1"); assert.equal(values.id_saison, "SAI006"); assert.equal(values.numero_licence, "100");
+ });
+ 
+ test("calcule la synthèse sans doubler un athlète dans la même saison", async () => {
+@@ -201,3 +200,41 @@ test("le renouvellement collectif reprend le numéro antérieur et conserve l'hi
+   assert.deepEqual(created.map((row) => row.numero_licence), ["100", "200"]);
+   assert.equal(setup.batches[0].length, 2);
+ });
++
++test("une licence de la même saison sur une ancienne affiliation bloque la création", async()=>{
++ const setup=fixture({ATHLETE_LICENCES:[{id_licence:"OLD",id_athlete:"ATH-1",id_saison:"SAI006",id_affiliation_athlete:"AFA-OLD",numero_licence:"00100",id_statut_licence:"STL002"}]});
++ await assert.rejects(renewAthleteLicences({mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"00100",date_delivrance:"2026-09-13"},setup.deps), (e:unknown)=>e instanceof LicenceError&&e.code==="LICENCE_EXISTANTE");
++ assert.equal(setup.batches.length,0);
++});
++test("le numéro à vie est repris automatiquement, zéros compris, et ne peut être remplacé",async()=>{
++ const history={id_licence:"OLD",id_athlete:"ATH-1",id_saison:"SAI005",numero_licence:"00100"};
++ const setup=fixture({ATHLETE_LICENCES:[history]});
++ const body={mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",date_delivrance:"2026-09-13"};
++ await assert.rejects(renewAthleteLicences({...body,numero_licence:"100"},setup.deps), (e:unknown)=>e instanceof LicenceError&&e.code==="NUMERO_IMMUABLE");
++ assert.equal((await renewAthleteLicences(body,setup.deps))[0].numero_licence,"00100");
++ assert.equal(setup.batches[0][0].sheet,"ATHLETE_LICENCES");
++});
++test("un numéro partagé avec une autre identité et une date impossible sont refusés",async()=>{
++ const setup=fixture({ATHLETE_LICENCES:[{id_licence:"OTHER",id_athlete:"ATH-3",id_saison:"SAI005",numero_licence:"00100"}]});
++ const body={mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"00100",date_delivrance:"2026-09-13"};
++ await assert.rejects(renewAthleteLicences(body,setup.deps), (e:unknown)=>e instanceof LicenceError&&e.code==="NUMERO_PARTAGE");
++ await assert.rejects(renewAthleteLicences({...body,date_delivrance:"2026-02-30"},setup.deps), (e:unknown)=>e instanceof LicenceError&&!!e.fields.date_delivrance);
++ assert.equal(setup.batches.length,0);
++});
++test("deux soumissions concurrentes locales créent une seule ligne confirmée",async()=>{
++ const setup=fixture();const body={mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"00100",date_delivrance:"2026-09-13"};
++ const results=await Promise.allSettled([renewAthleteLicences(body,setup.deps),renewAthleteLicences(body,setup.deps)]);
++ assert.equal(results.filter(r=>r.status==="fulfilled").length,1);assert.equal(setup.batches.length,1);
++});
++test("une réponse d’écriture non confirmée ne produit pas de succès",async()=>{
++ const setup=fixture();const deps={...(setup.deps as any),upsertRows:async()=>{}};
++ await assert.rejects(renewAthleteLicences({mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"00100",date_delivrance:"2026-09-13"},deps), (e:unknown)=>e instanceof LicenceError&&e.status===503);
++});
++test("validité effective, synthèse de clubs sans équipe et absence de données personnelles dans la projection",async()=>{
++ const setup=fixture({CLUBS:[...base.CLUBS,{id_club:"0003",nom_club:"Sans équipe",id_entente:"ENT-1"}],ATHLETE_AFFILIATIONS:[{...base.ATHLETE_AFFILIATIONS[0],id_statut_affiliation:"SAF002",date_fin:"2026-01-02"}],ATHLETE_LICENCES:[{id_licence:"L1",id_athlete:"ATH-1",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",id_statut_licence:"STL001"}]});
++ const list=await listAthleteLicences({}, {role:"federal"},setup.deps);assert.equal(list.licences[0].valid,false);assert.equal(list.licences[0].statusId,"STL001");
++ const summary=await athleteLicenceClubSummary({role:"ligue",ligueId:"LIG-1"},setup.deps);assert.equal(summary.clubs.length,2);assert.equal(summary.summary[0].actives,0);assert.equal(summary.summary[0].nonActives,1);assert.equal(JSON.stringify(summary).includes("Alice"),false);
++});
++test("les options du formulaire lisent uniquement les deux référentiels nécessaires",async()=>{
++ const calls:string[]=[];await athleteLicenceOptions({...fixture().deps as any,readRows:async({sheet}:{sheet:string})=>{calls.push(sheet);return base[sheet]||[]}});assert.deepEqual(calls.sort(),["SAISON","STATUT_LICENCE"]);
++});
+diff --git a/tests/licences-interface.test.ts b/tests/licences-interface.test.ts
+index a2d3b7c..91a3c80 100644
+--- a/tests/licences-interface.test.ts
++++ b/tests/licences-interface.test.ts
+@@ -26,17 +26,13 @@ test("l'éditeur couvre l'enregistrement individuel, le renouvellement collectif
+   assert.match(source, /id_equipe:teamId,id_athlete:candidate\?\.athleteId,id_affiliation_athlete:candidate\?\.affiliationId/);
+   assert.match(source, /x\.situation/);
+   assert.match(source, /Première licence à enregistrer individuellement/);
+-  assert.match(source, /if\(saving\|\|readOnly\)return/);
++  assert.match(source, /candidate\?\.alreadyLicensed/);
+   assert.match(source, /disabled=\{readOnly\}/);
+ });
+ 
+-test("la page masque les actions d'écriture aux rôles non fédéraux et rend des cartes mobiles", async () => {
+-  const source = await readFile("app/dashboard/licences/page.tsx", "utf8");
+-  assert.match(source, /setFederal\(p\?\.user\?\.role==="federal"\)/);
+-  assert.match(source, /\{federal\?/);
+-  assert.match(source, /renderMobileCard/);
+-  assert.match(source, /Réessayer/);
+-  assert.match(source, /readOnly=\{editorReadOnly\}/);
++test("la page expose uniquement la synthèse par club et les filtres locaux", async()=>{
++const source=await readFile("app/dashboard/licences/page.tsx","utf8");assert.match(source,/view=summary/);assert.match(source,/Synthèse territoriale/);assert.doesNotMatch(source,/LicenceEditor|renderMobileCard/);
++const action=await readFile("components/dashboard/athlete-licence-action.tsx","utf8");assert.match(action,/alreadyLicensed/);assert.match(action,/busy.current/);assert.match(action,/<form/);
+ });
+ 
+ test("les nouvelles écritures ciblent uniquement les huit colonnes ATHLETE_LICENCES", async () => {
+diff --git a/scripts/verify-athlete-interfaces-ui.cjs b/scripts/verify-athlete-interfaces-ui.cjs
+index 6c9ed60..e1837b8 100644
+--- a/scripts/verify-athlete-interfaces-ui.cjs
++++ b/scripts/verify-athlete-interfaces-ui.cjs
+@@ -27,7 +27,7 @@ async function main(){
+   const css=(await require('postcss')([require('@tailwindcss/postcss')({base:root})]).process(await fs.readFile(path.join(root,'app/globals.css'),'utf8'),{from:path.join(root,'app/globals.css')})).css,font=await fs.readFile(path.join(root,'app/login/fonts/geist-latin.woff2'),'base64')
+   const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://127.0.0.1');res.setHeader('Content-Type',url.pathname.endsWith('.js')?'text/javascript':'text/html; charset=utf-8');if(url.pathname.endsWith('.js'))return res.end(url.pathname==='/reference.js'?ref:target);res.end(`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}@font-face{font-family:UiFixture;src:url(data:font/woff2;base64,${font})}body{--font-geist-sans:UiFixture;--font-sans:UiFixture;font-family:UiFixture,sans-serif}.text-brand-gold{color:var(--primary)}.bg-brand-gold{background:var(--primary)}</style></head><body><div id="root"></div><script src="${url.pathname==='/reference'?'/reference.js':'/bundle.js'}"></script></body></html>`)})
+   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true}),errors=[],results=[]
+-  async function open(detail=false,width=1440,mode={},referencePage=false){const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),calls=[];page.on('pageerror',e=>{errors.push(e.message);console.error("PAGE",e.message)});await page.route('**/api/**',async route=>{const req=route.request(),url=new URL(req.url()),p=url.pathname;calls.push({path:p,query:url.search,method:req.method()});assert.equal(req.method(),'GET','Aucune mutation pendant cette recette');if(p==='/api/auth/me')return route.fulfill({json:{user:{role:'federal',typeUser:mode.viewer?'VIEWER':'ADMIN'}}});if(p==='/api/acteurs/referentiels')return route.fulfill({json:{referentiels:{SEXES:[{id:'SEX099',label:'Autre'},{id:'SEX002',label:'Féminin'}]}}});if(p==='/api/affiliations/referentiels')return route.fulfill({json:{teams:[{id:'00101',label:'Équipe test'}],statuses:[{id:'SAF001',label:'Active'}],functions:[],coachFunctions:[],entityTypes:[],entities:{}}});if(p==='/api/athletes')return mode.error?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{athletes:url.searchParams.has('id')?[actor]:rows,currentSeason:{id:'S1',label:'2026–2027'}}});if(p==='/api/athlete-licences'||p==='/api/athletes/01/licences')return mode.licenceError?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{licences:referencePage?[]:[licence]}});if(p==='/api/affiliations/athlete')return mode.affError?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{affiliations:referencePage?[{...affiliation,dateDebut:affiliation.date_debut,dateFin:'',structure:'Club test',temporalState:'Actuel',statusId:'SAF001'}]:[affiliation],references:{clubs:[],seasons:[],statuses:[],functions:[],entityTypes:[],entities:{}}}});throw Error('API inattendue '+p)});await page.goto(origin+(referencePage?'/reference':'/')+(detail?'?detail=1':''));return{page,calls}}
++  async function open(detail=false,width=1440,mode={},referencePage=false){const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),calls=[];page.on('pageerror',e=>{errors.push(e.message);console.error("PAGE",e.message)});await page.route('**/api/**',async route=>{const req=route.request(),url=new URL(req.url()),p=url.pathname;calls.push({path:p,query:url.search,method:req.method()});assert.equal(req.method(),'GET','Aucune mutation pendant cette recette');if(p==='/api/licences'&&url.searchParams.get('view')==='options')return route.fulfill({json:{seasons:[{id:'S1',label:'2026–2027'}],statuses:[{id:'STL001',label:'Active'}]}});if(p==='/api/auth/me')return route.fulfill({json:{user:{role:'federal',typeUser:mode.viewer?'VIEWER':'ADMIN'}}});if(p==='/api/acteurs/referentiels')return route.fulfill({json:{referentiels:{SEXES:[{id:'SEX099',label:'Autre'},{id:'SEX002',label:'Féminin'}]}}});if(p==='/api/affiliations/referentiels')return route.fulfill({json:{teams:[{id:'00101',label:'Équipe test'}],statuses:[{id:'SAF001',label:'Active'}],functions:[],coachFunctions:[],entityTypes:[],entities:{}}});if(p==='/api/athletes')return mode.error?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{athletes:url.searchParams.has('id')?[actor]:rows,currentSeason:{id:'S1',label:'2026–2027'}}});if(p==='/api/athlete-licences'||p==='/api/athletes/01/licences')return mode.licenceError?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{licences:referencePage?[]:[licence]}});if(p==='/api/affiliations/athlete')return mode.affError?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{affiliations:referencePage?[{...affiliation,dateDebut:affiliation.date_debut,dateFin:'',structure:'Club test',temporalState:'Actuel',statusId:'SAF001'}]:[affiliation],references:{clubs:[],seasons:[],statuses:[],functions:[],entityTypes:[],entities:{}}}});throw Error('API inattendue '+p)});await page.goto(origin+(referencePage?'/reference':'/')+(detail?'?detail=1':''));return{page,calls}}
+   try{
+     for(const width of [1440,768,390])for(const detail of [false,true]){const f=await open(detail,width);if(detail){await f.page.getByTestId('athlete-summary').getByText('Club test',{exact:true}).waitFor();await f.page.getByTestId('athlete-summary').getByText('00077',{exact:true}).waitFor();assert.equal(await f.page.getByRole('tab').count(),0);await f.page.getByText('Observation réelle de fixture',{exact:true}).waitFor();assert(!((await f.page.locator('body').innerText()).includes('Aucune remarque enregistrée')));assert.equal(f.calls.filter(c=>c.path==='/api/affiliations/referentiels').length,0);assert.equal(f.calls.filter(c=>c.path==='/api/athlete-licences').length,1)}else await f.page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();assert(await f.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await f.page.screenshot({path:path.join(evidence,`${detail?'fiche':'liste'}-${width}.png`),fullPage:true});await f.page.close();const r=await open(detail,width,{},true);await r.page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).first().waitFor();await r.page.waitForTimeout(250);await r.page.screenshot({path:path.join(evidence,`reference-${detail?'fiche':'liste'}-${width}.png`),fullPage:true});await r.page.close();results.push((detail?'fiche':'liste')+'-'+width)}
+     const edit=await open(true,390);await edit.page.getByRole('button',{name:'Modifier l’athlète',exact:true}).click();await edit.page.getByLabel('ID FIBA',{exact:true}).waitFor();assert.equal(await edit.page.getByLabel('ID FIBA',{exact:true}).inputValue(),'FIBA-01');assert.equal(await edit.page.getByLabel('Date de naissance',{exact:true}).inputValue(),'29/02/2000');await edit.page.getByLabel('Adresse e-mail',{exact:true}).waitFor();await edit.page.screenshot({path:path.join(evidence,'edition-mobile.png'),fullPage:true});await edit.page.keyboard.press('Escape');await edit.page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(await edit.page.evaluate(()=>document.activeElement?.textContent?.trim()),'Modifier l’athlète');await edit.page.getByRole('button',{name:'Ajouter une affiliation',exact:true}).click();await edit.page.getByRole('dialog').waitFor();assert.equal(edit.calls.filter(c=>c.path==='/api/affiliations/referentiels').length,1);await edit.page.keyboard.press('Escape');await edit.page.close();results.push('edition-clavier-options-differees')
+diff --git a/components/dashboard/athlete-licence-action.tsx b/components/dashboard/athlete-licence-action.tsx
+new file mode 100644
+index 0000000..81e8fd7 100644
+--- /dev/null
++++ b/components/dashboard/athlete-licence-action.tsx
+@@ -0,0 +1,17 @@
++"use client"
++import { useEffect, useRef, useState } from "react"
++import { Button } from "@/components/ui/button"
++import { Input } from "@/components/ui/input"
++import { Label } from "@/components/ui/label"
++import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
++import { kinshasaDay } from "@/lib/athlete-profile-presentation"
++
++type Option={id:string;label:string}
++type Candidate={affiliationId:string;teamId:string;teamName:string;clubName:string;alreadyLicensed:boolean;previousNumber:string}
++export function AthleteLicenceAction({athleteId,name,onSaved}:{athleteId:string;name:string;onSaved:()=>void}) {
++  const [open,setOpen]=useState(false),[options,setOptions]=useState<Option[]>([]),[season,setSeason]=useState(""),[candidates,setCandidates]=useState<Candidate[]>([]),[number,setNumber]=useState(""),[date,setDate]=useState(kinshasaDay()),[observations,setObservations]=useState(""),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0)
++  const busy=useRef(false),candidate=candidates.length===1?candidates[0]:null
++  useEffect(()=>{const controller=new AbortController();void fetch("/api/licences?view=options",{signal:controller.signal,cache:"no-store"}).then(async r=>{const p=await r.json();if(!r.ok||!Array.isArray(p.seasons))throw Error("Référentiels indisponibles.");setOptions(p.seasons)}).catch(e=>{if(!controller.signal.aborted)setError(e.message)});return()=>controller.abort()},[retry])
++  useEffect(()=>{setCandidates([]);setNumber("");if(!open||!season)return;const controller=new AbortController();setLoading(true);setError("");const q=new URLSearchParams({mode:"ATHLETE",id_saison:season,id_athlete:athleteId});void fetch(`/api/licences/eligibilite?${q}`,{signal:controller.signal,cache:"no-store"}).then(async r=>{const p=await r.json();if(!r.ok||!Array.isArray(p.candidates))throw Error(p.error?.message||"Affiliations indisponibles.");if(!controller.signal.aborted){setCandidates(p.candidates);setNumber(p.candidates.length===1?p.candidates[0].previousNumber:"")}}).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});return()=>controller.abort()},[open,season,athleteId,retry])
++  return <><Button size="sm" onClick={()=>setOpen(true)}>Ajouter / renouveler une licence</Button><Sheet open={open} onOpenChange={value=>{if(!busy.current)setOpen(value)}}><SheetContent className="w-full overflow-y-auto sm:max-w-2xl"><SheetHeader><SheetTitle>Ajouter / renouveler une licence</SheetTitle><SheetDescription>Une seule licence par saison, rattachée à une affiliation active. Le numéro est attribué à vie.</SheetDescription></SheetHeader><form className="space-y-4 p-4" onSubmit={async event=>{event.preventDefault();if(busy.current||loading||!candidate||candidate.alreadyLicensed||!season)return;busy.current=true;setSaving(true);setError("");try{const r=await fetch("/api/licences/renouveler",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"ATHLETE",id_athlete:athleteId,id_equipe:candidate.teamId,id_affiliation_athlete:candidate.affiliationId,id_saison:season,numero_licence:number,date_delivrance:date,id_statut_licence:"STL001",observations})}),p=await r.json();if(!r.ok)throw Error(p.error?.message||"Enregistrement refusé.");if(!Array.isArray(p.licences)||!p.licences.length||!p.licences.every((row:{id_licence?:string})=>row.id_licence))throw Error("Confirmation indisponible. Vérifiez l’historique avant de réessayer.");onSaved();setOpen(false);setSeason("");setObservations("")}catch(e){setError(e instanceof Error?e.message:"Service indisponible.")}finally{busy.current=false;setSaving(false)}}}><fieldset disabled={saving} className="space-y-4"><div><Label htmlFor="licence-athlete">Athlète</Label><Input id="licence-athlete" value={name} readOnly/></div><div><Label htmlFor="licence-season">Saison *</Label><select id="licence-season" className="h-10 w-full rounded-md border bg-background px-3 text-sm" required value={season} onChange={e=>setSeason(e.target.value)}><option value="">Sélectionner une saison</option>{options.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></div>{loading?<p role="status">Vérification de l’affiliation…</p>:season&&!candidate?<p role="status">Aucune affiliation active unique admissible. Vérifiez les affiliations de cet athlète.</p>:null}{candidate?<p className="text-sm">{candidate.clubName} · {candidate.teamName}<br/>Affiliation {candidate.affiliationId}</p>:null}{candidate?.alreadyLicensed?<p role="alert" className="text-sm text-destructive">Une licence existe déjà pour cette saison. Une deuxième ligne est interdite, même après un changement d’affiliation.</p>:null}<div><Label htmlFor="licence-number">Numéro de licence *</Label><Input id="licence-number" required value={number} readOnly={!!candidate?.previousNumber} onChange={e=>setNumber(e.target.value)}/><p className="text-xs text-muted-foreground">Le numéro existant est conservé à chaque renouvellement.</p></div><div><Label htmlFor="licence-date">Date de délivrance *</Label><Input id="licence-date" required type="date" max={kinshasaDay()} value={date} onChange={e=>setDate(e.target.value)}/></div><div><Label htmlFor="licence-observations">Observations</Label><textarea id="licence-observations" className="min-h-20 w-full rounded-md border bg-background p-2 text-sm" value={observations} onChange={e=>setObservations(e.target.value)}/></div></fieldset>{error?<div role="alert" className="space-y-2 text-sm text-destructive"><p>{error}</p><Button type="button" variant="outline" onClick={()=>setRetry(v=>v+1)}>Réessayer la lecture</Button></div>:null}<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={saving} onClick={()=>setOpen(false)}>Annuler</Button><Button type="submit" disabled={saving||loading||!candidate||candidate.alreadyLicensed||!season||!number}>{saving?"Enregistrement…":"Enregistrer la licence"}</Button></div></form></SheetContent></Sheet></>
++}
+diff --git a/scripts/verify-athlete-licence-action-ui.cjs b/scripts/verify-athlete-licence-action-ui.cjs
+new file mode 100644
+index 0000000..e49a8cf 100644
+--- /dev/null
++++ b/scripts/verify-athlete-licence-action-ui.cjs
+@@ -0,0 +1,31 @@
++﻿const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict')
++const root=path.resolve(__dirname,'..'),reference=path.resolve(root,'../fevoco-managment')
++const {webpack}=require('next/dist/compiled/webpack/webpack'),{chromium}=require(path.join(reference,'node_modules/@playwright/test'))
++const out=path.join(root,'.next/cache/athlete-licence-action-ui'),evidence=path.join(root,'docs/reprise-febaco-2026-11-24/licence-action-preuves')
++async function bundle(name, sourceRoot, entry) {
++  const dir = path.join(out, name); await fs.mkdir(dir, { recursive: true })
++  await fs.writeFile(path.join(dir, 'loader.cjs'), `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=function(s){return ts.transpileModule(s,{fileName:this.resourcePath,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText}`)
++  await fs.writeFile(path.join(dir, 'navigation.ts'), `export const useRouter=()=>({push:(p:string)=>location.href=p,back:()=>history.back(),refresh(){}});export const useParams=()=>({id:'01'});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`)
++  await fs.writeFile(path.join(dir, 'link.tsx'), `import React from 'react';export default function Link(p:any){return <a {...p}/>} `)
++  await fs.writeFile(path.join(dir, 'image.tsx'), 'import React from "react";export default function Image({priority,fill,...p}:any){return <img {...p}/>}');await fs.writeFile(path.join(dir, 'entry.tsx'), entry)
++  await new Promise((resolve, reject) => {
++    const compiler = webpack({ mode: 'development', devtool: false, entry: path.join(dir, 'entry.tsx'), output: { path: dir, filename: 'bundle.js' }, resolve: { alias: { '@': sourceRoot, 'react': path.join(root, 'node_modules/react'), 'react-dom': path.join(root, 'node_modules/react-dom'), 'next/image': path.join(dir, 'image.tsx'), 'next/navigation': path.join(dir, 'navigation.ts'), 'next/link': path.join(dir, 'link.tsx') }, extensions: ['.tsx', '.ts', '.js'] }, module: { rules: [{ test: /\.tsx?$/, use: path.join(dir, 'loader.cjs') }] } })
++    compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || new Error(stats.toString({ all: false, errors: true }))) : resolve()))
++  })
++  return fs.readFile(path.join(dir, 'bundle.js'))
++}
++async function main(){
++ await fs.mkdir(evidence,{recursive:true});
++ const target=await bundle('target',root,`import React from 'react';import{createRoot}from'react-dom/client';import{AthleteLicenceAction}from'@/components/dashboard/athlete-licence-action';import Page from '@/app/dashboard/licences/page';createRoot(document.getElementById('root')!).render(location.pathname==='/summary'?<Page/>:<AthleteLicenceAction athleteId="0001" name="Athlète de démonstration" onSaved={()=>document.body.dataset.saved='true'}/>);`);
++ const font=await fs.readFile(path.join(root,"app/login/fonts/geist-latin.woff2"));
++ const css=(await require('postcss')([require('@tailwindcss/postcss')({base:root})]).process(await fs.readFile(path.join(root,'app/globals.css'),'utf8'),{from:path.join(root,'app/globals.css')})).css;
++ const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/bundle.js'?'text/javascript':'text/html; charset=utf-8');res.end(req.url==='/bundle.js'?target:`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@font-face{font-family:Geist;src:url(data:font/woff2;base64,${font.toString("base64")}) format("woff2")}body{font-family:Geist,Arial,sans-serif}${css}</style></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>`)});
++ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true}),origin='http://127.0.0.1:'+server.address().port,errors=[],results=[];
++ async function fixture(mode,width=390){const page=await browser.newPage({viewport:{width,height:844}}),calls=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/**',async route=>{const req=route.request(),url=new URL(req.url());calls.push({url:url.pathname+url.search,method:req.method()});if(url.pathname==='/api/licences'&&url.searchParams.get('view')==='options')return route.fulfill({json:{seasons:[{id:'S1',label:'2026'},{id:'S2',label:'2027'}],statuses:[]}});if(url.pathname==='/api/licences'&&url.searchParams.get('view')==='summary')return route.fulfill({json:{clubs:[{id:'C1',label:'Club démo',ligueId:'L1',ligueLabel:'Ligue démo',ententeId:'E1',ententeLabel:'Entente démo'},{id:'C2',label:'Club sans licence',ligueId:'L2',ligueLabel:'Autre ligue',ententeId:'E2',ententeLabel:'Autre entente'}],seasons:[{id:'S1',label:'2026'}],summary:[{clubId:'C1',seasonId:'S1',total:2,hommes:1,femmes:1,actives:1,nonActives:1}]}});if(url.pathname==='/api/licences/eligibilite'){assert.equal(url.searchParams.get('id_athlete'),'0001');return route.fulfill({json:{candidates:mode==='empty'?[]:[{affiliationId:'00001',teamId:'T1',teamName:'Équipe démo',clubName:'Club démo',alreadyLicensed:mode==='duplicate',previousNumber:'00042'}]}})}if(url.pathname==='/api/licences/renouveler'){assert.equal(req.method(),'POST');const body=req.postDataJSON();assert.equal(body.numero_licence,'00042');assert.equal(body.id_affiliation_athlete,'00001');assert.equal(body.id_athlete,'0001');await new Promise(resolve=>setTimeout(resolve,200));return route.fulfill(mode==='error'?{status:409,json:{error:{message:'Une licence existe déjà pour cette saison.'}}}:mode==='unconfirmed'?{json:{licences:[]}}:{status:201,json:{licences:[{id_licence:'LIC-DEMO'}]}})}throw Error('Appel non simulé interdit : '+req.url())});await page.goto(origin+(mode==='summary'?'/summary':'/'));return{page,calls}}
++ try{
++ for(const mode of ['success','duplicate','empty','error','unconfirmed']){const{page,calls}=await fixture(mode);await page.getByRole('button',{name:'Ajouter / renouveler une licence',exact:true}).click();await page.getByLabel('Saison *',{exact:true}).selectOption('S1');if(mode==='empty')await page.getByText('Aucune affiliation active unique admissible.',{exact:false}).waitFor();else await page.getByText('Affiliation 00001',{exact:false}).waitFor();const submit=page.getByRole('button',{name:'Enregistrer la licence',exact:true});if(mode==='duplicate'||mode==='empty'){assert.equal(await submit.isDisabled(),true);assert.equal(calls.filter(c=>c.method==='POST').length,0)}else{assert.equal(await page.getByLabel('Numéro de licence *').inputValue(),'00042');assert.equal(await page.getByLabel('Numéro de licence *').getAttribute('readonly'),'');await page.getByLabel('Date de délivrance *').focus();await page.keyboard.press('Enter');if(mode==='success')await page.waitForFunction(()=>document.body.dataset.saved==='true');else{await page.getByRole('alert').waitFor();assert.equal(await page.locator('body').getAttribute('data-saved'),null)}assert.equal(calls.filter(c=>c.method==='POST').length,1)}assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.waitForTimeout(350);await page.screenshot({path:path.join(evidence,mode+'-mobile.png'),fullPage:true});results.push({mode,passed:true});await page.close()}
++ for(const width of [390,1440]){const{page,calls}=await fixture('summary',width);await page.getByText('Club démo',{exact:true}).filter({visible:true}).first().waitFor();const before=calls.length;await page.getByLabel('Ligue',{exact:true}).selectOption('L1');await page.getByLabel('Saison',{exact:true}).selectOption('S1');assert.equal(calls.length,before);await page.screenshot({path:path.join(evidence,'summary-'+width+'.png'),fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);results.push({mode:'summary',width,passed:true});await page.close()}
++ assert.deepEqual(errors,[]);await fs.writeFile(path.join(evidence,'results.json'),JSON.stringify({results,realAuthentication:false,realGoogleWrites:false},null,2));console.log(JSON.stringify(results));
++ }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
++}
++main().catch(error=>{console.error(error);process.exitCode=1});
+diff --git a/docs/reprise-febaco-2026-11-24/licence-action-fiche-athlete.md b/docs/reprise-febaco-2026-11-24/licence-action-fiche-athlete.md
+new file mode 100644
+index 0000000..a913214 100644
+--- /dev/null
++++ b/docs/reprise-febaco-2026-11-24/licence-action-fiche-athlete.md
+@@ -0,0 +1,71 @@
++# Licence depuis la fiche Athlète et synthèse par club
++
++Base FEBACO `main`, SHA `47f8f00e74e4401cc1e41a275d87dbdf76f46966`, évolutions locales précédentes conservées. Référence visuelle FEVOCO locale : SHA `2c437e30b21faf793f018b1084b1eaf644e9341f`, `components/licences/athlete-licences-client.tsx` et métriques associées, en lecture seule. README et modèle Acteurs/affiliations/licences relus ; pas de nouvel AGENTS applicable connu. Copies ciblées avant lot sous `.next/cache/athlete-licence-action-delivery`.
++
++## Décisions confirmées
++
++- Identité, affiliation et licence sont trois actions distinctes.
++- Une création/renouvellement de licence nécessite une affiliation active, effective au jour de Kinshasa.
++- Une seule ligne de licence par athlète et par saison : le porteur a choisi de **bloquer** une deuxième ligne, même si l'ancienne licence est liée à une affiliation désormais terminée. Aucune réaffectation ni nouvelle période automatique dans la même saison.
++- Numéro FEBACO à vie : réutiliser le numéro existant lors d'un renouvellement, ne pas le remplacer. Première attribution officielle explicite.
++- Sur la page Licences athlètes, reprendre **uniquement la synthèse territoriale par club** de FEVOCO, sans recopier ses règles de numérotation/calendrier ni ses données.
++
++## Écarts avant modification
++
++| Capacité | Existant FEBACO | Adaptation retenue |
++|---|---|---|
++| Fiche Athlète | Historique seul, aucune action de licence | Bouton Ajouter / renouveler et panneau lié à l'athlète courant |
++| Admissibilité | Existence des relations uniquement ; accepte affiliation terminée, future ou expirée | Filtre des candidats et contrôle frais côté mutation, refus si aucune affiliation active unique |
++| Saison déjà licenciée | Le formulaire transforme implicitement une sélection en modification de l'ancienne licence | Bloquer la création, ne pas détourner l'action vers un PUT ni changer le rattachement |
++| Numéro | Saisie libre pouvant remplacer un numéro existant | Numéro existant repris et protégé, contrôle serveur et refus d'historique ambigu |
++| Résultat | Succès possible sans vérifier la réponse métier attendue | Confirmation explicite et verrou de soumission ; relecture de l'historique après succès |
++| Validité | Statut stocké seul | Distinguer statut enregistré et validité effective liée à l'affiliation, sans modifier automatiquement les lignes anciennes |
++| Page Licences | KPI globaux, synthèse par équipe et registre d'édition | Tableau Club / Total / Hommes / Femmes / Actives / Non actives ; filtres saison/ligue/entente/club et états vides/erreurs |
++| Lectures | Deux lectures initiales lors de la sélection de saison déduite de l'année | Une projection agrégée ; filtres locaux, pas de données personnelles nécessaires sur cette page ; saison choisie explicitement |
++
++## Plan et critères
++
++1. Contrôler affiliation, dates, relations et numéro à vie dans le service ; préserver la contrainte athlète/saison, les historiques et les droits. Tests sur adaptateurs, aucun classeur réel.
++2. Ajouter des options de formulaire légères, puis un éditeur pré-rattaché à l'athlète : pas de choix d'un autre acteur, pas de création d'affiliation ou d'identité, pas de saison devinée.
++3. Raccorder l'action à l'historique de fiche ; actualiser après confirmation. Les contrats de modification administrative sont conservés, sans détourner Ajouter / renouveler vers une modification.
++4. Reprendre la synthèse FEVOCO par club et ses colonnes, conserver les relations territoriales FEBACO réelles et les zéros initiaux.
++5. Tests ciblés, typage, recettes navigateur simulées et build séquentiel. Aucune écriture Google réelle, aucun commit/push/déploiement.
++
++## Implémenté
++
++- `components/dashboard/athlete-licence-action.tsx` : panneau immédiatement ouvert, options légères préchargées (SAISON et STATUT_LICENCE seulement), acteur fixé, saison explicitement choisie, affiliation et équipe déduites de l'admissibilité, numéro connu non modifiable. Formulaire natif, labels associés, Entrée, erreurs annoncées, verrou synchrone anti-double soumission et fermeture bloquée pendant l'écriture.
++- `app/dashboard/athletes/[id]/page.tsx` : bouton réservé aux droits fédéraux ADMIN déjà établis, relecture de l'historique seul après confirmation ; affichage du statut stocké et de la validité effective séparément.
++- Après un changement confirmé des affiliations sur la même fiche, leur signature déclenche aussi la relecture des licences ; aucune relecture supplémentaire sur la première réception des affiliations.
++- `lib/licences.ts` : affiliation SAF001 effective aujourd'hui à Kinshasa et unique pour l'athlète ; refus des affiliations terminées/futures/expirées ou ambiguës. Dates calendaires réelles et délivrance entre début d'affiliation et aujourd'hui. Saison existante sans déduction de calendrier. Numéro à vie, zéros préservés, refus d'un remplacement, d'un historique contradictoire ou d'un numéro partagé. Le statut demandé est désormais réellement enregistré.
++- Une ligne maximum par athlète/saison, y compris pour une licence inactive liée à une ancienne affiliation ; aucune réaffectation, clôture automatique de licence, modification d'identité ou d'affiliation.
++- Créations sérialisées dans le processus, lectures fraîches des affiliations/licences, écriture conditionnelle `expected: null` via l'adaptateur atomique existant, puis relecture fraîche et comparaison des huit champs avant confirmation. Aucun changement de schéma.
++- `app/api/licences/route.ts` : projections protégées `view=options` et `view=summary` ; contrat GET historique préservé. Projection agrégée sans noms d'athlètes ni numéros individuels dans la réponse de synthèse.
++- `app/dashboard/licences/page.tsx` : seule synthèse territoriale par club, colonnes de référence FEVOCO ; clubs sans licence ou sans équipe conservés à zéro ; filtres locaux saison/ligue/entente/club, recherche, tri et pagination du tableau existant. Pas de chargement supplémentaire en changeant ces filtres. Les KPI, registre individuel et renouvellement collectif sont retirés de cette page conformément au périmètre demandé. L'API et l'ancien composant d'administration restent disponibles dans le code ; aucun nouvel accès d'édition administrative historique n'a été ajouté à la fiche dans ce lot.
++- `components/dashboard/licence-editor.tsx` : protection du composant conservé contre la transformation implicite d'une saison déjà licenciée en PUT.
++
++## Limites et garanties
++
++- La file est locale au processus ; Sheets ne fournit pas de contrainte d'unicité transactionnelle athlète/saison. La précondition et la relecture détectent certaines courses, sans garantir une exclusion distribuée entre plusieurs instances ni entre mutation d'affiliation et mutation de licence. Aucun verrou persistant ou changement de stockage n'est introduit.
++- Une ancienne licence reste intacte : le statut enregistré peut être ACTIVE alors que sa validité effective est « Affiliation inactive ou introuvable ». Cette validité est dérivée en consultation ; aucun nettoyage des données réelles.
++- Les agrégats dédupliquent les lignes historiques par athlète/saison comme auparavant ; aucune réparation des doublons historiques et aucune affirmation d'absence d'anomalie de production. Les lignes dont le club ne peut être résolu ne sont pas attribuées à un club inventé ; le service fournit `unresolved`.
++- La synthèse réduit la réponse envoyée au navigateur ; elle réutilise encore les dix lectures logiques du service historique côté serveur. Aucun gain CPU Vercel ou nombre d'appels externes réel revendiqué.
++- Aucun classeur à modifier pour ce lot. Aucune mutation Google réelle, session réelle ou publication ne fait partie des validations locales.
++
++## Retour arrière
++
++Utiliser uniquement le patch du lot avec ses fichiers listés, après contrôle des modifications ultérieures. Le patch est calculé par rapport aux copies avant mission, et non au HEAD contenant déjà de nombreux changements locaux. Aucun reset du dépôt. Les données n'ayant pas été migrées, aucun retour arrière de classeur.
++
++## Validation locale
++
++- **Développé, vérifié localement, non publié.** `npm.cmd run typecheck` exécuté avec succès. La commande lint du dépôt est un alias de ce contrôle ; aucun lint ESLint distinct n'est configuré.
++- `npx.cmd tsx --test --test-concurrency=1 tests/licences.test.ts tests/licences-interface.test.ts tests/current-season.test.ts tests/affiliation-active-unique.test.ts` : **47 tests réussis**. Les anciennes attentes autorisant une licence sur affiliation terminée ont été remplacées conformément à la règle confirmée, et non ignorées.
++- `node scripts/verify-athlete-licence-action-ui.cjs` : **7 scénarios réussis** sur fixtures : création par Entrée, saison déjà licenciée, absence d'affiliation admissible, refus serveur, réponse sans confirmation, synthèse 390/1440 px ; numéro en lecture seule, un seul POST, filtres sans nouvel appel, absence de débordement du document. Captures après stabilisation du panneau, police locale Geist.
++- `node scripts/verify-athlete-interfaces-ui.cjs` : **12 scénarios réussis**, aucune erreur navigateur. Le simulateur existant a seulement reçu la nouvelle réponse d'options ; aucun accès réseau Google.
++- Build local `npm.cmd run build -- --webpack`, avec réponses locales simulées pour Google Fonts et plafond de heap Node 2 Go : une première exécution réussie ; contrôle final relancé après ajout de l'actualisation suivant une mutation d'affiliation. Le contrôle TypeScript final et la génération des 50 pages sont réussis ; cette dernière exécution a été fortement ralentie par la machine. Résultat de sortie final consigné ci-dessous.
++- Référence FEVOCO contrôlée en lecture seule au même SHA ; ses trois modifications/fichiers locaux préexistants sont conservés. Les modifications locales FEBACO antérieures au lot, notamment connexion, territoire, acteurs et affiliation active unique, sont conservées.
++- **Non vérifié** : authentification réelle, écriture Sheets réelle, verrouillage distribué, rendu d'une session FEVOCO réelle, publication ou usage réel. Aucune réussite de connexion ni économie Vercel revendiquée.
++- **Build final réussi, code de sortie 0**, après compilation, typage, génération des 50 pages et collecte des traces ; aucun changement applicatif après cette exécution.
++
++Captures synthétiques : [blocage mobile](./licence-action-preuves/duplicate-mobile.png), [synthèse mobile](./licence-action-preuves/summary-390.png), [synthèse ordinateur](./licence-action-preuves/summary-1440.png). Le tableau mobile conserve un défilement interne ; le document ne déborde pas horizontalement.
++
++Le patch textuel `licence-action-lot.patch`, sa liste `licence-action-fichiers.txt` et son résumé `licence-action-diff-stat.txt` isolent les sources, tests et documents de ce lot par rapport aux copies avant mission. Les captures binaires et les preuves générées sont conservées dans leurs dossiers de recette, en dehors du patch textuel.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { performance } from "node:perf_hooks"
-import { createRequire } from "node:module"
+import { loadEnvConfig } from "@next/env"
 import { getSheetsReadClient } from "../lib/google-clients"
 import { sortActorsAlphabetically } from "../lib/actors"
 import { sortAthletesAlphabetically } from "../lib/athlete-sort"
@@ -21,8 +21,7 @@ function syntheticRows(): Row[] {
 
 async function readRows(): Promise<Row[]> {
   if (source === "synthetic") return syntheticRows()
-  const requireFromNext = createRequire(require.resolve("next/package.json"))
-  requireFromNext("@next/env").loadEnvConfig(process.cwd())
+  loadEnvConfig(process.cwd())
   const spreadsheetId = process.env.GOOGLE_SHEETS_ACTEURS_ID
   if (!spreadsheetId) throw new Error("Classeur acteurs non configuré.")
   // Lecture unique ; noms et identifiants restent exclusivement en mémoire.

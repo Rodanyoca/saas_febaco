@@ -1,0 +1,21 @@
+{
+  "utc": "2026-11-27T19:13:26.067Z",
+  "notTimed": true,
+  "realExternalCalls": 0,
+  "results": [
+    {
+      "variant": "before",
+      "unusedLicenceFields": 9216,
+      "teamNames": 3088,
+      "logicalReads": 10,
+      "jsonBytes": 7246
+    },
+    {
+      "variant": "after",
+      "unusedLicenceFields": 0,
+      "teamNames": 0,
+      "logicalReads": 10,
+      "jsonBytes": 7246
+    }
+  ]
+}

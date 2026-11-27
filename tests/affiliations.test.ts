@@ -26,6 +26,10 @@ function fakeDeps(kind: AffiliationKind, initial: SheetRow[] = []) {
         rows = mode === "create" ? [...rows, next] : rows.map((row) => row[key] === id ? next : row)
         return next
       },
+      upsertRows: async ({ rows: changes }: { rows: { values: SheetRow }[] }) => {
+        writes++
+        for(const change of changes) { const key=affiliationConfig[kind].id,id=change.values[key],index=rows.findIndex(row=>row[key]===id);if(index<0)rows.push(change.values);else rows[index]={...rows[index],...change.values} }
+      },
     } as never,
     get writes() { return writes },
   }

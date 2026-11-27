@@ -43,7 +43,7 @@ async function GETHandler() {
       const ligueId = pickFirst(row, ["id_ligue", "ligue_id", "idligue"])
       const villeId = pickFirst(row, ["id_ville"])
       const pseudo = pickFirst(row, ["sigle_entente", "pseudo_entente"])
-      const ligue = pickFirst(row, ["pseudo_ligue", "nom_ligue"]) || ligueNames.get(ligueId) || ligueId
+      const ligue = ligueNames.get(ligueId) || `Ligue introuvable (${ligueId || "sans référence"})`
       const email = pickFirst(row, ["email", "email_entente"])
       const statut = pickFirst(row, ["statut"])
 

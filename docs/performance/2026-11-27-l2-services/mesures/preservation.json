@@ -1,0 +1,33 @@
+{
+  "utc": "2026-11-27T19:01:36.658Z",
+  "changesComparedToStudy": [
+    {
+      "repo": "FEBACO",
+      "file": "app/dashboard/athletes/page.tsx"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "components/dashboard/affiliations-panel.tsx"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "lib/affiliations.ts"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "lib/licences.ts"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "lib/resume-refresh.ts"
+    }
+  ],
+  "L1Unchanged": true,
+  "otherApplicationSourcesUnchanged": true,
+  "lotSources": [
+    "lib/licences.ts",
+    "lib/affiliations.ts"
+  ],
+  "cpuSamples": 144,
+  "equivalentPairedScenarios": 8
+}

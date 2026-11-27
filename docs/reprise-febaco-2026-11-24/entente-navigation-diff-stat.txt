@@ -1,0 +1,15 @@
+ components/dashboard/sidebar.tsx                  |   45 ++++++++-----
+ components/dashboard/territorial-profile-view.tsx |   22 +++----
+ lib/territorial-profile.ts                        |   32 +++++++++
+ proxy.ts                                          |    7 ++
+ lib/auth/guard.ts                                 |    6 +-
+ lib/auth/route-policy.ts                          |    1 
+ lib/dashboard/data.ts                             |    2 +
+ app/dashboard/page.tsx                            |   13 ++--
+ tests/dashboard-data.test.ts                      |    3 +
+ lib/module-availability.ts                        |   14 ++++
+ components/dashboard/coming-soon-page.tsx         |   16 +++++
+ app/dashboard/bientot-disponible/page.tsx         |    7 ++
+ tests/entente-navigation.test.ts                  |   71 +++++++++++++++++++++
+ scripts/verify-entente-navigation-ui.cjs          |   44 +++++++++++++
+ 14 files changed, 243 insertions(+), 40 deletions(-)

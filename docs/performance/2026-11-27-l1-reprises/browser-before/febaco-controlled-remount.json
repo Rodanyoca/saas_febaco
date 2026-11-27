@@ -1,0 +1,1167 @@
+{
+  "name": "febaco-controlled-remount",
+  "stages": [
+    {
+      "destination": "detail",
+      "requests": [
+        {
+          "path": "/api/athletes",
+          "query": "?id=01",
+          "method": "GET"
+        },
+        {
+          "path": "/api/auth/me",
+          "query": "",
+          "method": "GET"
+        },
+        {
+          "path": "/api/affiliations/athlete",
+          "query": "?actorId=01",
+          "method": "GET"
+        },
+        {
+          "path": "/api/licences",
+          "query": "?view=options",
+          "method": "GET"
+        },
+        {
+          "path": "/api/athlete-licences",
+          "query": "?athleteId=01",
+          "method": "GET"
+        },
+        {
+          "path": "/api/acteurs/referentiels",
+          "query": "?kind=athletes",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "destination": "list",
+      "requests": [
+        {
+          "path": "/api/auth/me",
+          "query": "",
+          "method": "GET"
+        },
+        {
+          "path": "/api/athletes",
+          "query": "",
+          "method": "GET"
+        },
+        {
+          "path": "/api/acteurs/referentiels",
+          "query": "?kind=athletes",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "destination": "detail",
+      "requests": [
+        {
+          "path": "/api/athletes",
+          "query": "?id=01",
+          "method": "GET"
+        },
+        {
+          "path": "/api/auth/me",
+          "query": "",
+          "method": "GET"
+        },
+        {
+          "path": "/api/affiliations/athlete",
+          "query": "?actorId=01",
+          "method": "GET"
+        },
+        {
+          "path": "/api/licences",
+          "query": "?view=options",
+          "method": "GET"
+        },
+        {
+          "path": "/api/athlete-licences",
+          "query": "?athleteId=01",
+          "method": "GET"
+        },
+        {
+          "path": "/api/acteurs/referentiels",
+          "query": "?kind=athletes",
+          "method": "GET"
+        }
+      ]
+    }
+  ],
+  "limit": "explicit React unmount/remount; not authenticated Next back/forward navigation",
+  "requests": [
+    {
+      "path": "/api/auth/me",
+      "query": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/athletes",
+      "query": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "query": "?kind=athletes",
+      "method": "GET"
+    },
+    {
+      "path": "/api/athletes",
+      "query": "?id=01",
+      "method": "GET"
+    },
+    {
+      "path": "/api/auth/me",
+      "query": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/affiliations/athlete",
+      "query": "?actorId=01",
+      "method": "GET"
+    },
+    {
+      "path": "/api/licences",
+      "query": "?view=options",
+      "method": "GET"
+    },
+    {
+      "path": "/api/athlete-licences",
+      "query": "?athleteId=01",
+      "method": "GET"
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "query": "?kind=athletes",
+      "method": "GET"
+    },
+    {
+      "path": "/api/auth/me",
+      "query": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/athletes",
+      "query": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "query": "?kind=athletes",
+      "method": "GET"
+    },
+    {
+      "path": "/api/athletes",
+      "query": "?id=01",
+      "method": "GET"
+    },
+    {
+      "path": "/api/auth/me",
+      "query": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/affiliations/athlete",
+      "query": "?actorId=01",
+      "method": "GET"
+    },
+    {
+      "path": "/api/licences",
+      "query": "?view=options",
+      "method": "GET"
+    },
+    {
+      "path": "/api/athlete-licences",
+      "query": "?athleteId=01",
+      "method": "GET"
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "query": "?kind=athletes",
+      "method": "GET"
+    }
+  ],
+  "initiators": [
+    {
+      "path": "/api/auth/me",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 477,
+          "column": 11
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/athletes",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 325,
+          "column": 34
+        },
+        {
+          "function": "",
+          "line": 353,
+          "column": 10
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        }
+      ]
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 491,
+          "column": 28
+        },
+        {
+          "function": "",
+          "line": 516,
+          "column": 17
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        }
+      ]
+    },
+    {
+      "path": "/api/athletes",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 166,
+          "column": 13
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/auth/me",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 179,
+          "column": 13
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/affiliations/athlete",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 631,
+          "column": 31
+        },
+        {
+          "function": "",
+          "line": 667,
+          "column": 40
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        }
+      ]
+    },
+    {
+      "path": "/api/licences",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 744,
+          "column": 82
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/athlete-licences",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 191,
+          "column": 13
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 491,
+          "column": 28
+        },
+        {
+          "function": "",
+          "line": 516,
+          "column": 17
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        }
+      ]
+    },
+    {
+      "path": "/api/auth/me",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 477,
+          "column": 11
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/athletes",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 325,
+          "column": 34
+        },
+        {
+          "function": "",
+          "line": 353,
+          "column": 10
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        }
+      ]
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 491,
+          "column": 28
+        },
+        {
+          "function": "",
+          "line": 516,
+          "column": 17
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        }
+      ]
+    },
+    {
+      "path": "/api/athletes",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 166,
+          "column": 13
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/auth/me",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 179,
+          "column": 13
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/affiliations/athlete",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 631,
+          "column": 31
+        },
+        {
+          "function": "",
+          "line": 667,
+          "column": 40
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        }
+      ]
+    },
+    {
+      "path": "/api/licences",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 744,
+          "column": 82
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/athlete-licences",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 191,
+          "column": 13
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 341
+        },
+        {
+          "function": "",
+          "line": 491,
+          "column": 28
+        },
+        {
+          "function": "",
+          "line": 516,
+          "column": 17
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        }
+      ]
+    }
+  ],
+  "trace": {
+    "events": [
+      {
+        "t": 302.2999999523163,
+        "type": "fetch-start",
+        "path": "/api/auth/me",
+        "query": "",
+        "method": "GET"
+      },
+      {
+        "t": 303.7000000476837,
+        "type": "fetch-start",
+        "path": "/api/athletes",
+        "query": "",
+        "method": "GET"
+      },
+      {
+        "t": 340.7999999523163,
+        "type": "fetch-response",
+        "path": "/api/auth/me",
+        "status": 200
+      },
+      {
+        "t": 346.90000009536743,
+        "type": "fetch-start",
+        "path": "/api/acteurs/referentiels",
+        "query": "?kind=athletes",
+        "method": "GET"
+      },
+      {
+        "t": 357.7999999523163,
+        "type": "fetch-response",
+        "path": "/api/acteurs/referentiels",
+        "status": 200
+      },
+      {
+        "t": 497.7999999523163,
+        "type": "fetch-response",
+        "path": "/api/athletes",
+        "status": 200
+      },
+      {
+        "t": 579.9000000953674,
+        "type": "fetch-start",
+        "path": "/api/athletes",
+        "query": "?id=01",
+        "method": "GET"
+      },
+      {
+        "t": 580.5,
+        "type": "fetch-start",
+        "path": "/api/auth/me",
+        "query": "",
+        "method": "GET"
+      },
+      {
+        "t": 620.5999999046326,
+        "type": "fetch-response",
+        "path": "/api/auth/me",
+        "status": 200
+      },
+      {
+        "t": 667.9000000953674,
+        "type": "fetch-response",
+        "path": "/api/athletes",
+        "status": 200
+      },
+      {
+        "t": 688.7999999523163,
+        "type": "fetch-start",
+        "path": "/api/affiliations/athlete",
+        "query": "?actorId=01",
+        "method": "GET"
+      },
+      {
+        "t": 689.4000000953674,
+        "type": "fetch-start",
+        "path": "/api/licences",
+        "query": "?view=options",
+        "method": "GET"
+      },
+      {
+        "t": 690.0999999046326,
+        "type": "fetch-start",
+        "path": "/api/athlete-licences",
+        "query": "?athleteId=01",
+        "method": "GET"
+      },
+      {
+        "t": 700.7999999523163,
+        "type": "fetch-start",
+        "path": "/api/acteurs/referentiels",
+        "query": "?kind=athletes",
+        "method": "GET"
+      },
+      {
+        "t": 721,
+        "type": "fetch-response",
+        "path": "/api/licences",
+        "status": 200
+      },
+      {
+        "t": 721.2999999523163,
+        "type": "fetch-response",
+        "path": "/api/acteurs/referentiels",
+        "status": 200
+      },
+      {
+        "t": 965,
+        "type": "fetch-response",
+        "path": "/api/affiliations/athlete",
+        "status": 200
+      },
+      {
+        "t": 1220.7999999523163,
+        "type": "fetch-response",
+        "path": "/api/athlete-licences",
+        "status": 200
+      },
+      {
+        "t": 1443.7000000476837,
+        "type": "fetch-start",
+        "path": "/api/auth/me",
+        "query": "",
+        "method": "GET"
+      },
+      {
+        "t": 1444.2999999523163,
+        "type": "fetch-start",
+        "path": "/api/athletes",
+        "query": "",
+        "method": "GET"
+      },
+      {
+        "t": 1485.9000000953674,
+        "type": "fetch-response",
+        "path": "/api/auth/me",
+        "status": 200
+      },
+      {
+        "t": 1489.0999999046326,
+        "type": "fetch-start",
+        "path": "/api/acteurs/referentiels",
+        "query": "?kind=athletes",
+        "method": "GET"
+      },
+      {
+        "t": 1499.7000000476837,
+        "type": "fetch-response",
+        "path": "/api/acteurs/referentiels",
+        "status": 200
+      },
+      {
+        "t": 1647.2999999523163,
+        "type": "fetch-response",
+        "path": "/api/athletes",
+        "status": 200
+      },
+      {
+        "t": 2406,
+        "type": "fetch-start",
+        "path": "/api/athletes",
+        "query": "?id=01",
+        "method": "GET"
+      },
+      {
+        "t": 2406.5999999046326,
+        "type": "fetch-start",
+        "path": "/api/auth/me",
+        "query": "",
+        "method": "GET"
+      },
+      {
+        "t": 2414.0999999046326,
+        "type": "fetch-response",
+        "path": "/api/auth/me",
+        "status": 200
+      },
+      {
+        "t": 2461.5,
+        "type": "fetch-response",
+        "path": "/api/athletes",
+        "status": 200
+      },
+      {
+        "t": 2475.9000000953674,
+        "type": "fetch-start",
+        "path": "/api/affiliations/athlete",
+        "query": "?actorId=01",
+        "method": "GET"
+      },
+      {
+        "t": 2476.7999999523163,
+        "type": "fetch-start",
+        "path": "/api/licences",
+        "query": "?view=options",
+        "method": "GET"
+      },
+      {
+        "t": 2477.4000000953674,
+        "type": "fetch-start",
+        "path": "/api/athlete-licences",
+        "query": "?athleteId=01",
+        "method": "GET"
+      },
+      {
+        "t": 2498,
+        "type": "fetch-start",
+        "path": "/api/acteurs/referentiels",
+        "query": "?kind=athletes",
+        "method": "GET"
+      },
+      {
+        "t": 2508.7000000476837,
+        "type": "fetch-response",
+        "path": "/api/licences",
+        "status": 200
+      },
+      {
+        "t": 2508.7999999523163,
+        "type": "fetch-response",
+        "path": "/api/acteurs/referentiels",
+        "status": 200
+      },
+      {
+        "t": 2767.2000000476837,
+        "type": "fetch-response",
+        "path": "/api/affiliations/athlete",
+        "status": 200
+      },
+      {
+        "t": 3009.4000000953674,
+        "type": "fetch-response",
+        "path": "/api/athlete-licences",
+        "status": 200
+      }
+    ],
+    "states": [
+      {
+        "t": 338.7000000476837,
+        "mainLoading": true,
+        "data": false,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 564.4000000953674,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 589.4000000953674,
+        "mainLoading": true,
+        "data": false,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 718.9000000953674,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": true,
+        "affiliationLoading": true,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 974.9000000953674,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": true,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 1257.2000000476837,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": true,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 1478.9000000953674,
+        "mainLoading": true,
+        "data": false,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 1695.2000000476837,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 2409.5999999046326,
+        "mainLoading": true,
+        "data": false,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 2506.2999999523163,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": true,
+        "affiliationLoading": true,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 2791.2999999523163,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": true,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 3045.7000000476837,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": true,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      }
+    ]
+  },
+  "metrics": {
+    "firstUsefulMs": 564.4000000953674,
+    "firstLicenceDataMs": 1257.2000000476837,
+    "lastVisualChangeMs": 3045.7000000476837,
+    "mainLoadingEpisodes": 4,
+    "licenceLoadingEpisodes": 2,
+    "affiliationLoadingEpisodes": 2,
+    "prematureEmptyObserved": false,
+    "contentResets": 3,
+    "loadingBlankLoadingObserved": false
+  }
+}

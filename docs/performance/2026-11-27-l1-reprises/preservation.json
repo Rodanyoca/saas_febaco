@@ -1,0 +1,19 @@
+{
+  "utc": "2026-11-27T18:53:49.002Z",
+  "changes": [
+    {
+      "repo": "FEBACO",
+      "file": "app/dashboard/athletes/page.tsx"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "components/dashboard/affiliations-panel.tsx"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "lib/resume-refresh.ts"
+    }
+  ],
+  "otherApplicationSourcesUnchanged": true,
+  "sourceBase": "2026-11-27T18:44:14.036Z"
+}

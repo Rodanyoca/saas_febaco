@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
+import { getUnavailableModule } from "@/lib/module-availability"
 import { cn } from "@/lib/utils"
 import {
   LayoutDashboard,
@@ -17,7 +18,7 @@ import {
   Stethoscope,
   CreditCard,
   Trophy,
-  Activity,
+  Calendar,
   FileText,
   Settings,
   ChevronLeft,
@@ -39,11 +40,11 @@ const navigationTerritoriale: NavItem[] = [
 ]
 
 const navigationActeurs: NavItem[] = [
-  { name: "Athletes", href: "/dashboard/athletes", icon: Users },
-  { name: "Entraineurs", href: "/dashboard/coachs", icon: UserCog },
+  { name: "Athlètes", href: "/dashboard/athletes", icon: Users },
+  { name: "Entraîneurs", href: "/dashboard/coachs", icon: UserCog },
   { name: "Arbitres", href: "/dashboard/arbitres", icon: Flag },
+  { name: "Médecins", href: "/dashboard/medecins", icon: Stethoscope },
   { name: "Officiels", href: "/dashboard/officiels", icon: BadgeCheck },
-  { name: "Medecins", href: "/dashboard/medecins", icon: Stethoscope },
   { name: "Autres acteurs", href: "/dashboard/autres", icon: Users },
 ]
 
@@ -61,20 +62,23 @@ const navigationEquipeNationale: NavItem[] = [
 ]
 
 const navigationAdministration: NavItem[] = [
-  { name: "Activités", href: "/dashboard/activites", icon: Activity },
+  { name: "Activités", href: "/dashboard/activites", icon: Calendar },
   { name: "Documents", href: "/dashboard/documents", icon: FileText },
-  { name: "Paramètres", href: "/dashboard/parametres", icon: Settings },
 ]
 
 function NavLink({ item, collapsed, pathname }: { item: NavItem; collapsed: boolean; pathname: string }) {
-  if (item.disabled) return (
+  const unavailable=getUnavailableModule(item.href)
+  if (item.disabled || unavailable) return (
     <div
+      role="link"
+      tabIndex={0}
+      aria-label={`${item.name} — Bientôt disponible`}
       aria-disabled="true"
-      title={collapsed ? `${item.name} — ${item.badge}` : undefined}
-      className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-muted opacity-60"
+      title={collapsed ? `${item.name} — Bientôt disponible` : undefined}
+      className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-muted opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
     >
       <item.icon className="h-5 w-5 flex-shrink-0" />
-      {!collapsed && <><span>{item.name}</span><span className="ml-auto text-[10px] uppercase tracking-wide">{item.badge}</span></>}
+      {!collapsed && <span className="min-w-0"><span className="block truncate">{item.name}</span><span className="block text-[10px] font-normal">Bientôt disponible</span></span>}
     </div>
   )
   const isDashboardRoot = item.href === "/dashboard"
@@ -85,6 +89,7 @@ function NavLink({ item, collapsed, pathname }: { item: NavItem; collapsed: bool
   return (
     <Link
       key={item.name}
+      aria-current={isActive ? "page" : undefined}
       href={item.href}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
@@ -129,6 +134,7 @@ function NavGroup({
     <div className="space-y-1">
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground"
       >
@@ -233,15 +239,6 @@ export function Sidebar() {
           />
 
           <NavGroup
-            title="Competition"
-            items={navigationCompetition}
-            open={openCompetition}
-            setOpen={setOpenCompetition}
-            collapsed={collapsed}
-            pathname={pathname}
-          />
-
-          <NavGroup
             title="Licences"
             items={navigationLicences}
             open={openLicences}
@@ -251,7 +248,16 @@ export function Sidebar() {
           />
 
           <NavGroup
-            title="Equipe nationale"
+            title="Compétitions"
+            items={navigationCompetition}
+            open={openCompetition}
+            setOpen={setOpenCompetition}
+            collapsed={collapsed}
+            pathname={pathname}
+          />
+
+          <NavGroup
+            title="Équipes nationales"
             items={navigationEquipeNationale}
             open={openEquipeNationale}
             setOpen={setOpenEquipeNationale}
@@ -268,6 +274,7 @@ export function Sidebar() {
             pathname={pathname}
           />
 
+          <NavLink item={{name:"Paramètres",href:"/dashboard/parametres",icon:Settings}} collapsed={collapsed} pathname={pathname}/>
         </nav>
       </div>
     </aside>

@@ -10,6 +10,7 @@ import { isMutationOriginAllowed } from "./request-origin"
 import { withDataScope } from "./data-context"
 import { loadScopeIndex } from "./scope-source"
 import { writeAudit } from "../audit/logger"
+import { getUnavailableModule } from "../module-availability"
 
 export class AccessDenied extends Error { constructor(public status:number){super("Accès refusé.")} }
 export async function authorizePath(path:string,method="GET"){
@@ -33,10 +34,11 @@ export function protectedRoute<Args extends unknown[]>(handler:(request:Request,
     const requestId=randomUUID(),mutation=!["GET","HEAD","OPTIONS"].includes(request.method),path=new URL(request.url).pathname
     try {
       session=await authorizePath(path,request.method)
+      if(getUnavailableModule(path))return NextResponse.json({error:"Module temporairement indisponible.",code:"MODULE_INDISPONIBLE"},{status:503,headers:{"Cache-Control":"private, no-store"}})
       const date=kinshasaCalendarDate()
       const readBlocks=(["AUT-ADM","AUT-SPT","AUT-COM"] as const).filter(block=>authorize({user:session!.user,authorizations:session!.authorizations,requirement:{scope:"BUSINESS",blocks:[block]},action:"READ",date}).allowed)
       const allowAdmin=readBlocks.includes("AUT-ADM")
-      const scope=await loadScopeIndex(session.user,allowAdmin&&/\/(?:activities|activites|documents|dashboard)(?:\/|$)/.test(path))
+      const scope=await loadScopeIndex(session.user,allowAdmin&&!getUnavailableModule("/dashboard/activites")&&/\/(?:activities|activites|documents|dashboard)(?:\/|$)/.test(path))
       if(mutation)await writeAudit({adapter:createGoogleUsersSheetsAdapter(),actorId:session.user.idUser,action:request.method+"_DEMANDE",typeObjet:"METIER",result:"SUCCES",requestId:requestId+":request",details:{method:request.method}})
       const response=await withDataScope(scope,()=>handler(request,...args),{allowAdmin,authorization:{user:Object.freeze({...session.user}),readBlocks}})
       if(!response)throw new Error("Réponse métier absente.")
@@ -55,5 +57,5 @@ export async function protectedPage<T>(path:string,render:()=>T|Promise<T>):Prom
   const date=kinshasaCalendarDate()
   const readBlocks=(["AUT-ADM","AUT-SPT","AUT-COM"] as const).filter(block=>authorize({user:session.user,authorizations:session.authorizations,requirement:{scope:"BUSINESS",blocks:[block]},action:"READ",date}).allowed)
   const allowAdmin=readBlocks.includes("AUT-ADM")
-  return withDataScope(await loadScopeIndex(session.user,allowAdmin),render,{allowAdmin,authorization:{user:Object.freeze({...session.user}),readBlocks}})
+  return withDataScope(await loadScopeIndex(session.user,allowAdmin&&!getUnavailableModule("/dashboard/activites")),render,{allowAdmin,authorization:{user:Object.freeze({...session.user}),readBlocks}})
 }

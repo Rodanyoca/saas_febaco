@@ -1,5 +1,7 @@
 import { pickFirst, readSheetRows, writeSheetRowByHeaders, type SheetRow } from "@/lib/google-sheets"
 import { sortAthletesAlphabetically } from "@/lib/athlete-sort"
+import { formatDateForSheet } from "@/lib/compact-date"
+import { actorNameCollator } from "@/lib/actor-presentation"
 
 export type ActorKind = "athletes" | "coachs" | "officiels" | "arbitres" | "medecins" | "autres"
 export type ActorFieldErrors = Record<string, string>
@@ -16,13 +18,14 @@ export const actorConfig = {
   officiels: { sheet:"OFFICIELS", id:"id_officiel", prefix:"OFF", extra:[] },
   arbitres: { sheet:"ARBITRES", id:"id_arbitre", prefix:"ARB", extra:["id_grade_arbitre"] },
   medecins: { sheet:"MEDECINS", id:"id_medecin", prefix:"MED", extra:["id_specialite_sante"] },
-  autres: { sheet:"AUTRES", id:"id_autre_acteur", prefix:"AUT", extra:["entite","id_type_autre_acteur"] },
+  autres: { sheet:"AUTRES", id:"id_autre_acteur", prefix:"AUT", extra:["entite","id_type_autre_acteur","role"] },
 } as const
 
 const physicalAliases: Record<string,string[]> = {
   id_international:["id_international","id_fiba","id_fifa","id_bwf"],
   date_de_naissance:["date_de_naissance","date_naissance"],
   lieu_de_naissance:["lieu_de_naissance","lieu_naissance"],
+  date_de_delivrance_passeport:["date_de_delivrance_passeport","date_delivrance_passeport"],
   id_specialite_sante:["id_specialite_sante","id_specialite"],
   id_type_autre_acteur:["id_type_autre_acteur","type_autre_acteur"],
   id_grade_arbitre:["id_grade_arbitre","grade"],
@@ -34,11 +37,11 @@ const physicalHeaders:Record<ActorKind,string[]>={
   officiels:["id_officiel","id_national","id_fiba","nom_complet","id_sexe","date_naissance","lieu_naissance","nationalite","telephone","email","adresse","numero_passeport","date_delivrance_passeport","date_expiration_passeport","statut","avatar_drive_id","avatar_drive_url","passeport_drive_id","passeport_drive_url"],
   arbitres:["id_arbitre","id_national","id_fifa","nom_complet","id_sexe","date_naissance","lieu_naissance","nationalite","id_grade_arbitre","telephone","email","adresse","numero_passeport","date_delivrance_passeport","date_expiration_passeport","statut","avatar_drive_id","avatar_drive_url","passeport_drive_id","passeport_drive_url"],
   medecins:["id_medecin","id_national","id_bwf","nom_complet","id_sexe","date_naissance","lieu_naissance","nationalite","id_specialite","telephone","email","adresse","numero_passeport","date_delivrance_passeport","date_expiration_passeport","statut","avatar_drive_id","avatar_drive_url","passeport_drive_id","passeport_drive_url"],
-  autres:["id_autre_acteur","nom_complet","id_sexe","date_naissance","nationalite","telephone","email","entite","type_autre_acteur","statut","Observations"],
+  autres:["id_autre_acteur","nom_complet","id_sexe","date_naissance","nationalite","telephone","email","entite","type_autre_acteur","statut","Observations","role"],
 }
 const clean=(v:unknown)=>String(v??"").trim()
 const fieldsFor=(kind:ActorKind)=>kind==="autres"
-  ? ["nom_complet","id_sexe","date_de_naissance","nationalite","telephone","email","entite","id_type_autre_acteur","statut","observations"]
+  ? ["nom_complet","id_sexe","date_de_naissance","nationalite","telephone","email","entite","id_type_autre_acteur","role","statut","observations"]
   : [...commonFields,...actorConfig[kind].extra]
 
 export function normalizeSexId(value: unknown): string {
@@ -58,8 +61,13 @@ export function validateActorInput(kind:ActorKind, body:unknown, today=new Date(
   if(values.id_sexe&&!['SEX001','SEX002','SEX099'].includes(values.id_sexe)) errors.id_sexe="Sexe invalide."
   if(values.statut&&!['ACTIF','INACTIF'].includes(values.statut)) errors.statut="Statut invalide."
   if(values.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email="Adresse e-mail invalide."
-  if(values.date_de_naissance&&values.date_de_naissance>today) errors.date_de_naissance="La date de naissance ne peut pas être future."
-  if(values.date_de_delivrance_passeport&&values.date_expiration_passeport&&values.date_expiration_passeport<values.date_de_delivrance_passeport) errors.date_expiration_passeport="L’expiration ne peut pas précéder la délivrance."
+  for (const field of ["date_de_naissance", "date_de_delivrance_passeport", "date_expiration_passeport"]) {
+    if (!values[field]) continue
+    try { values[field] = formatDateForSheet(values[field]) }
+    catch { errors[field] = "Date invalide. Utilisez JJ/MM/AAAA." }
+  }
+  if(values.date_de_naissance&&!errors.date_de_naissance&&values.date_de_naissance>today) errors.date_de_naissance="La date de naissance ne peut pas être future."
+  if(values.date_de_delivrance_passeport&&values.date_expiration_passeport&&!errors.date_de_delivrance_passeport&&!errors.date_expiration_passeport&&values.date_expiration_passeport<values.date_de_delivrance_passeport) errors.date_expiration_passeport="L’expiration ne peut pas précéder la délivrance."
   return {values,errors}
 }
 
@@ -87,7 +95,7 @@ export function normalizeActor(kind:ActorKind,row:SheetRow,references:{coachLeve
   result.idNational=result.id_national; result.idInternational=result.id_international; result.idFiba=result.id_international
   result.nomComplet=result.nom_complet; result.dateNaissance=result.date_de_naissance; result.lieuNaissance=result.lieu_de_naissance
   const parts=result.nom_complet.split(/\s+/).filter(Boolean); result.prenom=parts.length>1?parts[0]:""; result.nom=parts.length>1?parts.slice(1).join(" "):parts[0]??""
-  result.sexe=result.id_sexe==="SEX001"?"M":result.id_sexe==="SEX002"?"F":"Autre"
+  result.sexe=result.id_sexe==="SEX001"?"M":result.id_sexe==="SEX002"?"F":result.id_sexe==="SEX099"?"Autre":result.id_sexe
   result.observation=result.observations
   // Valeurs historiques exposées en lecture seule pour les écrans existants.
   result.id_niveau=pickFirst(row,["id_niveau_coach_historique","id_niveau","id_niveau_coach"])
@@ -116,6 +124,7 @@ export async function mutateActor(kind:ActorKind,mode:"create"|"update",body:unk
   const config=actorConfig[kind]
   const rows=await deps.readRows({block:"acteurs",sheet:config.sheet,range:"A:ZZ"})
   const requestedId=clean(id)
+  if(mode==="update"&&rows.filter(r=>clean(r[config.id])===requestedId).length>1) throw new ActorError("IDENTIFIANT_AMBIGU","Plusieurs fiches portent cet identifiant. Une vérification administrative est nécessaire.",409)
   const current=mode==="update"?rows.find(r=>clean(r[config.id])===requestedId):undefined
   if(mode==="update"&&!current) throw new ActorError("INTROUVABLE","L’acteur demandé n’existe pas.",404)
   const source=body&&typeof body==="object"?body as Record<string,unknown>:{}
@@ -139,10 +148,9 @@ export async function mutateActor(kind:ActorKind,mode:"create"|"update",body:unk
     else if(value) throw new ActorError("SCHEMA_INCOMPATIBLE",`La colonne ${field} est absente de la feuille ${config.sheet}.`,503,{[field]:"Colonne non configurée dans Google Sheets."})
   }
   try{
-    await deps.writeRow({block:"acteurs",sheet:config.sheet,idHeader:config.id,id:entityId,values:physical,mode})
-    const reread=await deps.readRows({block:"acteurs",sheet:config.sheet,range:"A:ZZ"})
-    const written=reread.find(r=>clean(r[config.id])===entityId)
-    if(!written) throw new Error("RELECTURE_ECHOUEE")
+    // L'adaptateur retourne la ligne réellement confirmée par values.update.
+    // Une relecture en panne ne doit pas faire passer une création réussie pour un échec.
+    const written=await deps.writeRow({block:"acteurs",sheet:config.sheet,idHeader:config.id,id:entityId,values:physical,mode})
     return normalizeActor(kind,written)
   }catch(error){
     if(error instanceof ActorError)throw error
@@ -155,16 +163,27 @@ export async function mutateActor(kind:ActorKind,mode:"create"|"update",body:unk
 }
 
 export function sortActorsAlphabetically<T extends Record<string,string>>(actors:T[]):T[]{
-  return [...actors].sort((a,b)=>a.nom_complet.localeCompare(b.nom_complet,"fr",{sensitivity:"base",ignorePunctuation:true}))
+  return [...actors].sort((a,b)=>actorNameCollator.compare(a.nom_complet,b.nom_complet))
 }
 
-export async function listActors(kind:ActorKind){
+export function athletesById(rows:SheetRow[],id:string){
+  const requestedId=id.trim().toLowerCase()
+  // Conserver tous les doublons et leur ordre historique, sans transformer la liste.
+  const matches=rows.filter(row=>{
+    const value=pickFirst(row,[actorConfig.athletes.id])
+    return value!==""&&value.toLowerCase()===requestedId
+  }).map(row=>normalizeActor("athletes",row))
+  return matches.length>1?sortAthletesAlphabetically(matches):matches
+}
+
+export async function listActors(kind:ActorKind,athleteId?:string){
   const config=actorConfig[kind]
   const [rows,coachLevels,refereeGrades]=await Promise.all([
     readSheetRows({block:"acteurs",sheet:config.sheet,range:"A:ZZ"}),
     kind==="coachs"?readSheetRows({block:"referentiel",sheet:"NIVEAUX_COACH",range:"A:C"}).catch(()=>[]):Promise.resolve([]),
     kind==="arbitres"?readSheetRows({block:"referentiel",sheet:"GRADES_ARBITRES",range:"A:C"}).catch(()=>[]):Promise.resolve([]),
   ])
+  if(kind==="athletes"&&athleteId)return athletesById(rows,athleteId)
   const actors = rows
     .filter(r=>pickFirst(r,[config.id]))
     .map(r=>normalizeActor(kind,r,{coachLevels,refereeGrades}))

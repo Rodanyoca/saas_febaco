@@ -1,0 +1,548 @@
+diff --git a/components/dashboard/sidebar.tsx b/components/dashboard/sidebar.tsx
+index 7dda855..9a248c6 100644
+--- a/components/dashboard/sidebar.tsx
++++ b/components/dashboard/sidebar.tsx
+@@ -4,6 +4,7 @@ import { useState } from "react"
+ import Link from "next/link"
+ import Image from "next/image"
+ import { usePathname } from "next/navigation"
++import { getUnavailableModule } from "@/lib/module-availability"
+ import { cn } from "@/lib/utils"
+ import {
+   LayoutDashboard,
+@@ -17,7 +18,7 @@ import {
+   Stethoscope,
+   CreditCard,
+   Trophy,
+-  Activity,
++  Calendar,
+   FileText,
+   Settings,
+   ChevronLeft,
+@@ -39,11 +40,11 @@ const navigationTerritoriale: NavItem[] = [
+ ]
+ 
+ const navigationActeurs: NavItem[] = [
+-  { name: "Athletes", href: "/dashboard/athletes", icon: Users },
+-  { name: "Entraineurs", href: "/dashboard/coachs", icon: UserCog },
++  { name: "Athlètes", href: "/dashboard/athletes", icon: Users },
++  { name: "Entraîneurs", href: "/dashboard/coachs", icon: UserCog },
+   { name: "Arbitres", href: "/dashboard/arbitres", icon: Flag },
++  { name: "Médecins", href: "/dashboard/medecins", icon: Stethoscope },
+   { name: "Officiels", href: "/dashboard/officiels", icon: BadgeCheck },
+-  { name: "Medecins", href: "/dashboard/medecins", icon: Stethoscope },
+   { name: "Autres acteurs", href: "/dashboard/autres", icon: Users },
+ ]
+ 
+@@ -61,20 +62,23 @@ const navigationEquipeNationale: NavItem[] = [
+ ]
+ 
+ const navigationAdministration: NavItem[] = [
+-  { name: "Activités", href: "/dashboard/activites", icon: Activity },
++  { name: "Activités", href: "/dashboard/activites", icon: Calendar },
+   { name: "Documents", href: "/dashboard/documents", icon: FileText },
+-  { name: "Paramètres", href: "/dashboard/parametres", icon: Settings },
+ ]
+ 
+ function NavLink({ item, collapsed, pathname }: { item: NavItem; collapsed: boolean; pathname: string }) {
+-  if (item.disabled) return (
++  const unavailable=getUnavailableModule(item.href)
++  if (item.disabled || unavailable) return (
+     <div
++      role="link"
++      tabIndex={0}
++      aria-label={`${item.name} — Bientôt disponible`}
+       aria-disabled="true"
+-      title={collapsed ? `${item.name} — ${item.badge}` : undefined}
+-      className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-muted opacity-60"
++      title={collapsed ? `${item.name} — Bientôt disponible` : undefined}
++      className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-muted opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+     >
+       <item.icon className="h-5 w-5 flex-shrink-0" />
+-      {!collapsed && <><span>{item.name}</span><span className="ml-auto text-[10px] uppercase tracking-wide">{item.badge}</span></>}
++      {!collapsed && <span className="min-w-0"><span className="block truncate">{item.name}</span><span className="block text-[10px] font-normal">Bientôt disponible</span></span>}
+     </div>
+   )
+   const isDashboardRoot = item.href === "/dashboard"
+@@ -85,6 +89,7 @@ function NavLink({ item, collapsed, pathname }: { item: NavItem; collapsed: bool
+   return (
+     <Link
+       key={item.name}
++      aria-current={isActive ? "page" : undefined}
+       href={item.href}
+       className={cn(
+         "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+@@ -129,6 +134,7 @@ function NavGroup({
+     <div className="space-y-1">
+       <button
+         type="button"
++        aria-expanded={open}
+         onClick={() => setOpen(!open)}
+         className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground"
+       >
+@@ -233,25 +239,25 @@ export function Sidebar() {
+           />
+ 
+           <NavGroup
+-            title="Competition"
+-            items={navigationCompetition}
+-            open={openCompetition}
+-            setOpen={setOpenCompetition}
++            title="Licences"
++            items={navigationLicences}
++            open={openLicences}
++            setOpen={setOpenLicences}
+             collapsed={collapsed}
+             pathname={pathname}
+           />
+ 
+           <NavGroup
+-            title="Licences"
+-            items={navigationLicences}
+-            open={openLicences}
+-            setOpen={setOpenLicences}
++            title="Compétitions"
++            items={navigationCompetition}
++            open={openCompetition}
++            setOpen={setOpenCompetition}
+             collapsed={collapsed}
+             pathname={pathname}
+           />
+ 
+           <NavGroup
+-            title="Equipe nationale"
++            title="Équipes nationales"
+             items={navigationEquipeNationale}
+             open={openEquipeNationale}
+             setOpen={setOpenEquipeNationale}
+@@ -268,6 +274,7 @@ export function Sidebar() {
+             pathname={pathname}
+           />
+ 
++          <NavLink item={{name:"Paramètres",href:"/dashboard/parametres",icon:Settings}} collapsed={collapsed} pathname={pathname}/>
+         </nav>
+       </div>
+     </aside>
+diff --git a/components/dashboard/territorial-profile-view.tsx b/components/dashboard/territorial-profile-view.tsx
+index 83f8545..bf7ed46 100644
+--- a/components/dashboard/territorial-profile-view.tsx
++++ b/components/dashboard/territorial-profile-view.tsx
+@@ -1,7 +1,7 @@
+ "use client"
+ import { useEffect, useState } from "react"
+ import Link from "next/link"
+-import { ArrowLeft, Building2, Layers, MapPin, Network, Pencil, RefreshCw } from "lucide-react"
++import { ArrowLeft, Building2, Layers, MapPin, Network, Pencil, RefreshCw, Shield, ShieldCheck, Users } from "lucide-react"
+ import { Header } from "@/components/dashboard/header"
+ import { DetailCard } from "@/components/dashboard/detail-card"
+ import { DataTable, type Column } from "@/components/dashboard/data-table"
+@@ -30,18 +30,18 @@ export function TerritorialProfileView({ kind, id, onBack, onEdit }: { kind: Exc
+   if (!data) return <><Header title="Chargement…" /><p role="status" className="p-6 text-muted-foreground">Chargement de la structure…</p></>
+   const entity = data.entity, singular = kind === "ligues" ? "Ligue" : "Entente"
+   const columns: Column<TerritorialRecord>[] = [{ key: "id", header: "ID", className: "font-mono text-sm" }, { key: "nom", header: "Nom", className: "font-medium" }, { key: "ville", header: "Ville" }, { key: "statut", header: "Statut", render: row => <StatusBadge status={row.statut} /> }]
+-  return <><Header title={`Fiche ${singular} : ${entity.nom}`} subtitle={kind === "ligues" ? entity.province : entity.ligue} /><main className="space-y-6 p-4 sm:p-6">
++  return <><Header title={`Fiche ${singular} : ${entity.nom}`} subtitle={kind === "ligues" ? entity.province : `Ligue : ${entity.ligue}`} /><main className="space-y-6 p-4 sm:p-6">
+     <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="outline" onClick={onBack}><ArrowLeft />Retour à la liste</Button>{data.canEdit ? onEdit ? <Button onClick={() => onEdit(entity)}><Pencil />Modifier</Button> : <Button asChild><Link href={`/dashboard/${kind}?edit=${encodeURIComponent(id)}`}><Pencil />Modifier</Link></Button> : null}</div>
+-    <div className="flex flex-wrap items-center justify-between gap-3"><p className="font-mono text-sm text-muted-foreground">{id}</p><StatusBadge status={entity.statut} /></div>
+-    {kind === "ententes" ? <p className="text-sm">Ligue : {data.ligue ? <Link className="underline underline-offset-4" href={`/dashboard/ligues/${encodeURIComponent(data.ligue.id)}`}>{data.ligue.nom}</Link> : entity.ligue}</p> : null}
+-    <div className="grid gap-6 lg:grid-cols-2"><DetailCard title="Informations générales" icon={MapPin} fields={[
+-      { label: `ID ${singular}`, value: entity.id }, { label: "Nom", value: entity.nom }, { label: "Sigle", value: entity.sigle_ligue || entity.sigle_entente || entity.pseudo_entente },
+-      ...(kind === "ligues" ? [{ label: "Province", value: entity.province }, { label: "Ville", value: data.relatedCities }, { label: "Année de création", value: entity.anneeCreation }, { label: "Date d’affiliation", value: entity.dateAffiliation }] : [{ label: "Ville", value: entity.ville }, { label: "Date de création", value: entity.date_creation }, { label: "Date de reconnaissance", value: entity.date_reconnaissance }]),
+-      { label: "Téléphone", value: entity.telephone }, { label: "E-mail", value: entity.email }, { label: "Statut", value: entity.statut },
+-      ...(kind === "ententes" ? [{ label: "Observations", value: entity.observations }] : []),
+-    ]} /><StructureContacts contacts={data.contacts} available={data.contactsAvailable} /></div>
++    <div className="flex flex-wrap items-center justify-between gap-3">{kind === "ligues" ? <p className="font-mono text-sm text-muted-foreground">{id}</p> : null}<StatusBadge status={entity.statut} /></div>
++    <div className="grid gap-6 lg:grid-cols-2"><DetailCard title="Informations générales" icon={kind === "ententes" ? Shield : MapPin} fields={[
++      ...(kind === "ligues" ? [{ label: `ID ${singular}`, value: entity.id }] : []), { label: "Nom", value: entity.nom }, { label: kind === "ententes" ? "Pseudo" : "Sigle", value: kind === "ententes" ? entity.pseudo_entente || entity.sigle_entente : entity.sigle_ligue },
++      ...(kind === "ligues" ? [{ label: "Province", value: entity.province }, { label: "Ville", value: data.relatedCities }, { label: "Année de création", value: entity.anneeCreation }, { label: "Date d’affiliation", value: entity.dateAffiliation }, { label: "Téléphone", value: entity.telephone }, { label: "E-mail", value: entity.email }] : [{ label: "Ville", value: entity.ville }]),
++      { label: "Statut", value: entity.statut },
++    ]} />{kind === "ententes" ? <DetailCard title="Coordonnées et contact" icon={ShieldCheck} fields={[
++      { label: "Téléphone", value: entity.telephone }, { label: "E-mail", value: entity.email }, { label: "Date de création", value: entity.date_creation }, { label: "Date de reconnaissance", value: entity.date_reconnaissance }, { label: "Observations", value: entity.observations },
++    ]} /> : <StructureContacts contacts={data.contacts} available={data.contactsAvailable} />}</div>
+     {kind === "ligues" ? <Card className="gap-0 py-3"><CardContent className="px-4"><dl className="flex items-center gap-4 text-sm"><dt className="shrink-0 font-medium">Observations</dt><dd className="min-w-0 flex-1 truncate text-muted-foreground" title={entity.observations || undefined}>{entity.observations || "Non renseigné"}</dd></dl></CardContent></Card> : null}
+-    <div className="grid gap-4 sm:grid-cols-3">{kind === "ligues" ? <StatCard title="Ententes liées" value={data.ententes.length} icon={Network} /> : null}<StatCard title="Clubs liés" value={data.clubs.length} icon={Building2} /><StatCard title="Équipes liées" value={data.equipes.length} icon={Layers} /></div>
++    <div className="grid gap-4 sm:grid-cols-3">{kind === "ligues" ? <StatCard title="Ententes liées" value={data.ententes.length} icon={Network} /> : null}<StatCard title="Clubs liés" value={data.clubs.length} icon={kind === "ententes" ? Shield : Building2} /><StatCard title="Équipes liées" value={data.equipes.length} icon={Layers} />{kind === "ententes" ? <StatCard title="Athlètes liés" value={data.athleteCount ?? "—"} detail={data.athleteCount == null ? "Données momentanément indisponibles" : undefined} icon={Users} /> : null}</div>
+     {kind === "ligues" ? <Card><CardHeader><CardTitle>Ententes liées</CardTitle></CardHeader><CardContent><DataTable data={data.ententes} columns={columns} detailHref={row => `/dashboard/ententes/${encodeURIComponent(row.id)}`} /></CardContent></Card> : null}
+     <Card><CardHeader><CardTitle>Clubs liés</CardTitle></CardHeader><CardContent><DataTable data={data.clubs} columns={[...columns.slice(0, 3), { key: "categorie", header: "Catégorie" }, { key: "equipeCount", header: "Équipes" }, columns[3]]} detailHref={row => `/dashboard/clubs/${encodeURIComponent(row.id)}`} /></CardContent></Card>
+     <Card><CardHeader><CardTitle>Équipes liées</CardTitle></CardHeader><CardContent><DataTable data={data.equipes} columns={[{ key: "id", header: "ID Équipe" }, { key: "nom", header: "Équipe" }, { key: "club", header: "Club" }, { key: "categorie", header: "Catégorie" }, { key: "genre", header: "Sexe" }, columns[3]]} detailHref={row => `/dashboard/equipes/${encodeURIComponent(row.id)}`} /></CardContent></Card>
+diff --git a/lib/territorial-profile.ts b/lib/territorial-profile.ts
+index a2ed3ff..6826ecf 100644
+--- a/lib/territorial-profile.ts
++++ b/lib/territorial-profile.ts
+@@ -1,6 +1,8 @@
+ import { readSheet, sheetValuesToRows, readSheetRows, readSheetRowsBatch, type SheetRow } from "@/lib/google-sheets"
+ import { TerritorialError, type TerritorialKind } from "@/lib/territorial"
+ import { buildDrivePublicUrl } from "@/lib/google-drive-url"
++import { kinshasaCalendarDate } from "@/lib/auth/authorization"
++import { formatDateForSheet } from "@/lib/compact-date"
+ 
+ export type ProfileKind = Exclude<TerritorialKind, "equipes">
+ export type TerritorialRecord = Record<string, string> & { id: string; nom: string; statut: string }
+@@ -9,6 +11,7 @@ export type TerritorialProfile = {
+   entity: TerritorialRecord; ligue: TerritorialRecord | null; entente: TerritorialRecord | null
+   ententes: TerritorialRecord[]; clubs: TerritorialRecord[]; equipes: TerritorialRecord[]
+   contacts: StructureContact[]; contactsAvailable: boolean; relatedCities: string
++  athleteCount?: number | null
+ }
+ type Sources = { read: typeof readSheetRows; batch: typeof readSheetRowsBatch; contacts?: typeof readSheet }
+ const defaults: Sources = { read: readSheetRows, batch: readSheetRowsBatch, contacts: readSheet }
+@@ -86,6 +89,35 @@ export async function loadTerritorialProfile(kind: ProfileKind, id: string, sour
+   if (!data[table]?.some(row => row[key] === id)) throw new TerritorialError("INTROUVABLE", "Structure introuvable ou hors de votre périmètre.", 404)
+   const refs = await source.batch({ block: "referentiel", sheets: ["PROVINCES", "VILLES", "CATEGORIES_CLUB", "CATEGORIES_AGE", "SEXES"] })
+   const result = buildTerritorialProfile(kind, id, data, refs)
++  if(kind === "ententes") {
++    result.athleteCount = null
++    try {
++      const affiliations = await source.read({block:"affiliations",sheet:"ATHLETE_AFFILIATIONS",range:"A:G"})
++      const teamIds = new Set(result.equipes.map(team=>team.id)), today = kinshasaCalendarDate()
++      const candidates = new Set<string>()
++      for(const affiliation of affiliations) {
++        if(!teamIds.has(affiliation.id_equipe) || affiliation.id_statut_affiliation !== "SAF001")continue
++        const start = formatDateForSheet(affiliation.date_debut || ""), end = formatDateForSheet(affiliation.date_fin || "")
++        if(!start)throw new Error("PERIODE_AFFILIATION_INDISPONIBLE")
++        if(start <= today && (!end || today <= end) && affiliation.id_athlete)candidates.add(affiliation.id_athlete)
++      }
++      // Only the identifier column, never whole person profiles for a KPI.
++      const actors = candidates.size ? await source.read({block:"acteurs",sheet:"ATHLETES",range:"A:A"}) : []
++      result.athleteCount = countLinkedAthletes(candidates, actors)
++    } catch { /* A failed source is unavailable, not a false zero. */ }
++  }
+   try { result.contacts = await loadStructureContacts(kind, id, source); result.contactsAvailable = true } catch { /* Keep core data available, expose contact unavailability. */ }
+   return result
+ }
++
++export function countLinkedAthletes(candidates: ReadonlySet<string>, actors: SheetRow[]): number {
++  const ids = new Set<string>()
++  for(const actor of actors) {
++    if(!Object.hasOwn(actor,"id_athlete"))throw new Error("COLONNE_IDENTIFIANT_ATHLETE_INDISPONIBLE")
++    const id = actor.id_athlete
++    if(!id)continue
++    if(ids.has(id) && candidates.has(id))throw new Error("IDENTIFIANT_ATHLETE_AMBIGU")
++    ids.add(id)
++  }
++  return [...candidates].filter(id=>ids.has(id)).length
++}
+diff --git a/proxy.ts b/proxy.ts
+index 7aa8f23..9bcbb5b 100644
+--- a/proxy.ts
++++ b/proxy.ts
+@@ -6,6 +6,7 @@ import { getUserById, getAuthorizationsForUser } from "@/lib/users/data"
+ import { authorize } from "@/lib/auth/authorization"
+ import { routePolicy } from "@/lib/auth/route-policy"
+ import { isMutationOriginAllowed,publicRequestOrigin } from "@/lib/auth/request-origin"
++import { getUnavailableModule } from "@/lib/module-availability"
+ const publicAssets=new Set(["/favicon.ico", "/apple-icon.png", "/icon-dark-32x32.png", "/icon-light-32x32.png", "/icon.svg", "/placeholder-logo.png", "/placeholder-logo.svg", "/placeholder-user.jpg", "/placeholder.jpg", "/placeholder.svg", "/images/equipe-nationale-rdc.jpg", "/images/logo-febaco.png", "/images/logo-febadco.jpg"])
+ const accountPaths=new Set(["/activation","/mon-compte","/api/auth/me","/api/auth/session","/api/auth/activate","/api/auth/change-password"])
+ function deny(request:NextRequest,status:number){
+@@ -31,6 +32,12 @@ export async function proxy(request:NextRequest){
+   const writing=!["GET","HEAD","OPTIONS"].includes(request.method)
+   if(writing&&(result.user.idLigue||result.user.idEntente))return deny(request,403)
+   if(!authorize({user:result.user,authorizations:await getAuthorizationsForUser(result.user.idUser),requirement,action:writing?"WRITE":"READ"}).allowed)return deny(request,403)
++  const unavailable = getUnavailableModule(path)
++  if(unavailable){
++   if(path.startsWith("/api/"))return NextResponse.json({error:"Module temporairement indisponible.",code:"MODULE_INDISPONIBLE"},{status:503,headers:{"Cache-Control":"private, no-store"}})
++   const target=new URL("/dashboard/bientot-disponible",publicRequestOrigin(request));target.searchParams.set("module",unavailable.id)
++   const response=NextResponse.rewrite(target);response.headers.set("Cache-Control","private, no-store");return response
++  }
+   const response=NextResponse.next();response.headers.set("Cache-Control","private, no-store");return response
+  }catch{return deny(request,503)}
+ }
+diff --git a/lib/auth/guard.ts b/lib/auth/guard.ts
+index c5a2b13..8864680 100644
+--- a/lib/auth/guard.ts
++++ b/lib/auth/guard.ts
+@@ -10,6 +10,7 @@ import { isMutationOriginAllowed } from "./request-origin"
+ import { withDataScope } from "./data-context"
+ import { loadScopeIndex } from "./scope-source"
+ import { writeAudit } from "../audit/logger"
++import { getUnavailableModule } from "../module-availability"
+ 
+ export class AccessDenied extends Error { constructor(public status:number){super("Accès refusé.")} }
+ export async function authorizePath(path:string,method="GET"){
+@@ -33,10 +34,11 @@ export function protectedRoute<Args extends unknown[]>(handler:(request:Request,
+     const requestId=randomUUID(),mutation=!["GET","HEAD","OPTIONS"].includes(request.method),path=new URL(request.url).pathname
+     try {
+       session=await authorizePath(path,request.method)
++      if(getUnavailableModule(path))return NextResponse.json({error:"Module temporairement indisponible.",code:"MODULE_INDISPONIBLE"},{status:503,headers:{"Cache-Control":"private, no-store"}})
+       const date=kinshasaCalendarDate()
+       const readBlocks=(["AUT-ADM","AUT-SPT","AUT-COM"] as const).filter(block=>authorize({user:session!.user,authorizations:session!.authorizations,requirement:{scope:"BUSINESS",blocks:[block]},action:"READ",date}).allowed)
+       const allowAdmin=readBlocks.includes("AUT-ADM")
+-      const scope=await loadScopeIndex(session.user,allowAdmin&&/\/(?:activities|activites|documents|dashboard)(?:\/|$)/.test(path))
++      const scope=await loadScopeIndex(session.user,allowAdmin&&!getUnavailableModule("/dashboard/activites")&&/\/(?:activities|activites|documents|dashboard)(?:\/|$)/.test(path))
+       if(mutation)await writeAudit({adapter:createGoogleUsersSheetsAdapter(),actorId:session.user.idUser,action:request.method+"_DEMANDE",typeObjet:"METIER",result:"SUCCES",requestId:requestId+":request",details:{method:request.method}})
+       const response=await withDataScope(scope,()=>handler(request,...args),{allowAdmin,authorization:{user:Object.freeze({...session.user}),readBlocks}})
+       if(!response)throw new Error("Réponse métier absente.")
+@@ -55,5 +57,5 @@ export async function protectedPage<T>(path:string,render:()=>T|Promise<T>):Prom
+   const date=kinshasaCalendarDate()
+   const readBlocks=(["AUT-ADM","AUT-SPT","AUT-COM"] as const).filter(block=>authorize({user:session.user,authorizations:session.authorizations,requirement:{scope:"BUSINESS",blocks:[block]},action:"READ",date}).allowed)
+   const allowAdmin=readBlocks.includes("AUT-ADM")
+-  return withDataScope(await loadScopeIndex(session.user,allowAdmin),render,{allowAdmin,authorization:{user:Object.freeze({...session.user}),readBlocks}})
++  return withDataScope(await loadScopeIndex(session.user,allowAdmin&&!getUnavailableModule("/dashboard/activites")),render,{allowAdmin,authorization:{user:Object.freeze({...session.user}),readBlocks}})
+ }
+diff --git a/lib/auth/route-policy.ts b/lib/auth/route-policy.ts
+index fdec83b..cd66d13 100644
+--- a/lib/auth/route-policy.ts
++++ b/lib/auth/route-policy.ts
+@@ -1,6 +1,7 @@
+ import type { AuthorizationRequirement } from "./authorization"
+ export function routePolicy(path:string):AuthorizationRequirement|null{
+   const p=path.replace(/^\/dashboard(?=\/|$)/,"")||"/"
++  if(p==="/bientot-disponible")return {scope:"BUSINESS",blocks:["AUT-ADM","AUT-SPT"]}
+   if(/^\/(?:api\/)?parametres(?:\/|$)/.test(p))return {scope:"SUPER_ADMIN"}
+   if(/^\/(?:api\/)?(?:activities|activites|documents)(?:\/|$)/.test(p))return {scope:"BUSINESS",blocks:["AUT-ADM"]}
+   if(p==="/"||/^\/(?:api\/)?(?:dashboard|ligues|ententes|clubs|equipes|athletes|coachs|arbitres|officiels|medecins|autres|acteurs|affiliations|athlete-affiliations|athlete-licences|actor-licences|licences|competitions(?:-[a-z]+)?|equipe-nationale(?:-[a-z]+)?|equipes-nationales|structure-territoriale|upload|media)(?:\/|$)/.test(p))return {scope:"BUSINESS",blocks:["AUT-SPT"]}
+diff --git a/lib/dashboard/data.ts b/lib/dashboard/data.ts
+index c37ec03..c3d69c1 100644
+--- a/lib/dashboard/data.ts
++++ b/lib/dashboard/data.ts
+@@ -1,3 +1,4 @@
++import { unavailableDashboardBlocks } from "@/lib/module-availability"
+ import { actorConfig, normalizeActor, type ActorKind } from "@/lib/actors"
+ import { scopeFromSession, type AccessScope } from "@/lib/auth-scope"
+ import type { SessionUser } from "@/lib/auth-session"
+@@ -56,6 +57,7 @@ function nationalData(core: Record<string, SheetRow[]>, refs: Record<string, She
+ 
+ export async function loadDashboardData(deps: Dependencies = defaults, user?: SessionUser) {
+   const settled = await Promise.all(requests.map(async ({ block, sheets }) => {
++    if(unavailableDashboardBlocks.has(block))return {block,data:{} as Record<string,SheetRow[]>,error:""}
+     try { return { block, data: await deps.batch({ block, sheets }), error: "" } }
+     catch { return { block, data: {} as Record<string, SheetRow[]>, error: `${block}: données indisponibles` } }
+   }))
+diff --git a/app/dashboard/page.tsx b/app/dashboard/page.tsx
+index 3184a7c..0e15100 100644
+--- a/app/dashboard/page.tsx
++++ b/app/dashboard/page.tsx
+@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react"
+ import { Header } from "@/components/dashboard/header"
+ import { AnalyticsTable, DashboardSection, EmptyAnalyticsState, StatGrid, StatValue } from "@/components/dashboard/analytics"
+ import { Button } from "@/components/ui/button"
+-import { clean, countActors, groupCount, percent, sexSummary, statusSummary, type DataRow } from "@/lib/dashboard/calculations"
+-import { competitionSeasonSummary } from "@/lib/dashboard/competition-seasons"
++import { clean, countActors, percent, sexSummary, statusSummary, type DataRow } from "@/lib/dashboard/calculations"
++
+ import type { DashboardAffiliationSummary, DashboardLicenceSummary } from "@/lib/dashboard/affiliation-summary"
+ 
+ type DatasetKey = "ligues" | "ententes" | "clubs" | "equipes" | "athletes" | "coachs" | "arbitres" | "officiels" | "medecins" | "autres" | "affiliations" | "competitions" | "participants" | "competitionResults" | "nationalTeams" | "selections" | "nationalCompetitions" | "nationalResults" | "activities" | "documents" | "seasons"
+@@ -49,9 +49,8 @@ export default function DashboardPage() {
+     ["Athlètes", data.athletes], ["Entraîneurs", data.coachs], ["Arbitres", data.arbitres], ["Officiels", data.officiels], ["Médecins", data.medecins], ["Autres acteurs", data.autres],
+   ] as [string, DataRow[]][]).map(([label, rows]) => { const sex = sexSummary(rows); const status = statusSummary(rows); return { label, total: rows.length, men: sex.men, women: sex.women, active: status.active, inactive: status.inactive } }), [data])
+ 
+-  const competitionSeasons = useMemo(() => competitionSeasonSummary(data.competitions, data.participants, data.seasons), [data.competitions, data.participants, data.seasons])
+ 
+-  const nationalRows = useMemo(() => data.nationalTeams.map((team) => { const id = clean(team.id); return { id, name: clean(team.nom) || "Non renseigné", discipline: clean(team.discipline) || "Non renseigné", categorie: clean(team.categorie) || "Non renseigné", sexe: clean(team.sexe) || "Non renseigné", saison: clean(team.saison) || "Non renseigné", members: data.selections.filter((row) => clean(row.equipeNationaleId) === id).length, competitions: data.nationalCompetitions.filter((row) => clean(row.equipeNationaleId) === id).length, results: data.nationalResults.filter((row) => clean(row.equipeNationaleId) === id).length, statut: clean(team.statut) || "Non renseigné" } }).sort((a, b) => b.members - a.members), [data])
++
+ 
+ 
+   return <div className="flex flex-col"><Header title="Tableau de bord" subtitle="Référentiel fédéral, structures, acteurs, compétitions et équipes nationales" />
+@@ -59,12 +58,12 @@ export default function DashboardPage() {
+       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"><p className="text-sm text-muted-foreground">{updatedAt ? `Dernière actualisation : ${updatedAt.toLocaleString("fr-FR")}` : "Actualisation en cours"}</p><Button variant="outline" onClick={() => void load()} disabled={loading}>{loading ? "Actualisation..." : "Actualiser"}</Button></div>
+       {errors.length ? <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-medium">Données partielles</p><p className="mt-1">{errors.length} source{errors.length > 1 ? "s" : ""} indisponible{errors.length > 1 ? "s" : ""}. Les autres données restent affichées.</p></div> : null}
+       {loading && !updatedAt ? <EmptyAnalyticsState>Chargement des indicateurs du tableau de bord...</EmptyAnalyticsState> : <>
+-        <DashboardSection title="Synthèse générale"><StatGrid columns={3}><StatValue label="Structures territoriales" value={totalStructures.toLocaleString("fr-FR")} detail="Ligues, ententes, clubs et équipes enregistrés."/><StatValue label="Acteurs" value={totalActors.toLocaleString("fr-FR")} detail="Athlètes, entraîneurs, arbitres et autres acteurs."/><StatValue label="Affiliations" value={affiliationSummary.total.toLocaleString("fr-FR")} detail="Rattachements des acteurs aux structures sportives."/><StatValue label="Licences" value={licenceSummary.total.toLocaleString("fr-FR")} detail="Licences des athlètes et des autres acteurs."/><StatValue label="Compétitions" value={data.competitions.length.toLocaleString("fr-FR")} detail="Compétitions enregistrées, toutes saisons confondues."/><StatValue label="Résultats des compétitions" value={data.competitionResults.length.toLocaleString("fr-FR")} detail="Résultats enregistrés dans les compétitions."/><StatValue label="Résultats nationaux" value={data.nationalResults.length.toLocaleString("fr-FR")} detail="Résultats des équipes nationales."/><StatValue label="Activités" value={data.activities.length.toLocaleString("fr-FR")} detail="Activités et événements enregistrés."/><StatValue label="Documents" value={data.documents.length.toLocaleString("fr-FR")} detail="Documents du référentiel fédéral."/></StatGrid></DashboardSection>
++        <DashboardSection title="Synthèse générale"><StatGrid columns={3}><StatValue label="Structures territoriales" value={totalStructures.toLocaleString("fr-FR")} detail="Ligues, ententes, clubs et équipes enregistrés."/><StatValue label="Acteurs" value={totalActors.toLocaleString("fr-FR")} detail="Athlètes, entraîneurs, arbitres et autres acteurs."/><StatValue label="Affiliations" value={affiliationSummary.total.toLocaleString("fr-FR")} detail="Rattachements des acteurs aux structures sportives."/><StatValue label="Licences" value={licenceSummary.total.toLocaleString("fr-FR")} detail="Licences des athlètes et des autres acteurs."/><StatValue label="Compétitions" value="Bientôt disponible" detail="Compétitions enregistrées, toutes saisons confondues."/><StatValue label="Résultats des compétitions" value="Bientôt disponible" detail="Résultats enregistrés dans les compétitions."/><StatValue label="Résultats nationaux" value="Bientôt disponible" detail="Résultats des équipes nationales."/><StatValue label="Activités" value="Bientôt disponible" detail="Activités et événements enregistrés."/><StatValue label="Documents" value="Bientôt disponible" detail="Documents du référentiel fédéral."/></StatGrid></DashboardSection>
+         <DashboardSection title="Référentiel territorial" description="État des structures enregistrées."><AnalyticsTable rows={territorialRows} columns={[{key:"label",label:"Niveau territorial"},{key:"total",label:"Total",align:"right"},{key:"active",label:"Actif",align:"right"},{key:"inactive",label:"Inactif",align:"right"},{key:"unknown",label:"Statut non renseigné",align:"right"},{key:"share",label:"Part du total",align:"right"}]}/></DashboardSection>
+         <DashboardSection title="Référentiel des acteurs"><AnalyticsTable rows={actorRows} columns={[{key:"label",label:"Type d’acteur"},{key:"total",label:"Total",align:"right"},{key:"men",label:"Hommes",align:"right"},{key:"women",label:"Femmes",align:"right"},{key:"active",label:"Actifs",align:"right"},{key:"inactive",label:"Inactifs",align:"right"}]}/></DashboardSection>
+         <DashboardSection title="Affiliations et licences" description="Répartition des licences par famille d’acteurs."><StatGrid><StatValue label="Affiliations" value={affiliationSummary.total}/><StatValue label="Licences" value={licenceSummary.total}/><StatValue label="Licences actives" value={licenceSummary.active}/><StatValue label="Licences expirées" value={licenceSummary.expired}/></StatGrid><AnalyticsTable rows={licenceSummary.families} columns={[{key:"label",label:"Famille"},{key:"total",label:"Licences",align:"right"},{key:"active",label:"Actives",align:"right"},{key:"expired",label:"Expirées",align:"right"}]}/></DashboardSection>
+-        <DashboardSection title="Compétitions et participations" description="Les trois dernières années, année en cours incluse."><AnalyticsTable rows={competitionSeasons} columns={[{key:"label",label:"Saison"},{key:"competitions",label:"Compétitions",align:"right"},{key:"participants",label:"Participants",align:"right"}]}/></DashboardSection>
+-        <DashboardSection title="Équipes nationales"><div className="grid gap-4 lg:grid-cols-3"><AnalyticsTable rows={groupCount(data.nationalTeams,"discipline")} columns={[{key:"label",label:"Discipline"},{key:"count",label:"Équipes",align:"right"}]}/><AnalyticsTable rows={groupCount(data.nationalTeams,"categorie")} columns={[{key:"label",label:"Catégorie"},{key:"count",label:"Équipes",align:"right"}]}/><AnalyticsTable rows={groupCount(data.nationalTeams,"sexe")} columns={[{key:"label",label:"Sexe"},{key:"count",label:"Équipes",align:"right"}]}/></div><AnalyticsTable rows={nationalRows} columns={[{key:"name",label:"Équipe nationale"},{key:"discipline",label:"Discipline"},{key:"categorie",label:"Catégorie"},{key:"sexe",label:"Sexe"},{key:"saison",label:"Saison"},{key:"members",label:"Membres",align:"right"},{key:"competitions",label:"Compétitions",align:"right"},{key:"results",label:"Résultats",align:"right"},{key:"statut",label:"Statut"}]}/></DashboardSection>
++        <DashboardSection title="Compétitions et participations"><EmptyAnalyticsState>Bientôt disponible</EmptyAnalyticsState></DashboardSection>
++        <DashboardSection title="Équipes nationales"><EmptyAnalyticsState>Bientôt disponible</EmptyAnalyticsState></DashboardSection>
+       </>}
+     </main>
+   </div>
+diff --git a/tests/dashboard-data.test.ts b/tests/dashboard-data.test.ts
+index 1bfb503..0b0fe61 100644
+--- a/tests/dashboard-data.test.ts
++++ b/tests/dashboard-data.test.ts
+@@ -15,7 +15,8 @@ test("charge chaque classeur du dashboard au maximum une fois", async () => {
+     },
+   } as never)
+   assert.equal(new Set(calls).size, calls.length)
+-  assert.equal(calls.length, 9)
++  // Compétitions, équipes nationales, activités et documents sont temporairement indisponibles.
++  assert.deepEqual([...calls].sort(), ["structure", "acteurs", "affiliations", "licences", "referentiel"].sort())
+   assert.deepEqual({ total: result.affiliationSummary.total, active: result.affiliationSummary.active, inactive: result.affiliationSummary.inactive }, { total: 145, active: 125, inactive: 20 })
+   assert.deepEqual({ total: result.licenceSummary.total, active: result.licenceSummary.active, expired: result.licenceSummary.expired }, { total: 2, active: 1, expired: 1 })
+ })
+diff --git a/lib/module-availability.ts b/lib/module-availability.ts
+new file mode 100644
+index 0000000..e76dbf0 100644
+--- /dev/null
++++ b/lib/module-availability.ts
+@@ -0,0 +1,14 @@
++export const unavailableModules = [
++  { id: "competitions", title: "Compétitions", description: "Gestion des compétitions FEBACO", icon: "competition", paths: ["/competitions", "/competitions-classement", "/competitions-participants", "/competitions-resultats", "/competitions-unites"] },
++  { id: "national", title: "Équipes nationales", description: "Sélections et suivi des équipes nationales", icon: "national-team", paths: ["/equipes-nationales", "/equipe-nationale", "/equipe-nationale-selections", "/equipe-nationale-resultats", "/equipe-nationale-participants", "/equipe-nationale-competitions"] },
++  { id: "activities", title: "Activités", description: "Gestion des activités fédérales", icon: "activity", paths: ["/activites", "/activities"] },
++  { id: "documents", title: "Documents", description: "Gestion documentaire de la FEBACO", icon: "document", paths: ["/documents"] },
++  { id: "settings", title: "Paramètres", description: "Paramètres généraux du système", icon: "settings", paths: ["/parametres"] },
++] as const
++
++export function getUnavailableModule(pathname: string) {
++  const path = pathname.replace(/^\/(?:api|dashboard)(?=\/)/, "")
++  return unavailableModules.find(module => module.paths.some(base => path === base || path.startsWith(`${base}/`)))
++}
++
++export const unavailableDashboardBlocks = new Set(["competitions", "equipeNationale", "activities", "documents"])
+diff --git a/components/dashboard/coming-soon-page.tsx b/components/dashboard/coming-soon-page.tsx
+new file mode 100644
+index 0000000..c4a2f98 100644
+--- /dev/null
++++ b/components/dashboard/coming-soon-page.tsx
+@@ -0,0 +1,16 @@
++import { CalendarDays, FileText, Flag, Settings, Trophy } from "lucide-react"
++import { Card, CardContent } from "@/components/ui/card"
++import { Header } from "@/components/dashboard/header"
++import type { unavailableModules } from "@/lib/module-availability"
++
++const icons = { activity: CalendarDays, document: FileText, "national-team": Flag, settings: Settings, competition: Trophy }
++export function ComingSoonPage({ module }: { module: typeof unavailableModules[number] }) {
++  const Icon = icons[module.icon]
++  return <><Header title={module.title} subtitle={module.description} /><main className="p-4 sm:p-6">
++    <Card className="min-h-[22rem] justify-center" role="status" aria-labelledby="coming-soon-title"><CardContent className="mx-auto flex max-w-lg flex-col items-center py-12 text-center">
++      <span className="mb-5 grid size-16 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15"><Icon className="size-8" aria-hidden="true" /></span>
++      <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Module en préparation</p><h2 id="coming-soon-title" className="mt-2 text-2xl font-bold tracking-tight">Bientôt disponible</h2>
++      <p className="mt-3 text-sm leading-6 text-muted-foreground">Cette section sera activée lorsqu’elle disposera de données et de services FEBACO validés.</p>
++    </CardContent></Card>
++  </main></>
++}
+diff --git a/app/dashboard/bientot-disponible/page.tsx b/app/dashboard/bientot-disponible/page.tsx
+new file mode 100644
+index 0000000..f3d0b57 100644
+--- /dev/null
++++ b/app/dashboard/bientot-disponible/page.tsx
+@@ -0,0 +1,7 @@
++import { ComingSoonPage } from "@/components/dashboard/coming-soon-page"
++import { unavailableModules } from "@/lib/module-availability"
++
++export default async function Page({ searchParams }: { searchParams: Promise<{ module?: string }> }) {
++  const { module: id } = await searchParams
++  return <ComingSoonPage module={unavailableModules.find(module => module.id === id) || unavailableModules[0]} />
++}
+diff --git a/tests/entente-navigation.test.ts b/tests/entente-navigation.test.ts
+new file mode 100644
+index 0000000..66a1485 100644
+--- /dev/null
++++ b/tests/entente-navigation.test.ts
+@@ -0,0 +1,71 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { build } from "esbuild"
++import { createRequire } from "node:module"
++import { resolve } from "node:path"
++import { NextRequest } from "next/server"
++import { getUnavailableModule } from "../lib/module-availability"
++import { countLinkedAthletes, loadTerritorialProfile } from "../lib/territorial-profile"
++import { loadDashboardData } from "../lib/dashboard/data"
++
++test("modules : chemins directs et alias, frontières exactes et services partagés préservés", () => {
++  for(const path of ["/dashboard/competitions/C1", "/api/competitions/C1/participants", "/api/competitions-unites", "/equipes-nationales/N1", "/api/equipe-nationale-resultats", "/dashboard/documents/D1", "/api/activities", "/dashboard/parametres"])assert.ok(getUnavailableModule(path),path)
++  for(const path of ["/dashboard/athletes", "/api/affiliations/athlete", "/api/licences", "/api/dashboard", "/dashboard/competitions-autre-inexistant"])assert.equal(getUnavailableModule(path),undefined,path)
++})
++
++test("KPI entente : personnes uniques, affiliations effectives, aucune confusion de parents ou de zéros", async () => {
++  const calls: {sheet:string;range?:string}[] = []
++  const structure = {LIGUES:[{id_ligue:"01",nom_ligue:"Parent"}],ENTENTES:[{id_entente:"001",id_ligue:"01"}],CLUBS:[{id_club:"C1",id_entente:"001"},{id_club:"C2",id_entente:"autre"}],EQUIPES:[{id_equipe:"T1",id_club:"C1"},{id_equipe:"T2",id_club:"C1"},{id_equipe:"T3",id_club:"C2"}]}
++  const affiliation=(id:string,team="T1",start="2000-01-01",end="",status="SAF001")=>({id_athlete:id,id_equipe:team,date_debut:start,date_fin:end,id_statut_affiliation:status})
++  let failed=false
++  const source={batch:async({block}:{block:string})=>block==="structure"?structure:{},read:async({sheet,range}:{sheet:string;range?:string})=>{
++    calls.push({sheet,range});if(sheet==="ATHLETES"){if(failed)throw Error("offline");return [{id_athlete:"01"},{id_athlete:"1"},{id_athlete:"B"},{id_athlete:"C"}]}
++    if(sheet==="ATHLETE_AFFILIATIONS")return [affiliation("01"),affiliation("01","T2"),affiliation("1"),affiliation("B","T3"),affiliation("C","T1","2099-01-01"),affiliation("B","T1","2000-01-01","2001-01-01"),affiliation("C","T1","2000-01-01","","SAF002"),affiliation("absent")]
++    return []
++  }}
++  const profile=await loadTerritorialProfile("ententes","001",source as never)
++  assert.equal(profile.athleteCount,2)
++  assert.deepEqual(calls.find(call=>call.sheet==="ATHLETES"),{sheet:"ATHLETES",range:"A:A"})
++  failed=true;assert.equal((await loadTerritorialProfile("ententes","001",source as never)).athleteCount,null)
++  assert.equal(countLinkedAthletes(new Set(["01","1"]),[{id_athlete:"01"},{id_athlete:"1"}]),2)
++  assert.throws(()=>countLinkedAthletes(new Set(["01"]),[{id_athlete:"01"},{id_athlete:"01"}]))
++  assert.throws(()=>countLinkedAthletes(new Set(["01"]),[{nom:"Colonne déplacée"}]))
++})
++
++test("dashboard : aucun chargement des quatre blocs indisponibles", async () => {
++  const blocks:string[]=[]
++  const result=await loadDashboardData({batch:async({block}:{block:string})=>{blocks.push(block);return {}}} as never)
++  assert.ok(!blocks.some(block=>["competitions","equipeNationale","activities","documents"].includes(block)))
++  assert.deepEqual(result.errors,[])
++  assert.deepEqual(result.competitions,[])
++  assert.ok(blocks.includes("acteurs")&&blocks.includes("licences"))
++})
++
++test("proxy et garde réels : authentification/droits avant indisponibilité, aucun handler métier lancé", async () => {
++  const user={idUser:"U",typeUser:"ADMIN",estSuperAdmin:true,statut:"ACTIF",sessionVersion:1}
++  const state={ok:true,user,grants:[] as unknown[],scopeCalls:0}
++  const virtual:Record<string,string>={
++    "@/lib/auth/session-resolution":"export async function resolveSession(){const s=globalThis.__ententeNav;return s.ok?{ok:true,user:s.user,requiresActivation:false}:{ok:false,reason:'SESSION_REVOKED'}}",
++    "@/lib/auth/config":"export function sessionSecret(){return 'synthetic-only'}",
++    "@/lib/users/data":"export async function getUserById(){return null};export async function getAuthorizationsForUser(){return globalThis.__ententeNav.grants}",
++    "../users/data":"export async function getAuthorizationsForUser(){return globalThis.__ententeNav.grants}",
++    "../auth-session":"export async function getResolvedSession(){const s=globalThis.__ententeNav;return s.ok?{user:s.user,requiresActivation:false}:null}",
++    "../users/google-adapter":"export function createGoogleUsersSheetsAdapter(){return {}}",
++    "./scope-source":"export async function loadScopeIndex(){globalThis.__ententeNav.scopeCalls++;return null}",
++    "../audit/logger":"export async function writeAudit(){}",
++  }
++  const compiled=await build({stdin:{contents:'export {proxy} from "./proxy";export {protectedRoute} from "./lib/auth/guard";export {AUTH_COOKIE_NAME} from "./lib/auth-constants";',resolveDir:process.cwd(),loader:"ts"},bundle:true,write:false,platform:"node",format:"cjs",packages:"external",plugins:[{name:"fixtures",setup(b){b.onResolve({filter:/.*/},a=>a.path in virtual?{path:a.path,namespace:"fixture"}:undefined);b.onLoad({filter:/.*/,namespace:"fixture"},a=>({contents:virtual[a.path],loader:"js",resolveDir:process.cwd()}))}}]})
++  const global=globalThis as typeof globalThis&{__ententeNav?:typeof state};global.__ententeNav=state
++  const mod={exports:{} as {proxy:(r:NextRequest)=>Promise<Response>;protectedRoute:(fn:()=>Response)=>(r:Request)=>Promise<Response>;AUTH_COOKIE_NAME:string}}
++  try{
++    new Function("require","module","exports",compiled.outputFiles[0].text)(createRequire(resolve("package.json")),mod,mod.exports)
++    const request=(path:string,method="GET",session=true)=>new NextRequest("https://febaco.invalid"+path,{method,headers:{origin:"https://febaco.invalid",...(session?{cookie:mod.exports.AUTH_COOKIE_NAME+"=fixture"}:{})}})
++    assert.equal((await mod.exports.proxy(request("/dashboard/competitions", "GET",false))).headers.get("location"),"https://febaco.invalid/login")
++    const page=await mod.exports.proxy(request("/dashboard/competitions/C1"));assert.ok(page.headers.get("x-middleware-rewrite")?.includes("/dashboard/bientot-disponible?module=competitions"))
++    for(const method of ["GET","POST","PUT","DELETE"])assert.equal((await mod.exports.proxy(request("/api/competitions/C1",method))).status,503)
++    let executed=0;const handler=mod.exports.protectedRoute(()=>{executed++;return Response.json({})})
++    assert.equal((await handler(request("/api/competitions"))).status,503);assert.equal(executed,0);assert.equal(state.scopeCalls,0)
++    state.user={...user,estSuperAdmin:false};assert.equal((await handler(request("/api/competitions"))).status,403)
++    state.ok=false;assert.equal((await handler(request("/api/competitions"))).status,401)
++  }finally{delete global.__ententeNav}
++})
+diff --git a/scripts/verify-entente-navigation-ui.cjs b/scripts/verify-entente-navigation-ui.cjs
+new file mode 100644
+index 0000000..8586971 100644
+--- /dev/null
++++ b/scripts/verify-entente-navigation-ui.cjs
+@@ -0,0 +1,44 @@
++const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict')
++const root=path.resolve(__dirname,'..'),reference=path.resolve(root,'../fevoco-managment')
++const {webpack}=require('next/dist/compiled/webpack/webpack'),{chromium}=require(path.join(reference,'node_modules/@playwright/test'))
++const out=path.join(root,'.next/cache/entente-navigation-ui'),evidence=path.join(root,'docs/reprise-febaco-2026-11-24/entente-navigation-preuves')
++async function bundle(name, sourceRoot, entry) {
++  const dir = path.join(out, name); await fs.mkdir(dir, { recursive: true })
++  await fs.writeFile(path.join(dir, 'loader.cjs'), `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=function(s){return ts.transpileModule(s,{fileName:this.resourcePath,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText}`)
++  await fs.writeFile(path.join(dir, 'navigation.ts'), `export const useRouter=()=>({push:(p:string)=>location.href=p,back:()=>history.back(),refresh(){}});export const useParams=()=>({id:'01'});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`)
++  await fs.writeFile(path.join(dir, 'link.tsx'), `import React from 'react';export default function Link(p:any){return <a {...p}/>} `)
++  await fs.writeFile(path.join(dir, 'image.tsx'), 'import React from "react";export default function Image({priority,fill,...p}:any){return <img {...p}/>}');await fs.writeFile(path.join(dir, 'entry.tsx'), entry)
++  await new Promise((resolve, reject) => {
++    const compiler = webpack({ mode: 'development', devtool: false, entry: path.join(dir, 'entry.tsx'), output: { path: dir, filename: 'bundle.js' }, resolve: { alias: { '@': sourceRoot, 'react': path.join(root, 'node_modules/react'), 'react-dom': path.join(root, 'node_modules/react-dom'), 'next/image': path.join(dir, 'image.tsx'), 'next/navigation': path.join(dir, 'navigation.ts'), 'next/link': path.join(dir, 'link.tsx') }, extensions: ['.tsx', '.ts', '.js'] }, module: { rules: [{ test: /\.tsx?$/, use: path.join(dir, 'loader.cjs') }] } })
++    compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || new Error(stats.toString({ all: false, errors: true }))) : resolve()))
++  })
++  return fs.readFile(path.join(dir, 'bundle.js'))
++}
++async function main(){
++  await fs.mkdir(evidence,{recursive:true})
++  const target=await bundle('target',root,`import React from'react';import{createRoot}from'react-dom/client';import{Sidebar}from'@/components/dashboard/sidebar';import{TerritorialProfileView}from'@/components/dashboard/territorial-profile-view';import{ComingSoonPage}from'@/components/dashboard/coming-soon-page';import{unavailableModules}from'@/lib/module-availability';const q=new URLSearchParams(location.search),module=unavailableModules.find(m=>m.id===q.get('module'))||unavailableModules[0];createRoot(document.getElementById('root')!).render(q.has('nav')?<Sidebar/>:q.has('module')?<ComingSoonPage module={module}/>:<TerritorialProfileView kind="ententes" id="001" onBack={()=>{}}/>);`)
++  const ref=await bundle('reference',reference,`import React from'react';import{createRoot}from'react-dom/client';import{Sidebar}from'@/components/dashboard/sidebar';import{TooltipProvider}from'@/components/ui/tooltip';import{dashboardNavigation}from'@/lib/navigation';import{EntenteDetail}from'@/components/ententes/entente-detail';const entente={idEntente:'001',nomEntente:'Entente test',nomLigue:'Ligue parente test',idLigue:'01',statut:'actif',pseudoEntente:'ET'};createRoot(document.getElementById('root')!).render(<TooltipProvider>{new URLSearchParams(location.search).has('nav')?<div style={{height:'100vh'}}><Sidebar navigation={dashboardNavigation}/></div>:<EntenteDetail entente={entente as any} ligues={[]} clubs={[]} athletes={[]} onBack={()=>{}} onUpdated={()=>{}}/>}</TooltipProvider>);`)
++  const cssRoot=path.join(root,'.next/static'),css=(await Promise.all((await fs.readdir(cssRoot,{recursive:true})).filter(n=>n.endsWith('.css')).map(n=>fs.readFile(path.join(cssRoot,n),'utf8')))).join('\n')
++  const font=await fs.readFile(path.join(root,'app/login/fonts/geist-latin.woff2'),'base64')
++  const server=http.createServer(async(req,res)=>{try{
++    const url=new URL(req.url,'http://127.0.0.1'),pathname=url.pathname
++    if(pathname==='/bundle.js'||pathname==='/reference.js'){res.setHeader('Content-Type','text/javascript');return res.end(pathname==='/bundle.js'?target:ref)}
++    if(pathname==='/images/logo-febaco.png'||pathname==='/logo-fevoco.png'){res.setHeader('Content-Type','image/png');return res.end(await fs.readFile(path.join(pathname.includes('fevoco')?reference:root,'public',pathname)))}
++    if(pathname.startsWith('/_next/static/')){const file=path.resolve(cssRoot,pathname.slice('/_next/static/'.length));if(!file.startsWith(cssRoot+path.sep))throw Error('path');return res.end(await fs.readFile(file))}
++    res.setHeader('Content-Type','text/html; charset=utf-8');res.end(`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}@font-face{font-family:UiFixture;src:url(data:font/woff2;base64,${font})}body{--font-geist-sans:UiFixture;--font-sans:UiFixture;font-family:UiFixture,sans-serif}.bg-brand-gold{background:var(--primary)}.text-brand-gold{color:var(--primary)}</style></head><body><div id="root"></div><script src="${pathname==='/reference'?'/reference.js':'/bundle.js'}"></script></body></html>`)
++  }catch{res.statusCode=404;res.end()}})
++  await new Promise(resolve=>server.listen(3191,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true}),errors=[],results=[]
++  async function open(url,viewport={width:1440,height:1000}){const page=await browser.newPage({viewport,reducedMotion:'reduce'}),calls=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/**',async route=>{calls.push(route.request().url());if(new URL(route.request().url()).pathname==='/api/ententes/001')return route.fulfill({json:{entity:{id:'001',nom:'Entente test',statut:'ACTIF',sigle_entente:'ET',ligue:'Ligue parente test',ville:'Ville test'},ligue:{id:'01',nom:'Ligue parente test'},contacts:[],contactsAvailable:true,ententes:[],clubs:[{id:'C1',nom:'Club test',statut:'ACTIF'}],equipes:[{id:'T1',nom:'Équipe test',statut:'ACTIF'}],athleteCount:url.includes('unavailable')?null:2,canEdit:false}});throw Error('API inattendue '+route.request().url())});await page.goto('http://127.0.0.1:3191'+url);return{page,calls}}
++  try{
++    for(const [size,viewport] of [['desktop',{width:1440,height:1000}],['mobile',{width:390,height:844}]]){
++      const {page,calls}=await open('/',viewport);await page.getByText('Athlètes liés',{exact:true}).waitFor();const text=await page.locator('body').innerText();assert(text.includes('Ligue : Ligue parente test'));assert(text.includes('Pseudo'));assert(!text.includes('Sigle'));assert(text.includes('Coordonnées et contact'));for(const label of ['Téléphone','E-mail','Date de création','Date de reconnaissance','Observations'])assert(text.includes(label));assert(!text.includes('001'));assert.equal(await page.getByText('Informations générales',{exact:true}).locator('svg.lucide-shield').count(),1);assert((await page.getByText('Athlètes liés',{exact:true}).locator('..').innerText()).includes('2'));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(calls.length,1);await page.screenshot({path:path.join(evidence,`entente-${size}.png`),fullPage:true});await page.close();results.push({case:`entente-${size}`,passed:true})
++      const r=await open('/reference',viewport);await r.page.getByText('Informations générales',{exact:true}).waitFor();await r.page.screenshot({path:path.join(evidence,`reference-entente-${size}.png`),fullPage:true});await r.page.close()
++    }
++    const unavailable=await open('/?unavailable=1');await unavailable.page.getByText('Données momentanément indisponibles',{exact:true}).waitFor();await unavailable.page.close();results.push({case:'kpi-erreur-explicite',passed:true})
++    const nav=await open('/?nav=1');await nav.page.getByRole('navigation').waitFor();const text=await nav.page.getByRole('navigation').innerText();assert(text.indexOf('Licences')<text.indexOf('Compétitions'));assert(text.indexOf('Médecins')<text.indexOf('Officiels'));assert(text.lastIndexOf('Paramètres')>text.indexOf('Administration'));for(const name of ['Compétitions','Équipes nationales','Activités','Documents','Paramètres'])assert.equal(await nav.page.getByRole('link',{name:name+' — Bientôt disponible',exact:true}).getAttribute('aria-disabled'),'true');await nav.page.screenshot({path:path.join(evidence,'navigation-desktop.png'),fullPage:true});await nav.page.getByRole('button',{name:'Réduire la navigation'}).click();await nav.page.getByRole('link',{name:'Compétitions — Bientôt disponible',exact:true}).focus();await nav.page.keyboard.press('Enter');assert(nav.page.url().includes('nav=1'));assert.deepEqual(nav.calls,[]);await nav.page.screenshot({path:path.join(evidence,'navigation-reduite.png'),fullPage:true});await nav.page.close();results.push({case:'navigation-ordre-icones-indisponibilite-clavier',passed:true})
++    const rn=await open('/reference?nav=1');await rn.page.getByRole('navigation').waitFor();await rn.page.screenshot({path:path.join(evidence,'reference-navigation.png'),fullPage:true});await rn.page.close()
++    for(const id of ['competitions','national','activities','documents','settings']){const {page,calls}=await open('/?module='+id,{width:390,height:844});await page.getByRole('heading',{name:'Bientôt disponible',exact:true}).waitFor();assert.deepEqual(calls,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(evidence,`coming-soon-${id}.png`),fullPage:true});await page.close();results.push({case:'coming-soon-'+id,passed:true})}
++    assert.deepEqual(errors,[]);await fs.writeFile(path.join(evidence,'resultats.json'),JSON.stringify({scenarios:results.length,results,errors,scope:'Composants réels, API de fiche et navigation simulées, CSS du build FEBACO ; composants Entente et Sidebar FEVOCO réels en référence.'},null,2));console.log(JSON.stringify({passed:results.length,errors}))
++  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
++}
++main().catch(e=>{console.error(e);process.exitCode=1})

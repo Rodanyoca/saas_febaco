@@ -1,0 +1,10 @@
+ app/dashboard/clubs/[id]/page.tsx          |  566 +++-------------------------
+ app/api/_territorial-read.ts               |    4 
+ lib/territorial-profile.ts                 |    2 
+ lib/models.ts                              |    2 
+ tests/club-detail-location-version.test.ts |    2 
+ tests/territorial-read-api.test.ts         |    2 
+ lib/club-actors.ts                         |   80 ++++
+ tests/club-actors.test.ts                  |   45 ++
+ scripts/verify-club-detail-ui.cjs          |   37 ++
+ 9 files changed, 238 insertions(+), 502 deletions(-)

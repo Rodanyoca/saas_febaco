@@ -1,0 +1,143 @@
+{
+  "utc": "2026-11-27T18:35:35.904Z",
+  "environment": "real client components in local webpack harness; no Next server, proxy, RSC or real session; artificial delays, not real Google performance",
+  "scenarios": [
+    {
+      "name": "febaco-first-list",
+      "metrics": {
+        "firstUsefulMs": 701.2999999523163,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 701.2999999523163,
+        "mainLoadingEpisodes": 1,
+        "licenceLoadingEpisodes": 0,
+        "affiliationLoadingEpisodes": 0,
+        "prematureEmptyObserved": false,
+        "contentResets": 0,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 3
+    },
+    {
+      "name": "febaco-focus-visible",
+      "metrics": {
+        "firstUsefulMs": 727.2000000476837,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 1092.2000000476837,
+        "mainLoadingEpisodes": 2,
+        "licenceLoadingEpisodes": 0,
+        "affiliationLoadingEpisodes": 0,
+        "prematureEmptyObserved": false,
+        "contentResets": 1,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 5
+    },
+    {
+      "name": "febaco-detail-and-fixture-mutation",
+      "metrics": {
+        "firstUsefulMs": 512,
+        "firstLicenceDataMs": 1037.5999999046326,
+        "lastVisualChangeMs": 3636.5999999046326,
+        "mainLoadingEpisodes": 1,
+        "licenceLoadingEpisodes": 2,
+        "affiliationLoadingEpisodes": 1,
+        "prematureEmptyObserved": false,
+        "contentResets": 0,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 9
+    },
+    {
+      "name": "febaco-licence-summary",
+      "metrics": {
+        "firstUsefulMs": null,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 612.4000000953674,
+        "mainLoadingEpisodes": 0,
+        "licenceLoadingEpisodes": 1,
+        "affiliationLoadingEpisodes": 0,
+        "prematureEmptyObserved": false,
+        "contentResets": 0,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 1
+    },
+    {
+      "name": "febaco-slow-source",
+      "metrics": {
+        "firstUsefulMs": 2060.7000000476837,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 2060.7000000476837,
+        "mainLoadingEpisodes": 1,
+        "licenceLoadingEpisodes": 0,
+        "affiliationLoadingEpisodes": 0,
+        "prematureEmptyObserved": false,
+        "contentResets": 0,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 3
+    },
+    {
+      "name": "febaco-real-error-fixture",
+      "metrics": {
+        "firstUsefulMs": 952.7000000476837,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 952.7000000476837,
+        "mainLoadingEpisodes": 2,
+        "licenceLoadingEpisodes": 0,
+        "affiliationLoadingEpisodes": 0,
+        "prematureEmptyObserved": false,
+        "contentResets": 0,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 4
+    },
+    {
+      "name": "fevoco-client-list",
+      "metrics": {
+        "firstUsefulMs": 508.2000000476837,
+        "firstLicenceDataMs": null,
+        "lastVisualChangeMs": 950.5,
+        "mainLoadingEpisodes": 0,
+        "licenceLoadingEpisodes": 0,
+        "affiliationLoadingEpisodes": 0,
+        "prematureEmptyObserved": false,
+        "contentResets": 0,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 0
+    },
+    {
+      "name": "febaco-detail-focus",
+      "metrics": {
+        "firstUsefulMs": 460.5,
+        "firstLicenceDataMs": 997.9000000953674,
+        "lastVisualChangeMs": 2141.0999999046326,
+        "mainLoadingEpisodes": 1,
+        "licenceLoadingEpisodes": 1,
+        "affiliationLoadingEpisodes": 2,
+        "prematureEmptyObserved": false,
+        "contentResets": 0,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 8
+    },
+    {
+      "name": "febaco-controlled-remount",
+      "metrics": {
+        "firstUsefulMs": 736.2999999523163,
+        "firstLicenceDataMs": 1403.2999999523163,
+        "lastVisualChangeMs": 3171.699999809265,
+        "mainLoadingEpisodes": 4,
+        "licenceLoadingEpisodes": 2,
+        "affiliationLoadingEpisodes": 2,
+        "prematureEmptyObserved": false,
+        "contentResets": 3,
+        "loadingBlankLoadingObserved": false
+      },
+      "requests": 18
+    }
+  ],
+  "pageErrors": [],
+  "realGoogleCalls": 0
+}

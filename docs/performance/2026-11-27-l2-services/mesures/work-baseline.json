@@ -1,0 +1,54 @@
+{
+  "utc": "2026-11-27T18:55:32.588Z",
+  "realExternalCalls": 0,
+  "results": [
+    {
+      "scenario": "licence-history",
+      "variant": "before",
+      "names": 384,
+      "formatters": 384,
+      "logicalReads": 10,
+      "jsonBytes": 8293
+    },
+    {
+      "scenario": "affiliation-history",
+      "variant": "before",
+      "names": 768,
+      "formatters": 0,
+      "logicalReads": 7,
+      "jsonBytes": 1668
+    },
+    {
+      "scenario": "eligibility",
+      "variant": "before",
+      "names": 2,
+      "formatters": 769,
+      "logicalReads": 10,
+      "jsonBytes": 1016
+    },
+    {
+      "scenario": "licence-history",
+      "variant": "after",
+      "names": 384,
+      "formatters": 384,
+      "logicalReads": 10,
+      "jsonBytes": 8293
+    },
+    {
+      "scenario": "affiliation-history",
+      "variant": "after",
+      "names": 768,
+      "formatters": 0,
+      "logicalReads": 7,
+      "jsonBytes": 1668
+    },
+    {
+      "scenario": "eligibility",
+      "variant": "after",
+      "names": 2,
+      "formatters": 769,
+      "logicalReads": 10,
+      "jsonBytes": 1016
+    }
+  ]
+}

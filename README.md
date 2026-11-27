@@ -1,35 +1,45 @@
-# v0-febaco-rdc
+# FEBACO Management
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [v0](https://v0.app).
+Application de gestion des structures territoriales, acteurs, affiliations,
+licences, compétitions, équipes nationales, activités et documents de la
+FEBACO.
 
-## Built with v0
+## Documentation
 
-This repository is linked to a [v0](https://v0.app) project. You can continue developing by visiting the link below -- start new chats to make changes, and v0 will push commits directly to this repo. Every merge to `main` will automatically deploy.
+La [documentation de référence](./docs/README.md) décrit le code présent dans
+le dépôt et indique les règles qui restent à confirmer. Pour démarrer :
 
-[Continue working on v0 →](https://v0.app/chat/projects/prj_HwA6Ja0VaYL1bI1KAnUD0hXoVlQF)
+| Domaine | Guide |
+|---|---|
+| Architecture, données et intégrations | [Architecture et données](./docs/architecture-et-donnees.md) |
+| Comptes, droits et périmètres | [Sécurité et accès](./docs/securite-et-acces.md) |
+| Ligues, ententes, clubs et équipes | [Structure territoriale](./docs/modules/structure-territoriale.md) |
+| Acteurs, affiliations et licences | [Acteurs, affiliations et licences](./docs/modules/acteurs-affiliations-licences.md) |
+| Compétitions et résultats | [Compétitions](./docs/modules/competitions.md) |
+| Équipes nationales | [Équipes nationales](./docs/modules/equipes-nationales.md) |
+| Activités et documents | [Activités et documents](./docs/modules/activites-et-documents.md) |
+| Commandes, configuration et vérifications | [Exploitation et qualité](./docs/exploitation-et-qualite.md) |
+| Divergences et décisions métier ouvertes | [Écarts et décisions à confirmer](./docs/ecarts-et-decisions.md) |
 
-## Getting Started
+Les documents antérieurs sont conservés dans
+[`docs/archive/`](./docs/archive/README.md). Ils sont historiques et ne
+constituent pas tous une description à jour de l’application.
 
-First, run the development server:
+## Développement local
 
-```bash
+Depuis la racine du dépôt, installer les dépendances verrouillées puis démarrer
+le serveur :
+
+```powershell
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Le projet utilise Next.js et TypeScript. Les scripts de test, de vérification
+et les noms des variables d’environnement attendues sont décrits dans
+[Exploitation et qualité](./docs/exploitation-et-qualite.md). Les intégrations
+Google nécessitent une configuration propre à l’environnement. Ne partagez
+jamais de secrets ou de valeurs `.env.local` dans la documentation ou le dépôt.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-## Learn More
-
-To learn more, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
-
-<a href="https://v0.app/chat/api/kiro/clone/mesutarso/v0-febaco-rdc" alt="Open in Kiro"><img src="https://pdgvvgmkdvyeydso.public.blob.vercel-storage.com/open%20in%20kiro.svg?sanitize=true" /></a>
+Les commandes qui écrivent dans des classeurs ou dossiers Google de production
+doivent faire l’objet d’une approbation et d’un plan opératoire vérifié.

@@ -1,0 +1,14 @@
+{
+  "recordedAtUtc": "2026-11-26T19:37:39.744Z",
+  "liveVersionVerified": false,
+  "cliInstalled": true,
+  "projectLinkPresentInFebaco": false,
+  "authenticationCheck": "vercel.cmd whoami returned VERCEL_UNAVAILABLE; authentication and scope not established",
+  "exactObservationUtc": "not captured separately; during this study on 2026-11-26",
+  "productionTrafficGenerated": false,
+  "metricsQueries": 0,
+  "observabilityPlusQueries": 0,
+  "logsExported": false,
+  "historicalEvidence": "see registry, not current deployment verification",
+  "limitation": "No current project/team/alias/SHA/deployment mapping attested; no login, link, offer change or retry of paid query performed"
+}

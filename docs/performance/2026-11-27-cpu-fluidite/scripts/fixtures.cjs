@@ -1,0 +1,11 @@
+// Deterministic synthetic cells, generated outside measurements; no real identities.
+function fixture(n=128){const d={ATHLETES:[],ATHLETE_AFFILIATIONS:[],ATHLETE_LICENCES:[],EQUIPES:[],CLUBS:[],ENTENTES:[],LIGUES:[],SAISON:[],STATUT_LICENCE:[{id_statut_licence:'STL001',nom_statut_licence:'ACTIVE'},{id_statut_licence:'STL002',nom_statut_licence:'EXPIREE'}],STATUTS_AFFILIATION:[{id_statut_affiliation:'SAF001',nom_statut_affiliation:'ACTIF'},{id_statut_affiliation:'SAF002',nom_statut_affiliation:'TERMINE'}],SEXES:[{id_sexe:'SEX001',nom_sexe:'MASCULIN'},{id_sexe:'SEX002',nom_sexe:'FEMININ'}],CATEGORIES_AGE:[{id_categorie_age:'CA1',nom_categorie_age:'Toutes',age_min:'0',age_max:'100'}],PARAMETRES_SYSTEME:[{cle_parametre:'SAISON_COURANTE',valeur_parametre:'S3'}]};
+ for(let i=1;i<=2;i++)d.LIGUES.push({id_ligue:'L'+i,nom_ligue:'Ligue synthétique '+i});
+ for(let i=1;i<=4;i++)d.ENTENTES.push({id_entente:'E'+i,nom_entente:'Entente synthétique '+i,id_ligue:'L'+(i%2+1)});
+ for(let i=1;i<=16;i++){const id=String(i).padStart(4,'0');d.CLUBS.push({id_club:id,nom_club:'Club synthétique '+id,id_entente:'E'+(i%4+1)});d.EQUIPES.push({id_equipe:'T'+i,nom_equipe:'Équipe synthétique '+i,id_club:id})}
+ for(let i=1;i<=4;i++)d.SAISON.push({id_saison:'S'+i,nom_saison:String(2023+i),statut:'ACTIVE',id_statut_saison:'SSA001',date_debut:'202'+(3+i)+'-01-01',date_fin:'202'+(3+i)+'-12-31'});
+ for(let i=0;i<n;i++){const id='SYN-'+String(i).padStart(6,'0');d.ATHLETES.push({id_athlete:id,nom_complet:['Alpha','Élodie','Zulu','Alpha'][i%4]+' synthétique '+Math.floor(i/4),id_sexe:i%2?'SEX001':'SEX002',date_naissance:'2000-02-29',statut:'ACTIF',id_national:'000'+i,id_fiba:'F-'+i,telephone:'',email:'',observations:'Fixture sans personne réelle'});
+  for(let j=1;j<=3;j++){const aff='AF-'+i+'-'+j;d.ATHLETE_AFFILIATIONS.push({id_affiliation_athlete:aff,id_athlete:id,id_equipe:'T'+(i%16+1),date_debut:j===3?'2026-01-01':'202'+(3+j)+'-01-01',date_fin:j===3?'':'202'+(3+j)+'-12-31',id_statut_affiliation:j===3?'SAF001':'SAF002'});d.ATHLETE_LICENCES.push({id_licence:'LIC-'+i+'-'+j,id_athlete:id,id_affiliation_athlete:aff,id_saison:'S'+j,numero_licence:'00'+String(i),date_delivrance:j===3?'2026-01-02':'202'+(3+j)+'-01-02',id_statut_licence:j===3?'STL001':'STL002',observations:''})}}
+ return d;
+}
+module.exports={fixture};

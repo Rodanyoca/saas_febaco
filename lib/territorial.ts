@@ -1,4 +1,5 @@
 import { readSheetRows, writeSheetRowByHeaders, type SheetRow } from "@/lib/google-sheets"
+import { formatDateForSheet } from "@/lib/compact-date"
 
 export type TerritorialKind = "ligues" | "ententes" | "clubs" | "equipes"
 export type FieldErrors = Record<string, string>
@@ -35,6 +36,13 @@ export function validateTerritorialInput(kind: TerritorialKind, body: unknown): 
   const source = body && typeof body === "object" ? body as Record<string,unknown> : {}
   const values = Object.fromEntries(allowedFields[kind].map((field) => [field, clean(source[field])]))
   const errors: FieldErrors = {}
+  for (const field of Object.keys(values).filter(key => key.startsWith("date_"))) {
+    if (!values[field]) continue
+    try {
+      if (!/^(?:\d{4}-\d{2}-\d{2}|\d{8}|\d{2}\/\d{2}\/\d{4})$/.test(values[field])) throw new Error("format")
+      values[field] = formatDateForSheet(values[field])
+    } catch { errors[field] = "Date civile invalide." }
+  }
   for (const field of territorialConfig[kind].required) if (!values[field]) errors[field] = "Ce champ est obligatoire."
   if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = "Adresse e-mail invalide."
   if (values.année_creation && !/^\d{4}$/.test(values.année_creation)) errors.année_creation = "Année invalide."
@@ -64,53 +72,57 @@ export function generateTerritorialId(kind: TerritorialKind, rows: SheetRow[], v
   return `${parent}${String(next).padStart(2, "0")}`
 }
 
-async function requireExisting(sheet: string, idHeader: string, id: string, field: string) {
-  const rows = await readSheetRows({ block: "structure", sheet, range: "A:ZZ" })
+async function requireExisting(sheet: string, idHeader: string, id: string, field: string, read = readSheetRows) {
+  const rows = await read({ block: "structure", sheet, range: "A:ZZ", fresh: true })
   if (!rows.some((row) => clean(row[idHeader]) === id)) throw new TerritorialError("PARENT_INTROUVABLE", "Le parent sélectionné n’existe pas.", 422, { [field]: "Sélection introuvable." })
 }
 
-async function requireReference(sheet: string, id: string, field: string) {
+async function requireReference(sheet: string, id: string, field: string, read = readSheetRows) {
   if (!id) return
   let rows: SheetRow[]
-  try { rows = await readSheetRows({ block: "referentiel", sheet, range: "A:F" }) }
+  try { rows = await read({ block: "referentiel", sheet, range: "A:F" }) }
   catch { throw new TerritorialError("REFERENTIEL_INDISPONIBLE", `Le référentiel ${sheet} est indisponible.`, 503, { [field]: "Liste indisponible." }) }
   const idHeader = Object.keys(rows[0] ?? {}).find((key) => key.startsWith("id_"))
   if (!idHeader || !rows.some((row) => clean(row[idHeader]) === id)) throw new TerritorialError("REFERENCE_INVALIDE", "Une valeur de référentiel est invalide.", 422, { [field]: "Valeur inconnue." })
 }
 
-export async function mutateTerritorial(kind: TerritorialKind, mode: "create"|"update", body: unknown, id?: string) {
+export async function mutateTerritorial(kind: TerritorialKind, mode: "create"|"update", body: unknown, id?: string, deps = { read: readSheetRows, write: writeSheetRowByHeaders }) {
   const config = territorialConfig[kind]
   const { values, errors } = validateTerritorialInput(kind, body)
   if (Object.keys(errors).length) throw new TerritorialError("VALIDATION", "Veuillez corriger les champs indiqués.", 422, errors)
 
-  const rows = await readSheetRows({ block: "structure", sheet: config.sheet, range: "A:ZZ" })
+  const rows = await deps.read({ block: "structure", sheet: config.sheet, range: "A:ZZ", fresh: true })
   const entityId = mode === "create" ? generateTerritorialId(kind, rows, values) : clean(id)
   if (!entityId) throw new TerritorialError("INTROUVABLE", "Identifiant manquant.", 404)
   const current = mode === "update" ? rows.find((row) => clean(row[config.id]) === entityId) : undefined
+  if (mode === "update" && rows.filter(row => clean(row[config.id]) === entityId).length > 1) throw new TerritorialError("CLE_DUPLIQUEE", "Identifiant ambigu : modification refusée.", 409)
   if (mode === "update" && !current) throw new TerritorialError("INTROUVABLE", "L’élément demandé n’existe pas.", 404)
 
-  if (kind === "ententes") await requireExisting("LIGUES", "id_ligue", values.id_ligue, "id_ligue")
-  if (kind === "clubs") await requireExisting("ENTENTES", "id_entente", values.id_entente, "id_entente")
-  if (kind === "equipes") await requireExisting("CLUBS", "id_club", values.id_club, "id_club")
-  for (const [field, sheet] of Object.entries(config.refs)) if (!current || clean(current[field]) !== values[field]) await requireReference(sheet, values[field], field)
-  if (kind === "ententes" && values.id_ville && (!current || clean(current.id_ville) !== values.id_ville)) await requireReference("VILLES", values.id_ville, "id_ville")
+  if (kind === "ententes") await requireExisting("LIGUES", "id_ligue", values.id_ligue, "id_ligue", deps.read)
+  if (kind === "clubs") await requireExisting("ENTENTES", "id_entente", values.id_entente, "id_entente", deps.read)
+  if (kind === "equipes") await requireExisting("CLUBS", "id_club", values.id_club, "id_club", deps.read)
+  for (const [field, sheet] of Object.entries(config.refs)) if (!current || clean(current[field]) !== values[field]) await requireReference(sheet, values[field], field, deps.read)
+  if (kind === "ententes" && values.id_ville && (!current || clean(current.id_ville) !== values.id_ville)) await requireReference("VILLES", values.id_ville, "id_ville", deps.read)
   if (mode === "update" && kind === "ententes") {
     if (current && current.id_ligue !== values.id_ligue) {
-      const clubs = await readSheetRows({ block: "structure", sheet: "CLUBS", range: "A:H" })
+      const clubs = await deps.read({ block: "structure", sheet: "CLUBS", range: "A:H", fresh: true })
       if (clubs.some((club) => clean(club.id_entente) === entityId)) throw new TerritorialError("RELATION_INCOHERENTE", "Cette entente possède des clubs et ne peut pas changer de ligue.", 409, { id_ligue: "Changement impossible tant que des clubs sont rattachés." })
     }
   }
   if (kind === "ententes" && !values.code_entente) values.code_entente = entityId.slice(values.id_ligue.length)
 
   try {
-    const row = await writeSheetRowByHeaders({ block: "structure", sheet: config.sheet, idHeader: config.id, id: entityId, values, mode })
+    // The Sheets adapter normalizes physical headers; use its canonical key for the accented UI field.
+    const writeValues = { ...values }
+    if (kind === "ligues") { writeValues.annee_creation = writeValues.année_creation; delete writeValues.année_creation }
+    const row = await deps.write({ block: "structure", sheet: config.sheet, idHeader: config.id, id: entityId, values: writeValues, mode })
     return { id: entityId, ...row }
   } catch (error) {
     const code = error instanceof Error ? error.message : ""
     if (code === "IDENTIFIANT_DUPLIQUE") throw new TerritorialError(code, "Cet identifiant existe déjà.", 409)
     if (code === "INTROUVABLE") throw new TerritorialError(code, "L’élément demandé n’existe pas.", 404)
     if (code.startsWith("SCHEMA_INDISPONIBLE")) {
-      const field = code.split(":")[1]
+      const rawField = code.split(":")[1], field = rawField === "annee_creation" ? "année_creation" : rawField
       throw new TerritorialError("SCHEMA_INDISPONIBLE", "Le schéma Google Sheets ne permet pas d’enregistrer un des champs renseignés.", 422, field ? { [field]: "Cette colonne est absente du classeur." } : undefined)
     }
     throw new TerritorialError("SERVICE_INDISPONIBLE", "L’écriture est temporairement indisponible.", 503)

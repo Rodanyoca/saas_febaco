@@ -1,0 +1,128 @@
+{
+  "utc": "2026-11-27T18:34:31.387Z",
+  "checks": [
+    {
+      "name": "services et prototypes : équivalence sur scénarios limites",
+      "passed": true,
+      "variants": 5,
+      "scopes": 3,
+      "ids": 2,
+      "comparisons": 90,
+      "network": 0
+    },
+    {
+      "name": "API Athlètes réelle : liste et détail, saison et licence ensemble",
+      "passed": true,
+      "listReads": [
+        {
+          "sheet": "ATHLETES",
+          "range": "A:ZZ",
+          "fresh": false
+        },
+        {
+          "sheet": "CATEGORIES_AGE",
+          "range": "A:F",
+          "fresh": false
+        },
+        {
+          "batch": true,
+          "sheets": [
+            "SAISON",
+            "PARAMETRES_SYSTEME"
+          ],
+          "fresh": true
+        },
+        {
+          "sheet": "ATHLETE_LICENCES",
+          "range": "A:ZZ",
+          "fresh": false
+        }
+      ],
+      "detailReads": [
+        {
+          "sheet": "ATHLETES",
+          "range": "A:ZZ",
+          "fresh": false
+        },
+        {
+          "sheet": "CATEGORIES_AGE",
+          "range": "A:F",
+          "fresh": false
+        }
+      ],
+      "security": "separately simulated, not timed"
+    },
+    {
+      "name": "panne de source conservée en erreur, pas de succès vide",
+      "passed": true,
+      "network": 0
+    },
+    {
+      "name": "mutation mémoire : une licence, relecture et doublon bloqué",
+      "passed": true,
+      "writesInMemory": 1,
+      "googleWrites": 0,
+      "freshLogicalReads": 5
+    },
+    {
+      "name": "cache brut réel : froid, chaud, concurrence, TTL, invalidation en vol",
+      "passed": true,
+      "mockSdkCalls": 5,
+      "realExternalCalls": 0,
+      "sameKeyColdCoalesced": true,
+      "warmExtraCalls": 0,
+      "ttlExpiryExtraCalls": 1,
+      "invalidationInFlightReinsertsOld": true,
+      "freshMayJoinPendingOrdinary": true,
+      "singleVsBatchConcurrentCalls": 2
+    },
+    {
+      "name": "sécurité : annuaire sans repli périmé et fenêtre depuis début de lecture",
+      "passed": true,
+      "coalescedLoads": 1,
+      "expiredOutageRejected": true,
+      "slowSnapshotRejected": true
+    },
+    {
+      "name": "gardes réels : absence de session, absence de droits, source en panne",
+      "passed": true,
+      "businessReads": 0,
+      "googleWrites": 0
+    },
+    {
+      "name": "dashboard réel : aucune lecture métier des blocs indisponibles",
+      "passed": true,
+      "logicalBatches": 5,
+      "logicalRanges": 18,
+      "blocks": [
+        "structure",
+        "acteurs",
+        "affiliations",
+        "licences",
+        "referentiel"
+      ],
+      "realExternalCalls": 0
+    },
+    {
+      "name": "club sans relation : pas de population identité ni licence chargée",
+      "passed": true,
+      "logicalBatches": 1,
+      "identityOrLicenceReads": 0
+    },
+    {
+      "name": "périmètres réels : ligue et entente sans fuite de population",
+      "passed": true,
+      "territorialFilters": "real filterTerritorialRows, services and synthetic rows",
+      "realSession": false
+    },
+    {
+      "name": "résolution de session réelle : actif, désactivé, révoqué, source en panne",
+      "passed": true,
+      "cookiesWritten": 0,
+      "network": 0,
+      "tokenExported": false
+    }
+  ],
+  "passed": 11,
+  "realExternalCalls": 0
+}

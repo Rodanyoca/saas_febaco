@@ -1,0 +1,10 @@
+﻿{
+    "observedAtUtc":  "2026-11-27T18:37:54.7327044Z",
+    "command":  "vercel.cmd whoami",
+    "exitCode":  1,
+    "result":  "NETWORK_OR_SANDBOX_UNAVAILABLE",
+    "projectVerified":  false,
+    "deploymentVerified":  false,
+    "cpuMetricQueries":  0,
+    "secretsExported":  false
+}

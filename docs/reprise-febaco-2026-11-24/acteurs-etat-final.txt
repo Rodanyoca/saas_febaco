@@ -1,0 +1,142 @@
+﻿ D .env.example
+ D .env.local.example
+ D CONTEXT.md
+ M README.md
+ M app/api/arbitres/route.ts
+ M app/api/athletes/route.ts
+ M app/api/clubs/[id]/route.ts
+ M app/api/clubs/route.ts
+ M app/api/coachs/route.ts
+ D app/api/competitions/[id]/close/route.ts
+ D app/api/dashboard/data-quality/issues/route.ts
+ D app/api/dashboard/data-quality/route.ts
+ M app/api/ententes/[id]/route.ts
+ M app/api/ententes/route.ts
+ M app/api/ligues/[id]/route.ts
+ M app/api/ligues/route.ts
+ M app/api/medecins/route.ts
+ M app/api/officiels/route.ts
+ M app/dashboard/arbitres/[id]/page.tsx
+ M app/dashboard/arbitres/page.tsx
+ M app/dashboard/athletes/[id]/page.tsx
+ M app/dashboard/athletes/page.tsx
+ M app/dashboard/autres/[id]/page.tsx
+ M app/dashboard/autres/page.tsx
+ M app/dashboard/clubs/[id]/page.tsx
+ M app/dashboard/coachs/[id]/page.tsx
+ M app/dashboard/coachs/page.tsx
+ M app/dashboard/competitions/[id]/page.tsx
+ M app/dashboard/competitions/page.tsx
+ M app/dashboard/ententes/[id]/page.tsx
+ M app/dashboard/ligues/[id]/page.tsx
+ M app/dashboard/medecins/[id]/page.tsx
+ M app/dashboard/medecins/page.tsx
+ M app/dashboard/officiels/[id]/page.tsx
+ M app/dashboard/officiels/page.tsx
+ M app/login/login-client.tsx
+ M app/login/login.module.css
+ M app/login/page.tsx
+ M components/dashboard/actor-editor.tsx
+ M components/dashboard/competition-distinctions-panel.tsx
+ M components/dashboard/competition-events-panel.tsx
+ M components/dashboard/competition-participants-panel.tsx
+ M components/dashboard/competition-people-panel.tsx
+ M components/dashboard/competition-play-panel.tsx
+ D components/dashboard/competition-progress.tsx
+ M components/dashboard/competition-structure-panel.tsx
+ D components/dashboard/data-quality-section.tsx
+ M components/dashboard/data-table.tsx
+ M components/dashboard/territorial-manager.tsx
+ D docs/acteurs-implementation.md
+ D docs/audits/google-request-primary-sources.md
+ D docs/audits/google-requests.md
+ D docs/auth-febaco-migration.md
+ D docs/cahier-des-charges-competitions.md
+ D docs/cahier-des-charges-structure-territoriale.md
+ D docs/competition-intervenants-validite.md
+ D docs/competitions-consultation-creation.md
+ D docs/competitions-snds-implementation.md
+ D docs/google-sheets-mappings.md
+ D docs/licences-acteurs.md
+ D docs/licences-athletes.md
+ D docs/licences-implementation.md
+ D docs/medias-implementation.md
+ D docs/structure-territoriale-analysis.md
+ D docs/structure-territoriale-implementation.md
+ M febaco-reference.code-workspace
+ M lib/actors.ts
+ M lib/competition-catalog.ts
+ M lib/competition-distinctions.ts
+ D lib/competition-lifecycle.ts
+ M lib/competition-participants.ts
+ M lib/competition-people.ts
+ M lib/competition-phase-units.ts
+ M lib/competition-play.ts
+ M lib/competition-structure.ts
+ M lib/competitions.ts
+ D lib/data-quality/cache-version.ts
+ D lib/data-quality/engine.ts
+ D lib/data-quality/rules.ts
+ D lib/data-quality/service.ts
+ D lib/data-quality/types.ts
+ M lib/google-sheets.ts
+ M lib/models.ts
+ M lib/territorial-client.ts
+ M lib/territorial.ts
+ M package-lock.json
+ M scripts/benchmark-athlete-sort.ts
+ M tests/actor-detail-licences.test.ts
+ M tests/actors.test.ts
+ D tests/competition-lifecycle.test.ts
+ M tests/competition-participants.test.ts
+ M tests/competition-play.test.ts
+ M tests/competitions-create.test.ts
+ D tests/data-quality-engine.test.ts
+ D tests/data-quality-sources.test.ts
+ M tests/entente-detail-compilation.test.ts
+ M tests/entente-detail-ville.test.ts
+ M tests/ligue-athlete-indicator.test.ts
+ M tests/ligue-dates.test.ts
+ M tests/ligue-detail-ville.test.ts
+ M tests/team-name-refresh.test.ts
+?? app/api/_territorial-read.ts
+?? app/api/competitions/[id]/participants/[participationId]/
+?? app/login/fonts/
+?? components/dashboard/actor-license-history-table.tsx
+?? components/dashboard/actor-mobile-card.tsx
+?? components/dashboard/coach-licenses-panel.tsx
+?? components/dashboard/structure-contacts.tsx
+?? components/dashboard/territorial-profile-view.tsx
+?? debug.log
+?? docs/README.md
+?? docs/architecture-et-donnees.md
+?? docs/archive/
+?? docs/ecarts-et-decisions.md
+?? docs/exploitation-et-qualite.md
+?? docs/modules/
+?? docs/reprise-febaco-2026-11-24/
+?? docs/securite-et-acces.md
+?? lib/actor-presentation.ts
+?? lib/coach-licence-index.ts
+?? lib/competition-edition.ts
+?? lib/competition-participation-edit.ts
+?? lib/competition-result-rules.ts
+?? lib/data-table-view.ts
+?? lib/territorial-profile.ts
+?? scripts/activate-febaco-admin.ps1
+?? scripts/benchmark-athlete-id.ts
+?? scripts/reset-febaco-users.ts
+?? scripts/verify-actors-ui.cjs
+?? scripts/verify-login-ui.cjs
+?? scripts/verify-territorial-ui.cjs
+?? tests/actor-harmonisation.test.ts
+?? tests/arbitres-list-licences.test.ts
+?? tests/athletes-id-api.test.ts
+?? tests/coach-licence-index.test.ts
+?? tests/coachs-list-licences.test.ts
+?? tests/competition-edition.test.ts
+?? tests/competition-participation-edit.test.ts
+?? tests/medecins-list-licences.test.ts
+?? tests/officiels-list-licences.test.ts
+?? tests/territorial-profile.test.ts
+?? tests/territorial-read-api.test.ts

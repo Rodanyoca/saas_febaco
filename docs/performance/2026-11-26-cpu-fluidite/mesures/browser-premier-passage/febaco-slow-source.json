@@ -1,0 +1,97 @@
+{
+  "name": "febaco-slow-source",
+  "injectedDelayMs": 1600,
+  "noEarlyUnavailable": true,
+  "requests": [
+    {
+      "path": "/api/auth/me",
+      "query": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/athletes",
+      "query": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/acteurs/referentiels",
+      "query": "?kind=athletes",
+      "method": "GET"
+    }
+  ],
+  "trace": {
+    "events": [
+      {
+        "t": 326.2000000476837,
+        "type": "fetch-start",
+        "path": "/api/auth/me",
+        "query": "",
+        "method": "GET"
+      },
+      {
+        "t": 328.5,
+        "type": "fetch-start",
+        "path": "/api/athletes",
+        "query": "",
+        "method": "GET"
+      },
+      {
+        "t": 389.7000000476837,
+        "type": "fetch-response",
+        "path": "/api/auth/me",
+        "status": 200
+      },
+      {
+        "t": 395.7999999523163,
+        "type": "fetch-start",
+        "path": "/api/acteurs/referentiels",
+        "query": "?kind=athletes",
+        "method": "GET"
+      },
+      {
+        "t": 403.5,
+        "type": "fetch-response",
+        "path": "/api/acteurs/referentiels",
+        "status": 200
+      },
+      {
+        "t": 1984.5999999046326,
+        "type": "fetch-response",
+        "path": "/api/athletes",
+        "status": 200
+      }
+    ],
+    "states": [
+      {
+        "t": 388.09999990463257,
+        "mainLoading": true,
+        "data": false,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 2043.7000000476837,
+        "mainLoading": false,
+        "data": true,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      }
+    ]
+  },
+  "metrics": {
+    "firstUsefulMs": 2043.7000000476837,
+    "firstLicenceDataMs": null,
+    "lastVisualChangeMs": 2043.7000000476837,
+    "mainLoadingEpisodes": 1,
+    "licenceLoadingEpisodes": 0,
+    "prematureEmptyObserved": false
+  }
+}

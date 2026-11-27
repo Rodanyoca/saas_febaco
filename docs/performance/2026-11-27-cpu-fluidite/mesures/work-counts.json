@@ -1,0 +1,61 @@
+{
+  "utc": "2026-11-26T19:43:36.928Z",
+  "notTimed": true,
+  "realExternalCalls": 0,
+  "results": [
+    {
+      "scenario": "licence-history",
+      "prototype": false,
+      "nameFieldAccesses": 3072,
+      "dateTimeFormatConstructions": 3072,
+      "logicalReads": 10,
+      "jsonBytes": 8293,
+      "historyApiJsonBytes": 1902
+    },
+    {
+      "scenario": "affiliation-history",
+      "prototype": false,
+      "nameFieldAccesses": 6144,
+      "dateTimeFormatConstructions": 0,
+      "logicalReads": 7,
+      "jsonBytes": 1668,
+      "historyApiJsonBytes": null
+    },
+    {
+      "scenario": "eligibility",
+      "prototype": false,
+      "nameFieldAccesses": 2,
+      "dateTimeFormatConstructions": 6145,
+      "logicalReads": 10,
+      "jsonBytes": 1016,
+      "historyApiJsonBytes": null
+    },
+    {
+      "scenario": "licence-history",
+      "prototype": true,
+      "nameFieldAccesses": 3,
+      "dateTimeFormatConstructions": 3,
+      "logicalReads": 10,
+      "jsonBytes": 8293,
+      "historyApiJsonBytes": 1902
+    },
+    {
+      "scenario": "affiliation-history",
+      "prototype": true,
+      "nameFieldAccesses": 6,
+      "dateTimeFormatConstructions": 0,
+      "logicalReads": 7,
+      "jsonBytes": 1668,
+      "historyApiJsonBytes": null
+    },
+    {
+      "scenario": "eligibility",
+      "prototype": true,
+      "nameFieldAccesses": 2,
+      "dateTimeFormatConstructions": 7,
+      "logicalReads": 10,
+      "jsonBytes": 1016,
+      "historyApiJsonBytes": null
+    }
+  ]
+}

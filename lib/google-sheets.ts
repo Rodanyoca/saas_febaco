@@ -1,14 +1,14 @@
 import { getSheetsReadClient, getSheetsWriteClient } from "@/lib/google-clients";
 import { executeGoogleRequest, getGoogleRequestConfig, GoogleRequestError } from "@/lib/google-request";
-import { invalidateDataQualityRevision } from "@/lib/data-quality/cache-version";
 import { scopeReadRows } from "@/lib/auth/data-context";
 
 const SHEETS_REQUEST_TIMEOUT_MS = getGoogleRequestConfig().timeoutMs;
 const readCache = new Map<string, { expiresAt: number; value: unknown[][] }>();
 const pendingReads = new Map<string, Promise<unknown[][]>>();
-const pendingBatchReads = new Map<string, Promise<Record<string, unknown[][]>>>();
+const sheetGenerations = new Map<string, number>();
+const latestReads = new Map<string, object>();
 const sheetCacheMetrics = { hits: 0, misses: 0, coalesced: 0, staleFallbacks: 0 };
-type QueuedRead = { block: SheetBlock; spreadsheetId: string; sheet: string; range: string; cacheKey: string; stale?: unknown[][]; resolve: (value: unknown[][]) => void; reject: (reason: unknown) => void };
+type QueuedRead = { block: SheetBlock; spreadsheetId: string; sheet: string; range: string; cacheKey: string; generation: number; token: object; fresh: boolean; stale?: unknown[][]; resolve: (value: unknown[][]) => void; reject: (reason: unknown) => void };
 const queuedReads = new Map<string, QueuedRead[]>();
 
 export type SheetBlock =
@@ -201,6 +201,14 @@ function storeReadCache(key: string, block: SheetBlock, value: unknown[][]) {
   readCache.set(key, { expiresAt: Date.now() + cacheTtl(block), value });
 }
 
+function sheetSourceKey(spreadsheetId: string, sheet: string) {
+  return `${spreadsheetId}:${sheet.toLowerCase()}`;
+}
+
+function currentGeneration(spreadsheetId: string, sheet: string) {
+  return sheetGenerations.get(sheetSourceKey(spreadsheetId, sheet)) ?? 0;
+}
+
 async function flushQueuedReads(groupKey: string) {
   const entries = queuedReads.get(groupKey) ?? [];
   queuedReads.delete(groupKey);
@@ -213,19 +221,20 @@ async function flushQueuedReads(groupKey: string) {
     }, { timeout: SHEETS_REQUEST_TIMEOUT_MS }));
     entries.forEach((entry, index) => {
       const values = response.data.valueRanges?.[index]?.values ?? [];
-      storeReadCache(entry.cacheKey, entry.block, values);
+      if (currentGeneration(entry.spreadsheetId, entry.sheet) === entry.generation && latestReads.get(entry.cacheKey) === entry.token)
+        storeReadCache(entry.cacheKey, entry.block, values);
       entry.resolve(values);
     });
   } catch (error) {
     entries.forEach((entry) => {
-      if (isQuotaError(error) && entry.stale) { sheetCacheMetrics.staleFallbacks += 1; entry.resolve(entry.stale); }
+      if (!entry.fresh && currentGeneration(entry.spreadsheetId, entry.sheet) === entry.generation && isQuotaError(error) && entry.stale) { sheetCacheMetrics.staleFallbacks += 1; entry.resolve(entry.stale); }
       else entry.reject(withGoogleSheetsErrorContext(error, entry.block, entry.sheet));
     });
   }
 }
 
 function enqueueSheetRead(entry: Omit<QueuedRead, "resolve" | "reject">): Promise<unknown[][]> {
-  const groupKey = `${entry.spreadsheetId}:${entry.block}`;
+  const groupKey = `${entry.spreadsheetId}:${entry.block}:${entry.fresh ? "fresh" : "normal"}`;
   return new Promise((resolve, reject) => {
     const queue = queuedReads.get(groupKey) ?? [];
     queue.push({ ...entry, resolve, reject });
@@ -248,16 +257,23 @@ export async function readSheet(params: ReadSheetParams): Promise<unknown[][]> {
   if (cached && cached.expiresAt > Date.now()) { sheetCacheMetrics.hits += 1; return cached.value; }
   sheetCacheMetrics.misses += 1;
 
-  const pending = pendingReads.get(cacheKey);
+  const generation = currentGeneration(spreadsheetId, params.sheet);
+  const freshKey = JSON.stringify([cacheKey, block, generation, "fresh"]);
+  const requestKey = params.fresh ? freshKey : JSON.stringify([cacheKey, block, generation, "normal"]);
+  // A fresh read may satisfy an ordinary consumer, never the reverse.
+  const pending = pendingReads.get(freshKey) ?? pendingReads.get(requestKey);
   if (pending) { sheetCacheMetrics.coalesced += 1; return pending; }
 
-  const request = enqueueSheetRead({ block, spreadsheetId, sheet: params.sheet, range, cacheKey, stale: stale?.value });
+  const token = {};
+  latestReads.set(cacheKey, token);
+  const request = enqueueSheetRead({ block, spreadsheetId, sheet: params.sheet, range, cacheKey, generation, token, fresh: !!params.fresh, stale: params.fresh ? undefined : stale?.value });
 
-  pendingReads.set(cacheKey, request);
+  pendingReads.set(requestKey, request);
   try {
     return await request;
   } finally {
-    pendingReads.delete(cacheKey);
+    if (pendingReads.get(requestKey) === request) pendingReads.delete(requestKey);
+    if (latestReads.get(cacheKey) === token) latestReads.delete(cacheKey);
   }
 }
 
@@ -316,42 +332,12 @@ export async function readSheetRowsBatch({
   sheets: readonly string[];
   fresh?: boolean;
 }): Promise<Record<string, SheetRow[]>> {
-  const spreadsheetId = getSpreadsheetId(block);
+  getSpreadsheetId(block); // Preserve configuration validation even for an empty batch.
   const uniqueSheets = [...new Set(sheets)];
-  const ranges = uniqueSheets.map((sheet) => canonicalizeReadRange(block, sheet, "A:ZZ"));
-  const entries = uniqueSheets.map((sheet, index) => {
-    const cacheKey = `${spreadsheetId}:${sheet.toLowerCase()}:${ranges[index]}`;
-    return { sheet, range: ranges[index], cacheKey, cached: fresh ? undefined : readCache.get(cacheKey) };
-  });
-  const missing = entries.filter((entry) => !entry.cached || entry.cached.expiresAt <= Date.now());
-  if (missing.length) {
-    const batchKey = `${spreadsheetId}:${missing.map((entry) => entry.sheet.toLowerCase()).sort().join(",")}`;
-    let pending = pendingBatchReads.get(batchKey);
-    if (!pending) {
-      pending = (async () => {
-        try {
-          const response = await sheetRequest(block, missing.map((entry) => entry.sheet).join(","), "values.batchGet", "read", () => getSheetsReadClient().spreadsheets.values.batchGet({
-            spreadsheetId,
-            ranges: missing.map((entry) => `${quoteSheetName(entry.sheet)}!${entry.range}`),
-          }, { timeout: SHEETS_REQUEST_TIMEOUT_MS }));
-          const loaded: Record<string, unknown[][]> = {};
-          missing.forEach((entry, index) => {
-            const values = response.data.valueRanges?.[index]?.values ?? [];
-            loaded[entry.sheet] = values;
-            readCache.set(entry.cacheKey, { expiresAt: Date.now() + cacheTtl(block), value: values });
-          });
-          return loaded;
-        } catch (error) {
-          if (isQuotaError(error) && missing.every((entry) => entry.cached))
-            return Object.fromEntries(missing.map((entry) => [entry.sheet, entry.cached!.value]));
-          throw withGoogleSheetsErrorContext(error, block, missing.map((entry) => entry.sheet).join(","));
-        }
-      })();
-      pendingBatchReads.set(batchKey, pending);
-    }
-    try { await pending; } finally { pendingBatchReads.delete(batchKey); }
-  }
-  return Object.fromEntries(entries.map((entry) => [entry.sheet, scopeReadRows(entry.sheet, sheetValuesToRows(readCache.get(entry.cacheKey)?.value ?? entry.cached?.value ?? []))]));
+  // Share only raw, compatible requests. Convert and authorize in each caller's
+  // async context, using its own returned values rather than a later cache read.
+  const values = await Promise.all(uniqueSheets.map(sheet => readSheet({ block, sheet, range: "A:ZZ", fresh })));
+  return Object.fromEntries(uniqueSheets.map((sheet, index) => [sheet, scopeReadRows(sheet, sheetValuesToRows(values[index]))]));
 }
 
 export function pickFirst(row: SheetRow, keys: string[]): string {
@@ -374,6 +360,8 @@ function columnIndexToA1(colIndexZeroBased: number): string {
 }
 
 function clearSheetCache(spreadsheetId: string, sheetName: string) {
+  const sourceKey = sheetSourceKey(spreadsheetId, sheetName);
+  sheetGenerations.set(sourceKey, (sheetGenerations.get(sourceKey) ?? 0) + 1);
   const prefix = `${spreadsheetId}:${sheetName.toLowerCase()}:`;
   for (const key of readCache.keys())
     if (key.startsWith(prefix)) readCache.delete(key);
@@ -446,7 +434,6 @@ export async function writeSheetRowByHeaders({
     { timeout: SHEETS_REQUEST_TIMEOUT_MS },
   ), true);
   clearSheetCache(spreadsheetId, sheet);
-  invalidateDataQualityRevision();
 
   return Object.fromEntries(
     headers.map((header, index) => [header, String(next[index] ?? "").trim()]),
@@ -504,7 +491,6 @@ export async function appendSheetRowsAtomically({
     { timeout: SHEETS_REQUEST_TIMEOUT_MS },
   ), true);
   for (const { sheet } of schemas) clearSheetCache(spreadsheetId, sheet);
-  invalidateDataQualityRevision();
 }
 
 export async function upsertSheetRowsAtomically({
@@ -512,7 +498,7 @@ export async function upsertSheetRowsAtomically({
   rows,
 }: {
   block: SheetBlock;
-  rows: Array<{ sheet: string; idHeader: string; values: Record<string, string> }>;
+  rows: Array<{ sheet: string; idHeader: string; values: Record<string, string>; expected?: Record<string, string> | null }>;
 }): Promise<void> {
   const spreadsheetId = getSpreadsheetId(block);
   const client = getSheetsWriteClient();
@@ -531,7 +517,7 @@ export async function upsertSheetRowsAtomically({
     }] as const;
   });
   const bySheet = new Map(entries), offsets = new Map<string, number>();
-  const data = rows.map(({ sheet, idHeader, values }) => {
+  const data = rows.flatMap(({ sheet, idHeader, values, expected }) => {
     const schema = bySheet.get(sheet)!;
     const normalizedId = normalizeHeader(idHeader), idColumn = schema.headers.indexOf(normalizedId);
     if (idColumn < 0) throw new Error(`SCHEMA_INDISPONIBLE:${sheet}:${normalizedId}`);
@@ -540,19 +526,27 @@ export async function upsertSheetRowsAtomically({
         throw new Error(`SCHEMA_INDISPONIBLE:${sheet}:${key}`);
     const id = String(values[idHeader] ?? values[normalizedId] ?? "").trim();
     const existingIndex = schema.existing.slice(1).findIndex((row) => String(row?.[idColumn] ?? "").trim() === id);
+    if (expected !== undefined) {
+      if(schema.headers.filter(header=>header===normalizedId).length!==1 || Object.keys(values).some(key=>schema.headers.filter(header=>header===normalizeHeader(key)).length>1))throw new Error(`SCHEMA_INDISPONIBLE:${sheet}`);
+      const matches = schema.existing.slice(1).filter(row => String(row?.[idColumn] ?? "").trim() === id);
+      if (expected === null ? matches.length !== 0 : matches.length !== 1 || Object.entries(expected).some(([key,value]) => String(matches[0]?.[schema.headers.indexOf(normalizeHeader(key))] ?? "").trim() !== value.trim()))
+        throw new Error("ECRITURE_CONCURRENTE");
+    }
     const offset = offsets.get(sheet) ?? 0;
     if (existingIndex < 0) offsets.set(sheet, offset + 1);
     const rowNumber = existingIndex >= 0 ? existingIndex + 2 : schema.nextRow + offset;
     const previous = existingIndex >= 0 ? schema.existing[existingIndex + 1] ?? [] : [];
+    // Conditional affiliation writes never rewrite unrelated cells or formulas.
+    if(expected !== undefined)return schema.headers.flatMap((header,index)=>Object.prototype.hasOwnProperty.call(values,header) && !(existingIndex>=0 && String(previous[index] ?? "")===values[header]) ? [{sheet,range:`${quoteSheetName(sheet)}!${columnIndexToA1(index)}${rowNumber}`,values:[[values[header]]]}] : []);
     const line = schema.headers.map((header, index) => Object.prototype.hasOwnProperty.call(values, header) ? values[header] : String(previous[index] ?? ""));
-    return { sheet, range: `${quoteSheetName(sheet)}!A${rowNumber}:${columnIndexToA1(schema.headers.length - 1)}${rowNumber}`, values: [line] };
+    return [{ sheet, range: `${quoteSheetName(sheet)}!A${rowNumber}:${columnIndexToA1(schema.headers.length - 1)}${rowNumber}`, values: [line] }];
   });
-  await sheetRequest(block, sheetNames.join(","), "values.batchUpdate", "write", () => client.spreadsheets.values.batchUpdate({
+  if(!data.length)return;
+  try { await sheetRequest(block, sheetNames.join(","), "values.batchUpdate", "write", () => client.spreadsheets.values.batchUpdate({
     spreadsheetId,
     requestBody: { valueInputOption: "RAW", data: data.map(({ range, values }) => ({ range, values })) },
-  }, { timeout: SHEETS_REQUEST_TIMEOUT_MS }), true);
-  for (const sheet of sheetNames) clearSheetCache(spreadsheetId, sheet);
-  invalidateDataQualityRevision();
+  }, { timeout: SHEETS_REQUEST_TIMEOUT_MS }), !rows.some(row => row.expected !== undefined)); }
+  finally { for (const sheet of sheetNames) clearSheetCache(spreadsheetId, sheet); }
 }
 
 export async function getAvatarTargetByEntityId({

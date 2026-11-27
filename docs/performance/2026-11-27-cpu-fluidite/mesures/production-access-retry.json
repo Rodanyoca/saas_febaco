@@ -1,0 +1,11 @@
+﻿{
+    "observedAtUtc":  "2026-11-27T18:39:38.4380939Z",
+    "command":  "vercel.cmd whoami",
+    "execution":  "network-authorized retry",
+    "exitCode":  0,
+    "result":  "AUTHENTICATED",
+    "projectVerified":  false,
+    "deploymentVerified":  false,
+    "cpuMetricQueries":  0,
+    "secretsExported":  false
+}

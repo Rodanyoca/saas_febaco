@@ -1,0 +1,9 @@
+{
+  "passed": 2,
+  "results": [
+    "cloture-relecture-callback-double-soumission",
+    "date-refusee-sans-succes"
+  ],
+  "errors": [],
+  "scope": "Panneau réel, API simulée. Service et adaptateur groupé vérifiés séparément. Aucune mutation Google réelle."
+}

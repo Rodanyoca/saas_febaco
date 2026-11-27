@@ -1,0 +1,73 @@
+{
+  "utc": "2026-11-27T19:10:25.898Z",
+  "comparisons": 202,
+  "cases": [
+    {
+      "variant": "normal",
+      "passed": true
+    },
+    {
+      "variant": "empty",
+      "passed": true
+    },
+    {
+      "variant": "no-clubs",
+      "passed": true
+    },
+    {
+      "variant": "no-affiliations",
+      "passed": true
+    },
+    {
+      "variant": "no-teams",
+      "passed": true
+    },
+    {
+      "variant": "orphan",
+      "passed": true
+    },
+    {
+      "variant": "duplicates",
+      "passed": true
+    },
+    {
+      "variant": "duplicate-reference",
+      "passed": true
+    },
+    {
+      "variant": "seasons",
+      "passed": true
+    },
+    {
+      "variant": "invalid-dates",
+      "passed": true
+    },
+    {
+      "variant": "different-owner",
+      "passed": true
+    },
+    {
+      "variant": "zero-ids",
+      "passed": true
+    },
+    {
+      "variant": "keys-with-colons",
+      "passed": true
+    },
+    {
+      "variant": "inactive",
+      "passed": true
+    },
+    {
+      "variant": "unknown-sex",
+      "passed": true
+    },
+    {
+      "variant": "legacy-ligue",
+      "passed": true
+    }
+  ],
+  "randomSeeds": 32,
+  "sourceFailures": 10,
+  "realExternalCalls": 0
+}

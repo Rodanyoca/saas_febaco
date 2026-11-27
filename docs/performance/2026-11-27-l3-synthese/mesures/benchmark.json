@@ -1,0 +1,1447 @@
+{
+  "metadata": {
+    "utc": "2026-11-27T19:10:34.137Z",
+    "node": "v24.16.0",
+    "icu": "78.3",
+    "os": {
+      "platform": "win32",
+      "release": "10.0.26200",
+      "arch": "x64",
+      "cpus": 12,
+      "totalMemory": 8216219648,
+      "freeMemory": 1672179712,
+      "loadavg": [
+        0,
+        0,
+        0
+      ]
+    },
+    "concurrency": "one diagnostic process; no build or browser launched concurrently by this mission; other user applications uncontrolled",
+    "businessDay": "2026-11-26 fixed, Africa/Kinshasa",
+    "warmups": 2,
+    "rounds": 9,
+    "network": "closed in-memory adapters; no real external calls",
+    "before": "exact captured local source before L3, including L2",
+    "after": "actual implemented source, no prototype"
+  },
+  "results": [
+    {
+      "scenario": "club-summary-federal",
+      "variant": "before",
+      "athletes": 128,
+      "licences": 384,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 31,
+        "p25": 16,
+        "p75": 31,
+        "min": 16,
+        "max": 32
+      },
+      "elapsedMs": {
+        "median": 24.65229999999997,
+        "p25": 24.117599999999925,
+        "p75": 25.468899999999962,
+        "min": 23.34570000000008,
+        "max": 25.84170000000006
+      },
+      "jsonBytes": 7102,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 32,
+          "elapsedMs": 24.124400000000037,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 31,
+          "elapsedMs": 25.84170000000006,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 24.117599999999925,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 30,
+          "elapsedMs": 25.468899999999962,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 23.954399999999964,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 25.095000000000027,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 24.65229999999997,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 25.57860000000005,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 23.34570000000008,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-federal",
+      "variant": "after",
+      "athletes": 128,
+      "licences": 384,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 1.5637000000000398,
+        "p25": 1.4914999999999736,
+        "p75": 2.0792999999999893,
+        "min": 1.338700000000017,
+        "max": 11.226999999999975
+      },
+      "jsonBytes": 7102,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.7101999999999862,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.107499999999959,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.5637000000000398,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.4914999999999736,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.4338000000000193,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.0792999999999893,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.5276000000000067,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 11.226999999999975,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.338700000000017,
+          "jsonBytes": 7102,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-ligue",
+      "variant": "before",
+      "athletes": 128,
+      "licences": 384,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 16,
+        "p25": 15,
+        "p75": 16,
+        "min": 0,
+        "max": 32
+      },
+      "elapsedMs": {
+        "median": 10.208899999999971,
+        "p25": 8.897199999999998,
+        "p75": 20.977300000000014,
+        "min": 8.547199999999975,
+        "max": 23.50760000000014
+      },
+      "jsonBytes": 3630,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 10.208899999999971,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 8.897199999999998,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 8.547199999999975,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 31,
+          "elapsedMs": 10.257900000000063,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 20.977300000000014,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 8.59430000000009,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 9.673400000000015,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 21.67529999999988,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 32,
+          "elapsedMs": 23.50760000000014,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-ligue",
+      "variant": "after",
+      "athletes": 128,
+      "licences": 384,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 15
+      },
+      "elapsedMs": {
+        "median": 0.9723000000000184,
+        "p25": 0.8375999999999522,
+        "p75": 1.4977999999998701,
+        "min": 0.7213999999999032,
+        "max": 2.248299999999972
+      },
+      "jsonBytes": 3630,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.9723000000000184,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.7213999999999032,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.7980999999999767,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.8617000000000417,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 2.248299999999972,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.8375999999999522,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.21449999999993,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.923599999999965,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.4977999999998701,
+          "jsonBytes": 3630,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-entente",
+      "variant": "before",
+      "athletes": 128,
+      "licences": 384,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 15,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 4.668300000000045,
+        "p25": 4.445099999999911,
+        "p75": 5.187599999999975,
+        "min": 4.216899999999896,
+        "max": 8.084500000000162
+      },
+      "jsonBytes": 1894,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 4.445099999999911,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.47400000000016,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 5.192800000000034,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 4.893500000000131,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 4.216899999999896,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.316700000000083,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 4.668300000000045,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 8.084500000000162,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 5.187599999999975,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-entente",
+      "variant": "after",
+      "athletes": 128,
+      "licences": 384,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 31
+      },
+      "elapsedMs": {
+        "median": 0.5453999999999724,
+        "p25": 0.4579000000001088,
+        "p75": 0.7535000000000309,
+        "min": 0.4032999999999447,
+        "max": 22.814200000000028
+      },
+      "jsonBytes": 1894,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.4832000000001244,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.4579000000001088,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.6349999999999909,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5453999999999724,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.4413999999999305,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.4032999999999447,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.8202000000001135,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.7535000000000309,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 31,
+          "elapsedMs": 22.814200000000028,
+          "jsonBytes": 1894,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-federal",
+      "variant": "before",
+      "athletes": 1024,
+      "licences": 3072,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 250,
+        "p25": 219,
+        "p75": 265,
+        "min": 219,
+        "max": 328
+      },
+      "elapsedMs": {
+        "median": 236.47920000000022,
+        "p25": 226.0693000000001,
+        "p75": 265.6975999999995,
+        "min": 210.9058,
+        "max": 285.2048
+      },
+      "jsonBytes": 7246,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 219,
+          "elapsedMs": 219.5700999999999,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 251,
+          "elapsedMs": 250.17970000000014,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 234,
+          "elapsedMs": 226.0693000000001,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 265,
+          "elapsedMs": 284.6734999999999,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 219,
+          "elapsedMs": 210.9058,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 219,
+          "elapsedMs": 226.9112,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 328,
+          "elapsedMs": 285.2048,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 250,
+          "elapsedMs": 236.47920000000022,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 282,
+          "elapsedMs": 265.6975999999995,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-federal",
+      "variant": "after",
+      "athletes": 1024,
+      "licences": 3072,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 15,
+        "p25": 0,
+        "p75": 15,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 10.627300000000105,
+        "p25": 10.410499999999956,
+        "p75": 11.931999999999789,
+        "min": 9.669199999999819,
+        "max": 12.970299999999952
+      },
+      "jsonBytes": 7246,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 9.669199999999819,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 9.98849999999993,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 10.627300000000105,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 11.931999999999789,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 10.410499999999956,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 10.435499999999593,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 12.609600000000228,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 12.970299999999952,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 10.968800000000556,
+          "jsonBytes": 7246,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-ligue",
+      "variant": "before",
+      "athletes": 1024,
+      "licences": 3072,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 93,
+        "p25": 78,
+        "p75": 94,
+        "min": 78,
+        "max": 109
+      },
+      "elapsedMs": {
+        "median": 87.16610000000037,
+        "p25": 83.90239999999994,
+        "p75": 88.93149999999969,
+        "min": 77.90520000000015,
+        "max": 119.69000000000051
+      },
+      "jsonBytes": 3702,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 78,
+          "elapsedMs": 77.90520000000015,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 109,
+          "elapsedMs": 119.69000000000051,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 93,
+          "elapsedMs": 83.70870000000014,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 78,
+          "elapsedMs": 84.35990000000038,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 93,
+          "elapsedMs": 88.93149999999969,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 94,
+          "elapsedMs": 88.26249999999982,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 94,
+          "elapsedMs": 87.16610000000037,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 78,
+          "elapsedMs": 83.90239999999994,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 94,
+          "elapsedMs": 92.14850000000024,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-ligue",
+      "variant": "after",
+      "athletes": 1024,
+      "licences": 3072,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 16,
+        "min": 0,
+        "max": 47
+      },
+      "elapsedMs": {
+        "median": 5.518299999999726,
+        "p25": 5.287600000000566,
+        "p75": 6.5932999999995445,
+        "min": 5.020999999999731,
+        "max": 48.5674999999992
+      },
+      "jsonBytes": 3702,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 6.215900000000147,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 5.518299999999726,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 7.426199999999881,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 32,
+          "elapsedMs": 5.193099999999504,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 5.45679999999993,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 6.5932999999995445,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 47,
+          "elapsedMs": 48.5674999999992,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 5.020999999999731,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 5.287600000000566,
+          "jsonBytes": 3702,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-entente",
+      "variant": "before",
+      "athletes": 1024,
+      "licences": 3072,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 47,
+        "p25": 32,
+        "p75": 47,
+        "min": 31,
+        "max": 77
+      },
+      "elapsedMs": {
+        "median": 40.22789999999986,
+        "p25": 38.8721000000005,
+        "p75": 51.3162999999995,
+        "min": 38.43220000000019,
+        "max": 78.77530000000024
+      },
+      "jsonBytes": 1930,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 39.591599999999744,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 31,
+          "elapsedMs": 40.51350000000002,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 47,
+          "elapsedMs": 38.84220000000005,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 47,
+          "elapsedMs": 38.8721000000005,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 77,
+          "elapsedMs": 78.77530000000024,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 63,
+          "elapsedMs": 53.99340000000029,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 46,
+          "elapsedMs": 51.3162999999995,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 47,
+          "elapsedMs": 40.22789999999986,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 32,
+          "elapsedMs": 38.43220000000019,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    },
+    {
+      "scenario": "club-summary-entente",
+      "variant": "after",
+      "athletes": 1024,
+      "licences": 3072,
+      "clubs": 16,
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 2.8505000000004657,
+        "p25": 2.664400000000569,
+        "p75": 3.618999999999687,
+        "min": 2.505000000000109,
+        "max": 3.9494999999997162
+      },
+      "jsonBytes": 1930,
+      "logicalReads": 10,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 3.9494999999997162,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 3.618999999999687,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 3.827400000000125,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.505000000000109,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 2.7280000000000655,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 3.020300000000134,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 2.8505000000004657,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.664400000000569,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 2.514799999999923,
+          "jsonBytes": 1930,
+          "logicalReads": 10,
+          "logicalRanges": 10,
+          "realExternalCalls": 0
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "scenario": "club-summary-federal",
+      "athletes": 128,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "club-summary-ligue",
+      "athletes": 128,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "club-summary-entente",
+      "athletes": 128,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "club-summary-federal",
+      "athletes": 1024,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "club-summary-ligue",
+      "athletes": 1024,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "club-summary-entente",
+      "athletes": 1024,
+      "equivalent": true,
+      "alternatingPairs": 9
+    }
+  ]
+}

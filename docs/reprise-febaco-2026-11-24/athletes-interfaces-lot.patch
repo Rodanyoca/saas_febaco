@@ -1,0 +1,691 @@
+diff --git a/app/dashboard/athletes/page.tsx b/app/dashboard/athletes/page.tsx
+index 344e5d8..1b01dff 100644
+--- a/app/dashboard/athletes/page.tsx
++++ b/app/dashboard/athletes/page.tsx
+@@ -56,7 +56,7 @@ const columns: Column<Athlete>[] = [
+   },
+   {
+     key: "sexe",
+-    header: "Sexe / age",
++    header: "Sexe / âge",
+     className: "w-[8%] text-center",
+     render: (item) => {
+       const age = calcAge(item.dateNaissance)
+@@ -154,8 +154,9 @@ export default function AthletesPage() {
+         key: "sexe",
+         label: "Sexe",
+         options: [
+-          { value: "M", label: "M" },
+-          { value: "F", label: "F" },
++          { value: "M", label: "Masculin" },
++          { value: "F", label: "Féminin" },
++          ...(athletes.some(actor => actor.sexe === "Autre") ? [{value:"Autre",label:"Autre"}] : []),
+         ],
+       },
+       {
+@@ -175,7 +176,7 @@ export default function AthletesPage() {
+         {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
+         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des athlètes et des licences…</p> : null}
+         <div className="mb-4 flex justify-end">
+-          <ActorEditor kind="athletes" onSaved={() => setRevision(value => value + 1)} />
++          <ActorEditor kind="athletes" buttonLabel="Créer un athlète" onSaved={() => setRevision(value => value + 1)} />
+         </div>
+         <div hidden={loading||!!error}><DataTable
+           data={sortedAthletes}
+diff --git a/app/dashboard/athletes/[id]/page.tsx b/app/dashboard/athletes/[id]/page.tsx
+index c9ea321..69a51b7 100644
+--- a/app/dashboard/athletes/[id]/page.tsx
++++ b/app/dashboard/athletes/[id]/page.tsx
+@@ -1,349 +1,79 @@
+ "use client"
+-
+-import { useEffect, useMemo, useState } from "react"
++import { useEffect, useState } from "react"
+ import { useParams, useRouter } from "next/navigation"
+-import { ArrowLeft, Camera, Contact, Fingerprint, Info, User } from "lucide-react"
+-
++import { Camera } from "lucide-react"
+ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+ import { AvatarUploadModal } from "@/components/dashboard/avatar-upload-modal"
+ import { Button } from "@/components/ui/button"
+-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+-import { DetailCard } from "@/components/dashboard/detail-card"
++import { Card, CardContent } from "@/components/ui/card"
+ import { Header } from "@/components/dashboard/header"
+ import { StatusBadge } from "@/components/dashboard/status-badge"
+ import { ActorEditor } from "@/components/dashboard/actor-editor"
+ import { AffiliationsPanel } from "@/components/dashboard/affiliations-panel"
+-import {
+-  Table,
+-  TableBody,
+-  TableCell,
+-  TableHead,
+-  TableHeader,
+-  TableRow,
+-} from "@/components/ui/table"
+-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
++import { DataTable, type Column } from "@/components/dashboard/data-table"
++import { actorAge } from "@/lib/actor-presentation"
++import { formatDateForDisplay } from "@/lib/compact-date"
++import { athleteAffiliationSummary, athleteSex, kinshasaDay, lifetimeLicenceNumber, type AffiliationSnapshot } from "@/lib/athlete-profile-presentation"
+ import type { Athlete, AthleteLicence } from "@/lib/models"
+ 
+-function initials(prenom?: string, nom?: string): string {
+-  const p = String(prenom ?? "").trim()
+-  const n = String(nom ?? "").trim()
+-  return `${p ? p[0] : ""}${n ? n[0] : ""}`.toUpperCase() || "AT"
+-}
+-
+-function display(value: unknown): string {
+-  const raw = String(value ?? "").trim()
+-  return raw && raw !== "-" ? raw : "-"
+-}
+-
+-const displaySync = display
++const shown = (value: unknown, fallback = "Non renseigné") => String(value ?? "").trim() || fallback
++function initials(name: string) { const parts = name.trim().split(/\s+/); return `${parts[0]?.[0] || ""}${parts.length > 1 ? parts.at(-1)?.[0] || "" : ""}`.toUpperCase() || "AT" }
++const licenceColumns: Column<AthleteLicence>[] = [{key:"saison",header:"Saison"},{key:"numero",header:"Numéro",className:"font-mono"},{key:"structure",header:"Structure"},{key:"dateDelivrance",header:"Délivrée le",render:row=>row.dateDelivrance ? formatDateForDisplay(row.dateDelivrance) : "Non renseigné"},{key:"statut",header:"Statut",render:row=><StatusBadge status={row.statut}/>}]
+ 
+ export default function AthleteDetailPage() {
+-  const params = useParams()
+-  const router = useRouter()
+-  const athleteId = useMemo(() => {
+-    const raw = params?.id
+-    if (Array.isArray(raw)) return raw[0]
+-    return typeof raw === "string" ? raw : ""
+-  }, [params])
+-
+-  const [athletes, setAthletes] = useState<Athlete[]>([])
+-  const [licences, setLicences] = useState<AthleteLicence[]>([])
+-  const [licencesLoading, setLicencesLoading] = useState(false)
+-  const [licencesError, setLicencesError] = useState(false), [licencesRevision, setLicencesRevision] = useState(0)
+-  const [activeTab, setActiveTab] = useState("general")
+-  const [loading, setLoading] = useState(true)
+-  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
+-  const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
+-  const [avatarModalOpen, setAvatarModalOpen] = useState(false)
+-
+-  const reloadAthletes = async () => {
+-    try {
+-      const res = await fetch(`/api/athletes?id=${encodeURIComponent(athleteId)}`, { cache: "no-store" })
+-      const json = await res.json()
+-      if (!res.ok) { setReadError(true); return }
+-      setAthletes(Array.isArray(json?.athletes) ? json.athletes : [])
+-    } catch {
+-      setReadError(true)
+-    }
+-  }
+-
++  const params = useParams(), router = useRouter(), rawId = params?.id, athleteId = Array.isArray(rawId) ? rawId[0] : rawId || ""
++  const [athlete,setAthlete] = useState<Athlete | null>(null), [loading,setLoading] = useState(true), [error,setError] = useState(false), [revision,setRevision] = useState(0)
++  const [canEdit,setCanEdit] = useState(false), [photoOpen,setPhotoOpen] = useState(false)
++  const [licences,setLicences] = useState<AthleteLicence[]>([]), [licencesLoading,setLicencesLoading] = useState(true), [licencesError,setLicencesError] = useState(false), [licencesRevision,setLicencesRevision] = useState(0)
++  const [affiliations,setAffiliations] = useState<AffiliationSnapshot>({items:[],status:"loading"})
+   useEffect(() => {
+-    let canceled = false
+     const controller = new AbortController()
+-    setLoading(true); setReadError(false)
+-    ;(async () => {
+-      try {
+-        if (!athleteId) return
+-        const res = await fetch(`/api/athletes?id=${encodeURIComponent(athleteId)}`, { cache: "no-store", signal: controller.signal })
+-        const json = await res.json()
+-        if (!res.ok) throw new Error("Lecture indisponible")
+-        if (!canceled) {
+-          setAthletes(Array.isArray(json?.athletes) ? json.athletes : [])
+-        }
+-      } catch {
+-        if (!canceled) setReadError(true)
+-      } finally {
+-        if (!canceled) setLoading(false)
+-      }
+-    })()
+-
+-    return () => {
+-      canceled = true
+-      controller.abort()
+-    }
+-  }, [athleteId, revision])
+-
+-  const athlete = useMemo(() => {
+-    if (!athleteId) return undefined
+-    return athletes.find((a) => a.id === athleteId || a.__key === athleteId)
+-  }, [athletes, athleteId])
+-
+-  const avatarSrc = localAvatarUrl || athlete?.avatarUrl || null
+-
++    setLoading(true); setError(false); setAthlete(null); setAffiliations({items:[],status:"loading"})
++    void fetch(`/api/athletes?id=${encodeURIComponent(athleteId)}`,{cache:"no-store",signal:controller.signal}).then(async response => {
++      const payload = await response.json()
++      if (!response.ok || !Array.isArray(payload.athletes)) throw Error("LECTURE_INDISPONIBLE")
++      if (!controller.signal.aborted) setAthlete(payload.athletes.find((row:Athlete) => row.id === athleteId) || null)
++    }).catch(() => { if (!controller.signal.aborted) setError(true) }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
++    return () => controller.abort()
++  },[athleteId,revision])
+   useEffect(() => {
+-    if (activeTab !== "licence") return
+-    if (!athlete) {
+-      setLicences([])
+-      return
+-    }
+-
+-    let canceled = false
+-    ;(async () => {
+-      setLicencesLoading(true)
+-      setLicencesError(false)
+-      try {
+-        const query = new URLSearchParams({
+-          athleteId: athlete.id,
+-        })
+-        const licenceRes = await fetch(`/api/athlete-licences?${query.toString()}`, { cache: "no-store" })
+-        const json = await licenceRes.json()
+-        if (!licenceRes.ok) throw new Error("Historique indisponible")
+-        if (!canceled) {
+-          setLicences(Array.isArray(json?.licences) ? json.licences : [])
+-        }
+-      } catch {
+-        if (!canceled) {
+-          setLicences([])
+-          setLicencesError(true)
+-        }
+-      } finally {
+-        if (!canceled) setLicencesLoading(false)
+-      }
+-    })()
+-
+-    return () => {
+-      canceled = true
+-    }
+-  }, [athlete?.id, activeTab, licencesRevision])
+-
+-  if (readError) return <div><Header title="Fiche indisponible" /><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée. Réessayez dans un instant.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></div>
+-
+-  if (loading) {
+-    return (
+-      <div className="flex flex-col">
+-        <Header title="Chargement..." />
+-        <div className="flex-1 p-6 text-muted-foreground">Chargement de la fiche athlète.</div>
+-      </div>
+-    )
+-  }
+-
+-  if (!athlete) {
+-    return (
+-      <div className="flex flex-col">
+-        <Header title="Athlète non trouvé" />
+-        <div className="flex-1 p-6">
+-          <p className="text-muted-foreground">L'athlète demandé n'existe pas.</p>
+-          <Button onClick={() => router.back()} className="mt-4">
+-            <ArrowLeft className="mr-2 h-4 w-4" />
+-            Retour
+-          </Button>
+-        </div>
+-      </div>
+-    )
+-  }
+-
+-  return (
+-    <div className="flex flex-col">
+-      <Header title={`Fiche Athlète: ${athlete.prenom} ${athlete.nom}`} />
+-
+-      <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
+-        <div className="flex flex-wrap justify-between gap-3"><Button variant="outline" onClick={() => router.back()}>
+-          <ArrowLeft className="mr-2 h-4 w-4" />
+-          Retour à la liste
+-        </Button><ActorEditor kind="athletes" actor={athlete as unknown as Record<string,string>} onSaved={(saved)=>setAthletes([saved as unknown as Athlete])}/></div>
+-
+-        <Card>
+-          <CardContent className="p-4 sm:p-6">
+-            <div className="flex flex-col justify-between gap-4 sm:flex-row">
+-              <div className="flex min-w-0 items-center gap-4">
+-                <Avatar className="size-20 shrink-0">
+-                  <AvatarImage src={avatarSrc || undefined} alt={`${athlete.prenom} ${athlete.nom}`} />
+-                  <AvatarFallback className="text-lg">{initials(athlete.prenom, athlete.nom)}</AvatarFallback>
+-                </Avatar>
+-                <div className="min-w-0">
+-                  <h2 className="break-words text-2xl font-bold">
+-                    {athlete.prenom} {athlete.nom}
+-                  </h2>
+-                </div>
+-              </div>
+-              <div className="text-right">
+-                <div className="flex justify-end">
+-                  <Button type="button" variant="outline" size="sm" onClick={() => setAvatarModalOpen(true)}>
+-                    <Camera className="mr-2 h-4 w-4" />
+-                    Ajouter la photo
+-                  </Button>
+-                </div>
+-              </div>
+-            </div>
+-          </CardContent>
+-        </Card>
+-
+-        <AvatarUploadModal
+-          open={avatarModalOpen}
+-          onOpenChange={setAvatarModalOpen}
+-          title="Ajouter la photo"
+-          description="Vérifie les informations avant de confirmer la photo."
+-          currentImageUrl={avatarSrc}
+-          fallbackText={initials(athlete.prenom, athlete.nom)}
+-          verificationFields={[
+-            { label: "Nom", value: `${athlete.prenom} ${athlete.nom}` },
+-            { label: "Sexe", value: athlete.sexe === "M" ? "Masculin" : "Féminin" },
+-          ]}
+-          dateNaissanceForAge={athlete.dateNaissance}
+-          onConfirm={(url) => setLocalAvatarUrl(url)}
+-          onConfirmFile={async (file) => {
+-            const formData = new FormData()
+-            formData.append("file", file)
+-            formData.append("entityType", "athlete")
+-            formData.append("entityId", String(athlete.id))
+-
+-            const res = await fetch("/api/upload/avatar", {
+-              method: "POST",
+-              body: formData,
+-            })
+-
+-            const json = await res.json()
+-            if (!res.ok) throw new Error(String(json?.error ?? "Upload avatar échoué"))
+-
+-            const url = String(json?.avatarUrl ?? "")
+-            if (!url) throw new Error("Upload avatar échoué")
+-
+-            setLocalAvatarUrl(url)
+-            await reloadAthletes()
+-            return url
+-          }}
+-        />
+-
+-        <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-4">
+-          <TabsList className="grid h-auto w-full grid-cols-3">
+-            <TabsTrigger value="general" className="w-full">
+-              Général
+-            </TabsTrigger>
+-            <TabsTrigger value="affiliation" className="w-full">
+-              Affiliations
+-            </TabsTrigger>
+-            <TabsTrigger value="licence" className="w-full">
+-              Licence
+-            </TabsTrigger>
+-          </TabsList>
+-
+-          <TabsContent value="general">
+-            <div className="grid gap-6 md:grid-cols-2">
+-              <DetailCard
+-                title="Identité"
+-                icon={User}
+-                fields={[
+-                  { label: "Nom complet", value: `${athlete.prenom} ${athlete.nom}` },
+-                  { label: "Sexe", value: athlete.sexe === "M" ? "Masculin" : "Féminin" },
+-                  { label: "Catégorie d’âge", value: athlete.categorie || "Non définie" },
+-                  { label: "Date de naissance", value: athlete.dateNaissance },
+-                  { label: "Lieu de naissance", value: athlete.lieuNaissance },
+-                  { label: "Nationalité", value: athlete.nationalite },
+-                ]}
+-              />
+-
+-              <DetailCard
+-                title="Contact"
+-                icon={Contact}
+-                fields={[
+-                  { label: "Téléphone", value: athlete.telephone },
+-                  { label: "Email", value: athlete.email },
+-                  { label: "Adresse", value: athlete.adresse },
+-                ]}
+-              />
+-
+-              <DetailCard
+-                title="Identifiants"
+-                icon={Fingerprint}
+-                fields={[
+-                  { label: "ID Athlète", value: athlete.id },
+-                  { label: "ID national", value: athlete.idNational },
+-                  { label: "ID FIBA", value: athlete.idFiba },
+-                  { label: "Statut", value: athlete.statut },
+-                ]}
+-              />
+-
+-              <DetailCard
+-                title="Observations"
+-                icon={Info}
+-                fields={[{ label: "Remarques", value: "Aucune remarque enregistrée" }]}
+-              />
+-            </div>
+-          </TabsContent>
+-
+-          <TabsContent value="affiliation">
+-            <AffiliationsPanel kind="athlete" actorId={athlete.id} />
+-          </TabsContent>
+-
+-          <TabsContent value="licence">
+-            <Card>
+-              <CardHeader>
+-                <CardTitle>Historique des licences</CardTitle>
+-              </CardHeader>
+-              <CardContent>
+-                <div className="rounded-lg border border-border">
+-                  <Table>
+-                    <TableHeader>
+-                      <TableRow>
+-                        <TableHead>Saison</TableHead>
+-                        <TableHead>Numéro</TableHead>
+-                        <TableHead>Structure</TableHead>
+-                        <TableHead>Délivrée le</TableHead>
+-                        <TableHead>Statut</TableHead>
+-                      </TableRow>
+-                    </TableHeader>
+-                    <TableBody>
+-                      {licencesLoading ? (
+-                        <TableRow>
+-                          <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+-                            Chargement des licences...
+-                          </TableCell>
+-                        </TableRow>
+-                      ) : licencesError ? <TableRow><TableCell colSpan={5}><div role="alert" className="space-y-2 py-4"><p>Historique temporairement indisponible.</p><Button variant="outline" onClick={()=>setLicencesRevision(value=>value+1)}>Réessayer</Button></div></TableCell></TableRow> : licences.length > 0 ? (
+-                        licences.map((licence) => (
+-                          <TableRow key={licence.__key ?? licence.id}>
+-                            <TableCell>{display(licence.saison)}</TableCell>
+-                            <TableCell className="font-mono font-medium">{display(licence.numero)}</TableCell>
+-                            <TableCell>{display(licence.structure)}</TableCell>
+-                            <TableCell>{display(licence.dateDelivrance)}</TableCell>
+-                            <TableCell><StatusBadge status={licence.statut} /></TableCell>
+-                          </TableRow>
+-                        ))
+-                      ) : (
+-                        <TableRow>
+-                          <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+-                            Aucune licence enregistrée.
+-                          </TableCell>
+-                        </TableRow>
+-                      )}
+-                    </TableBody>
+-                  </Table>
+-                </div>
+-              </CardContent>
+-            </Card>
+-          </TabsContent>
+-        </Tabs>
+-      </div>
+-    </div>
+-  )
++    const controller = new AbortController()
++    void fetch("/api/auth/me",{signal:controller.signal}).then(response=>response.json()).then(payload=>{if(!controller.signal.aborted)setCanEdit(payload.user?.role === "federal" && payload.user?.typeUser === "ADMIN")}).catch(()=>{if(!controller.signal.aborted)setCanEdit(false)})
++    return () => controller.abort()
++  },[])
++  useEffect(() => {
++    if (!athlete?.id) return
++    const controller = new AbortController()
++    setLicencesLoading(true); setLicencesError(false); setLicences([])
++    void fetch(`/api/athlete-licences?athleteId=${encodeURIComponent(athlete.id)}`,{cache:"no-store",signal:controller.signal}).then(async response=>{
++      const payload = await response.json()
++      if (!response.ok || !Array.isArray(payload.licences)) throw Error("LICENCES_INDISPONIBLES")
++      if (!controller.signal.aborted) setLicences(payload.licences.filter((row:AthleteLicence)=>row.athleteId === athlete.id))
++    }).catch(()=>{if(!controller.signal.aborted)setLicencesError(true)}).finally(()=>{if(!controller.signal.aborted)setLicencesLoading(false)})
++    return () => controller.abort()
++  },[athlete?.id,licencesRevision])
++  if (error) return <><Header title="Fiche indisponible"/><main role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></main></>
++  if (loading) return <><Header title="Chargement…"/><p role="status" className="p-6 text-muted-foreground">Chargement de la fiche athlète…</p></>
++  if (!athlete) return <><Header title="Athlète non trouvé"/><main className="space-y-4 p-6"><p>La fiche est introuvable ou hors de votre périmètre.</p><Button onClick={()=>router.back()}>Retour à la liste</Button></main></>
++  const name = athlete.nomComplet || `${athlete.prenom || ""} ${athlete.nom || ""}`.trim(), age = actorAge(athlete.dateNaissance), summary = athleteAffiliationSummary(affiliations,kinshasaDay())
++  const number = licencesLoading ? "Chargement…" : licencesError ? "Indisponible" : lifetimeLicenceNumber(licences,athlete.id)
++  const groups: [string,string][][] = [
++    [["Nom complet",shown(name)],["Sexe",athleteSex(athlete.sexe)],["Date de naissance",athlete.dateNaissance ? formatDateForDisplay(athlete.dateNaissance) : "Non renseignée"],["Lieu de naissance",shown(athlete.lieuNaissance)],["Nationalité",shown(athlete.nationalite)],["Âge",age === null ? "Non renseigné" : `${age} ans`],["Catégorie d’âge",shown(athlete.categorie)]],
++    [["Téléphone",shown(athlete.telephone)],["E-mail",shown(athlete.email)],["Adresse",shown(athlete.adresse)]],
++    [["ID athlète",athlete.id],["ID national",shown(athlete.idNational)],["ID FIBA",shown(athlete.idFiba)]],
++    [["Observations",shown(athlete.observations || athlete.observation)]],
++  ]
++  return <div className="flex min-w-0 flex-col"><Header title="Fiche Athlète"/><main className="min-w-0 space-y-3 p-4 sm:p-6">
++    <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><div className="flex flex-wrap items-center gap-2">{canEdit ? <Button variant="outline" size="sm" onClick={()=>setPhotoOpen(true)}><Camera/>Ajouter la photo</Button> : null}<ActorEditor kind="athletes" buttonLabel="Modifier l’athlète" actor={athlete as unknown as Record<string,string>} canEdit={canEdit} onSaved={saved=>setAthlete(saved as unknown as Athlete)}/></div></div>
++    <Card className="border-border/70" data-testid="athlete-summary"><CardContent className="p-3"><div className="flex flex-col gap-3 lg:flex-row lg:items-center"><div className="flex min-w-0 flex-1 items-center gap-4"><Avatar className="size-12 shrink-0"><AvatarImage src={athlete.avatarUrl || undefined} alt={name}/><AvatarFallback>{initials(name)}</AvatarFallback></Avatar><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="break-words text-xl font-bold uppercase">{name}</h2><StatusBadge status={athlete.statut}/></div><p className="break-all font-mono text-xs text-muted-foreground">{athlete.id}</p></div></div><dl className="grid gap-x-4 gap-y-2 sm:grid-cols-3 lg:min-w-[48%]">{[["Club actuel",summary.club],["Numéro de licence",number],["Première affiliation",summary.first]].map(([label,value])=><div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words font-medium">{value}</dd></div>)}</dl></div></CardContent></Card>
++    <div className="space-y-3">{groups.map((group,index)=><dl key={index} className="grid gap-x-6 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-3">{group.map(([label,value])=><div key={label} className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-b border-border/40 py-1 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className={`min-w-0 break-words font-medium ${label.startsWith("ID ") ? "font-mono" : ""}`}>{value}</dd></div>)}</dl>)}</div>
++    <section className="space-y-2" aria-labelledby="athlete-affiliations"><h2 id="athlete-affiliations" className="text-sm font-semibold">Historique des affiliations</h2><AffiliationsPanel key={athlete.id} kind="athlete" actorId={athlete.id} canEdit={canEdit} deferReferences onRead={setAffiliations}/></section>
++    <section className="space-y-2" aria-labelledby="athlete-licences"><h2 id="athlete-licences" className="text-sm font-semibold">Historique des licences</h2>{licencesLoading ? <p role="status" className="text-sm text-muted-foreground">Chargement des licences…</p> : licencesError ? <div role="alert" className="space-y-2 text-sm"><p>Historique temporairement indisponible.</p><Button variant="outline" onClick={()=>setLicencesRevision(value=>value+1)}>Réessayer les licences</Button></div> : licences.length ? <DataTable data={licences} columns={licenceColumns} idKey="id" searchPlaceholder="Rechercher une licence…"/> : <p className="text-sm text-muted-foreground">Aucune licence enregistrée.</p>}</section>
++    {canEdit ? <AvatarUploadModal open={photoOpen} onOpenChange={setPhotoOpen} title="Ajouter la photo" description="Vérifie les informations avant de confirmer la photo." currentImageUrl={athlete.avatarUrl || null} fallbackText={initials(name)} verificationFields={[{label:"Nom",value:name},{label:"Sexe",value:athleteSex(athlete.sexe)}]} dateNaissanceForAge={athlete.dateNaissance} onConfirm={url=>setAthlete(current=>current ? {...current,avatarUrl:url} : null)} onConfirmFile={async file=>{
++      const form = new FormData(); form.append("file",file); form.append("entityType","athlete"); form.append("entityId",athlete.id)
++      const response = await fetch("/api/upload/avatar",{method:"POST",body:form}), payload = await response.json()
++      if(!response.ok || !payload.avatarUrl)throw Error("La photo n’a pas pu être enregistrée.")
++      setAthlete(current=>current ? {...current,avatarUrl:payload.avatarUrl} : null); return payload.avatarUrl
++    }}/> : null}
++  </main></div>
+ }
+diff --git a/components/dashboard/actor-editor.tsx b/components/dashboard/actor-editor.tsx
+index c58a172..a119984 100644
+--- a/components/dashboard/actor-editor.tsx
++++ b/components/dashboard/actor-editor.tsx
+@@ -48,7 +48,8 @@ export function ActorEditor({kind,actor,onSaved,buttonLabel,formExtra,iconOnly=f
+   }
+   const start=()=>{setValues(initial(actor));setErrors({});setOpen(true);void loadReferences()}
+   const submit=async(e:React.FormEvent)=>{e.preventDefault();if(submitting.current||refsLoading||refsError)return;submitting.current=true;setSaving(true);setErrors({});try{const endpoint=`/api/${kind}${actor?`/${encodeURIComponent(actor.id)}`:""}`,r=await fetch(endpoint,{method:actor?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)}),j=await r.json();if(!r.ok){setErrors({...j?.error?.fields,_form:j?.error?.message||"Enregistrement impossible."});return}if(!j.actor?.id)throw new Error("Réponse incomplète");onSaved?.(j.actor);setOpen(false);toast({title:actor?"Modification enregistrée":"Création enregistrée",description:`La fiche ${labels[kind]} a été enregistrée.`})}catch{setErrors({_form:"Service temporairement indisponible."})}finally{submitting.current=false;setSaving(false)}}
+-  const renderField=([key,label,type]:typeof fields[number])=>{
++  const renderField=([key,baseLabel,type]:typeof fields[number])=>{
++    const label=kind==="athletes" ? key==="id_national"?"ID national":key==="id_international"?"ID FIBA":key==="email"?"Adresse e-mail":baseLabel : baseLabel
+     const otherFields=["nom_complet","id_sexe","date_de_naissance","nationalite","telephone","email","entite","role","statut","observations"]
+     if((kind==="autres"&&!otherFields.includes(key))||(kind!=="autres"&&(key==="entite"||key==="role")))return null
+     const id=`actor-${kind}-${key}`,error=errors[key],errorId=`${id}-error`
+@@ -59,5 +60,5 @@ export function ActorEditor({kind,actor,onSaved,buttonLabel,formExtra,iconOnly=f
+     return <div key={key} className={type==="textarea"?"space-y-2 md:col-span-2":"space-y-2"}><Label htmlFor={id}>{label}{key==="nom_complet"?" *":""}</Label>{type==="textarea"?<Textarea id={id} value={values[key]} onChange={e=>set(key,e.target.value)} disabled={saving} aria-invalid={!!error} aria-describedby={error?errorId:undefined}/>:<Input id={id} type={type==="date"?"text":type} inputMode={type==="date"?"numeric":undefined} maxLength={type==="date"?10:undefined} placeholder={type==="date"?"JJ/MM/AAAA":undefined} required={key==="nom_complet"} value={values[key]} onChange={e=>set(key,type==="date"?formatCompactDateInput(e.target.value):e.target.value)} disabled={saving} aria-invalid={!!error} aria-describedby={error?errorId:undefined}/>} {error?<p id={errorId} className="text-sm text-destructive">{error}</p>:null}</div>
+   }
+   const extra=kind==="medecins"?["id_specialite_sante","Spécialité","SPECIALITES_MEDECINS"]:kind==="autres"?["id_type_autre_acteur","Type d’autre acteur","TYPES_AUTRES_ACTEURS"]:kind==="arbitres"?["id_grade_arbitre","Grade","GRADES_ARBITRES"]:null
+-  return <><Button ref={triggerRef} type="button" variant={iconOnly?"ghost":actor?"outline":"default"} size={iconOnly?"icon-sm":"default"} aria-label={iconOnly?`Modifier ${actor?.nom_complet || labels[kind]}`:undefined} title={iconOnly?"Modifier":undefined} onClick={start}>{actor?<Pencil/>:<Plus/>}{iconOnly?null:buttonLabel??(actor?"Modifier":`Ajouter un ${labels[kind]}`)}</Button><Sheet open={open} onOpenChange={v=>{if(!saving){setOpen(v);if(!v)referenceRequest.current?.abort()}}}><SheetContent onCloseAutoFocus={event=>{event.preventDefault();triggerRef.current?.focus()}} className="w-full overflow-y-auto sm:max-w-2xl"><SheetHeader><SheetTitle>{actor?"Modifier": "Ajouter"} {labels[kind]}</SheetTitle><SheetDescription>Identité et informations stables uniquement. L’identifiant principal est généré par le serveur.</SheetDescription></SheetHeader><form onSubmit={submit} aria-busy={saving||refsLoading} className="space-y-6 px-4 pb-6">{refsLoading?<p role="status" className="text-sm text-muted-foreground">Chargement des listes de référence…</p>:null}{refsError?<div role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm"><p>{refsError}</p><Button type="button" variant="outline" onClick={()=>void loadReferences()}>Réessayer</Button></div>:null}{formExtra}<div className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Identifiant principal : </span>{actor?.id||"Attribué à la création"}</div>{["Identification","Coordonnées","Passeport","Complément"].filter(section=>kind!=="autres"||section!=="Passeport").map(section=><fieldset key={section} className="grid gap-4 md:grid-cols-2"><legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground md:col-span-2">{section}</legend>{fields.filter(f=>f[3]===section).map(renderField)}{section==="Complément"&&extra?<div className="space-y-2"><Label htmlFor={`actor-${kind}-extra`}>{extra[1]}</Label><Select value={values[extra[0]]} onValueChange={v=>set(extra[0],v)} disabled={saving||refsLoading||!!refsError}><SelectTrigger id={`actor-${kind}-extra`} aria-describedby={errors[extra[0]]?`actor-${kind}-extra-error`:undefined} aria-invalid={!!errors[extra[0]]}><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs[extra[2]]||[]).map(o=><SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>{errors[extra[0]]?<p id={`actor-${kind}-extra-error`} className="text-sm text-destructive">{errors[extra[0]]}</p>:null}</div>:null}</fieldset>)}{errors._form?<p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{errors._form}</p>:null}<SheetFooter><Button type="button" variant="outline" onClick={()=>{referenceRequest.current?.abort();setOpen(false)}} disabled={saving}>Annuler</Button><Button type="submit" disabled={saving||refsLoading||!!refsError}>{saving?<><Loader2 className="animate-spin"/>Enregistrement…</>:"Enregistrer"}</Button></SheetFooter></form></SheetContent></Sheet></>
++  return <><Button ref={triggerRef} type="button" variant={iconOnly?"ghost":actor?"outline":"default"} size={iconOnly?"icon-sm":"default"} aria-label={iconOnly?`Modifier ${actor?.nom_complet || labels[kind]}`:undefined} title={iconOnly?"Modifier":undefined} onClick={start}>{actor?<Pencil/>:<Plus/>}{iconOnly?null:buttonLabel??(actor?"Modifier":`Ajouter un ${labels[kind]}`)}</Button><Sheet open={open} onOpenChange={v=>{if(!saving){setOpen(v);if(!v)referenceRequest.current?.abort()}}}><SheetContent onCloseAutoFocus={event=>{event.preventDefault();triggerRef.current?.focus()}} className="w-full overflow-y-auto sm:max-w-2xl"><SheetHeader><SheetTitle>{kind==="athletes"?(actor?"Modifier l’athlète":"Créer un athlète"):<>{actor?"Modifier":"Ajouter"} {labels[kind]}</>}</SheetTitle><SheetDescription>Identité et informations stables uniquement. L’identifiant principal est généré par le serveur.</SheetDescription></SheetHeader><form onSubmit={submit} aria-busy={saving||refsLoading} className="space-y-6 px-4 pb-6">{refsLoading?<p role="status" className="text-sm text-muted-foreground">Chargement des listes de référence…</p>:null}{refsError?<div role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm"><p>{refsError}</p><Button type="button" variant="outline" onClick={()=>void loadReferences()}>Réessayer</Button></div>:null}{formExtra}<div className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Identifiant principal : </span>{actor?.id||"Attribué à la création"}</div>{["Identification","Coordonnées","Passeport","Complément"].filter(section=>kind!=="autres"||section!=="Passeport").map(section=><fieldset key={section} className="grid gap-4 md:grid-cols-2"><legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground md:col-span-2">{section}</legend>{fields.filter(f=>f[3]===section).map(renderField)}{section==="Complément"&&extra?<div className="space-y-2"><Label htmlFor={`actor-${kind}-extra`}>{extra[1]}</Label><Select value={values[extra[0]]} onValueChange={v=>set(extra[0],v)} disabled={saving||refsLoading||!!refsError}><SelectTrigger id={`actor-${kind}-extra`} aria-describedby={errors[extra[0]]?`actor-${kind}-extra-error`:undefined} aria-invalid={!!errors[extra[0]]}><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs[extra[2]]||[]).map(o=><SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>{errors[extra[0]]?<p id={`actor-${kind}-extra-error`} className="text-sm text-destructive">{errors[extra[0]]}</p>:null}</div>:null}</fieldset>)}{errors._form?<p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{errors._form}</p>:null}<SheetFooter><Button type="button" variant="outline" onClick={()=>{referenceRequest.current?.abort();setOpen(false)}} disabled={saving}>Annuler</Button><Button type="submit" disabled={saving||refsLoading||!!refsError}>{saving?<><Loader2 className="animate-spin"/>Enregistrement…</>:"Enregistrer"}</Button></SheetFooter></form></SheetContent></Sheet></>
+ }
+diff --git a/components/dashboard/affiliations-panel.tsx b/components/dashboard/affiliations-panel.tsx
+index 0121359..3993030 100644
+--- a/components/dashboard/affiliations-panel.tsx
++++ b/components/dashboard/affiliations-panel.tsx
+@@ -14,6 +14,7 @@ import { SearchSelect } from "@/components/ui/search-select"
+ import { useToast } from "@/hooks/use-toast"
+ import type { AffiliationKind } from "@/lib/affiliations"
+ import { formatDisplayDate } from "@/lib/date-format"
++import type { AffiliationSnapshot } from "@/lib/athlete-profile-presentation"
+ 
+ type Item = Record<string, string>; type Option = { id: string; label: string }
+ type Refs = { teams: Option[]; statuses: Option[]; functions: Option[]; coachFunctions: Option[]; entityTypes: Option[]; entities: Record<string, Option[]> }
+@@ -21,13 +22,25 @@ const emptyRefs: Refs = { teams: [], statuses: [], functions: [], coachFunctions
+ const labels: Record<AffiliationKind, string> = { athlete: "athlète", coach: "coach", medecin: "médecin", officiel: "officiel" }
+ const blank = (kind: AffiliationKind): Item => ({ id_equipe: "", id_fonction: "", id_type_entite: kind === "officiel" ? "STR001" : "", id_entite: "", entite: "", date_debut: "", date_fin: "", id_statut_affiliation: "SAF001", observation: "" })
+ 
+-export function AffiliationsPanel({ kind, actorId }: { kind: AffiliationKind; actorId: string }) {
++export function AffiliationsPanel({ kind, actorId, onRead, deferReferences = false, canEdit }: { kind: AffiliationKind; actorId: string; onRead?: (snapshot: AffiliationSnapshot) => void; deferReferences?: boolean; canEdit?: boolean }) {
+   const { toast } = useToast(), guard = useRef(false)
+   const [items, setItems] = useState<Item[]>([]), [refs, setRefs] = useState<Refs>(emptyRefs), [federal, setFederal] = useState(false)
+   const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState(""), [open, setOpen] = useState(false), [editing, setEditing] = useState<Item | null>(null), [viewing, setViewing] = useState(false)
+   const [values, setValues] = useState<Item>(() => blank(kind)), [errors, setErrors] = useState<Item>({}), [saving, setSaving] = useState(false)
+-  const load = useCallback(async () => { setLoading(true); setLoadError(""); try { const response = await fetch(`/api/affiliations/${kind}?actorId=${encodeURIComponent(actorId)}`, { cache: "no-store" }), json = await response.json(); if (!response.ok) throw new Error(json.error?.message || json.error || "Lecture impossible."); setItems(Array.isArray(json.affiliations) ? json.affiliations : []) } catch (error) { setLoadError(error instanceof Error ? error.message : "Lecture impossible.") } finally { setLoading(false) } }, [kind, actorId])
+-  useEffect(() => { void load(); void Promise.all([fetch("/api/auth/me"), fetch("/api/affiliations/referentiels", { cache: "no-store" })]).then(async ([meResponse, refsResponse]) => { const [me, data] = await Promise.all([meResponse.json(), refsResponse.json()]); setFederal(me?.user?.role === "federal"); if (refsResponse.ok) setRefs(data) }) }, [load])
++  const loadController = useRef<AbortController | null>(null), refsController = useRef<AbortController | null>(null)
++  const [refsLoading,setRefsLoading] = useState(false), [refsError,setRefsError] = useState("")
++  const load = useCallback(async () => { loadController.current?.abort(); const controller = new AbortController(); loadController.current = controller; setLoading(true); setLoadError(""); try { const response = await fetch(`/api/affiliations/${kind}?actorId=${encodeURIComponent(actorId)}`, { cache: "no-store", signal: controller.signal }), json = await response.json(); if (!response.ok || !Array.isArray(json.affiliations)) throw new Error("Les affiliations sont temporairement indisponibles."); if (!controller.signal.aborted) setItems(json.affiliations) } catch { if (!controller.signal.aborted) setLoadError("Les affiliations sont temporairement indisponibles.") } finally { if (!controller.signal.aborted) setLoading(false) } }, [kind, actorId])
++  const loadReferences = useCallback(async () => {
++    refsController.current?.abort(); const controller = new AbortController(); refsController.current = controller
++    setRefsLoading(true); setRefsError("")
++    try { const response = await fetch("/api/affiliations/referentiels", {cache:"no-store",signal:controller.signal}), data = await response.json(); if (!response.ok || !Array.isArray(data.teams) || !Array.isArray(data.statuses)) throw Error("REFERENCES_INDISPONIBLES"); if (!controller.signal.aborted) setRefs({...emptyRefs,...data}) }
++    catch { if (!controller.signal.aborted) setRefsError("Les options d’affiliation sont indisponibles. Réessayez.") }
++    finally { if (!controller.signal.aborted) setRefsLoading(false) }
++  }, [])
++  useEffect(() => { void load(); return () => loadController.current?.abort() }, [load])
++  useEffect(() => { if (canEdit !== undefined) { setFederal(canEdit); return } let canceled = false; void fetch("/api/auth/me").then(response => response.json()).then(me => { if (!canceled) setFederal(me?.user?.role === "federal") }).catch(() => { if (!canceled) setFederal(false) }); return () => { canceled = true } }, [canEdit])
++  useEffect(() => { if (!deferReferences) void loadReferences(); return () => refsController.current?.abort() }, [deferReferences,loadReferences])
++  useEffect(() => { onRead?.({ items: loading || loadError ? [] : items, status: loading ? "loading" : loadError ? "error" : "ready" }) }, [items,loading,loadError,onRead])
+   useEffect(() => {
+     const refresh = () => void load()
+     const refreshWhenVisible = () => { if (document.visibilityState === "visible") refresh() }
+@@ -38,9 +51,9 @@ export function AffiliationsPanel({ kind, actorId }: { kind: AffiliationKind; ac
+       document.removeEventListener("visibilitychange", refreshWhenVisible)
+     }
+   }, [load])
+-  const start = (item?: Item, readOnly = false) => { setEditing(item ?? null); setViewing(readOnly); setValues(item ? { ...blank(kind), ...item } : blank(kind)); setErrors({}); setOpen(true) }
++  const start = (item?: Item, readOnly = false) => { setEditing(item ?? null); setViewing(readOnly); setValues(item ? { ...blank(kind), ...item } : blank(kind)); setErrors({}); setOpen(true); if (deferReferences) void loadReferences() }
+   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value, ...(key === "id_type_entite" ? { id_entite: "" } : {}) }))
+-  const submit = async (event: React.FormEvent) => { event.preventDefault(); if (viewing || guard.current) return; guard.current = true; setSaving(true); setErrors({}); try { const response = await fetch(`/api/affiliations/${kind}${editing ? `/${encodeURIComponent(editing.id)}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, actorId }) }), json = await response.json(); if (!response.ok) { setErrors({ ...json.error?.fields, _form: json.error?.message || json.error || "Enregistrement impossible." }); return } setItems((current) => [json.affiliation, ...current.filter((item) => item.id !== json.affiliation.id)].sort((a, b) => b.date_debut.localeCompare(a.date_debut))); setOpen(false); toast({ title: editing ? "Affiliation modifiée" : "Affiliation créée", description: "L’historique a été actualisé." }) } catch { setErrors({ _form: "Service temporairement indisponible." }) } finally { guard.current = false; setSaving(false) } }
++  const submit = async (event: React.FormEvent) => { event.preventDefault(); if (viewing || guard.current || refsLoading || refsError) return; guard.current = true; setSaving(true); setErrors({}); try { const response = await fetch(`/api/affiliations/${kind}${editing ? `/${encodeURIComponent(editing.id)}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, actorId }) }), json = await response.json(); if (!response.ok) { setErrors({ ...json.error?.fields, _form: json.error?.message || json.error || "Enregistrement impossible." }); return } setItems((current) => [json.affiliation, ...current.filter((item) => item.id !== json.affiliation.id)].sort((a, b) => b.date_debut.localeCompare(a.date_debut))); setOpen(false); toast({ title: editing ? "Affiliation modifiée" : "Affiliation créée", description: "L’historique a été actualisé." }) } catch { setErrors({ _form: "Service temporairement indisponible." }) } finally { guard.current = false; setSaving(false) } }
+   const field = (key: string, label: string, type = "text", options?: Option[]) => <div className="space-y-2"><Label htmlFor={`${kind}-${key}`}>{label}</Label>{options ? <Select value={values[key]} onValueChange={(value) => set(key, value)} disabled={saving || viewing}><SelectTrigger id={`${kind}-${key}`} aria-invalid={!!errors[key]}><SelectValue placeholder="Sélectionner" /></SelectTrigger><SelectContent>{options.map((option) => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent></Select> : type === "textarea" ? <Textarea id={`${kind}-${key}`} value={values[key]} onChange={(e) => set(key, e.target.value)} disabled={saving || viewing} /> : <Input id={`${kind}-${key}`} type={type} value={values[key]} onChange={(e) => set(key, e.target.value)} disabled={saving || viewing} aria-invalid={!!errors[key]} />}{errors[key] ? <p className="text-sm text-destructive">{errors[key]}</p> : null}</div>
+   const headers = kind === "officiel" ? ["Entité", "Type", "Fonction", "Date de début", "Date de fin", "Statut"] : kind === "coach" ? ["Équipe", "Club", "Fonction", "Date de début", "Date de fin", "Statut"] : ["Équipe", "Club", "Date de début", "Date de fin", "Statut"]
+   const cells = (item: Item) => kind === "officiel" ? [item.entite || item.id_entite, refs.entityTypes.find((x) => x.id === item.id_type_entite)?.label || item.id_type_entite, item.fonction || item.id_fonction, formatDisplayDate(item.date_debut), item.date_fin ? formatDisplayDate(item.date_fin) : "En cours", item.statut] : kind === "coach" ? [item.equipe, item.club, item.fonction || item.id_fonction, formatDisplayDate(item.date_debut), item.date_fin ? formatDisplayDate(item.date_fin) : "En cours", item.statut] : [item.equipe, item.club, formatDisplayDate(item.date_debut), item.date_fin ? formatDisplayDate(item.date_fin) : "En cours", item.statut]
+@@ -49,9 +62,9 @@ export function AffiliationsPanel({ kind, actorId }: { kind: AffiliationKind; ac
+   return <Card><CardHeader className="flex-row items-center justify-between gap-3"><CardTitle>Affiliations</CardTitle><div className="flex gap-2"><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label="Actualiser les affiliations" title="Actualiser"><RefreshCw className={loading ? "animate-spin" : ""} /></Button>{federal ? <Button onClick={() => start()}><Plus />Ajouter une affiliation</Button> : null}</div></CardHeader><CardContent>
+     {anomalies.length ? <div role="alert" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{anomalies.map((item) => item.anomalie).join(" · ")}</div> : null}
+     {loadError ? <div role="alert" className="rounded-lg border border-destructive/30 p-4"><p>{loadError}</p><Button variant="outline" className="mt-3" onClick={() => void load()}><RefreshCw />Réessayer</Button></div> : loading ? <p className="text-muted-foreground"><Loader2 className="mr-2 inline animate-spin" />Chargement…</p> : items.length === 0 ? <p className="text-muted-foreground">Aucune affiliation enregistrée.</p> : <><div className="grid gap-3 md:hidden">{items.map((item) => <div key={item.id} className="rounded-lg border p-4">{headers.map((header, i) => <div key={header} className="grid grid-cols-2 gap-2 py-1 text-sm"><span className="text-muted-foreground">{header}</span><span>{cells(item)[i]}</span></div>)}{actions(item)}</div>)}</div><div className="hidden md:grid" style={{ gridTemplateColumns: `repeat(${headers.length},minmax(0,1fr)) 5rem` }}><>{headers.map((header) => <div key={header} className="border-b p-3 text-sm font-medium">{header}</div>)}<div className="border-b p-3 text-center text-sm font-medium">Actions</div></>{items.map((item) => <div key={item.id} className="contents">{cells(item).map((cell, i) => <div key={i} className="min-w-0 break-words border-b p-3 text-sm">{i === cells(item).length - 1 ? <StatusBadge status={cell} /> : cell}</div>)}<div className="border-b p-2">{actions(item)}</div></div>)}</div></>}
+-  </CardContent><Sheet open={open} onOpenChange={setOpen}><SheetContent className="overflow-y-auto"><form onSubmit={submit} className="flex min-h-full flex-col"><SheetHeader><SheetTitle>{viewing ? "Consulter" : editing ? "Modifier" : "Ajouter"} une affiliation</SheetTitle><SheetDescription>Affiliation de {labels[kind]} — l’identifiant reste immuable.</SheetDescription></SheetHeader><div className="flex-1 space-y-4 px-4 py-2">
++  </CardContent><Sheet open={open} onOpenChange={setOpen}><SheetContent className="overflow-y-auto"><form onSubmit={submit} className="flex min-h-full flex-col"><SheetHeader><SheetTitle>{viewing ? "Consulter" : editing ? "Modifier" : "Ajouter"} une affiliation</SheetTitle><SheetDescription>Affiliation de {labels[kind]} — l’identifiant reste immuable.</SheetDescription></SheetHeader><div className="flex-1 space-y-4 px-4 py-2">{refsLoading ? <p role="status">Chargement des options…</p> : null}{refsError ? <div role="alert"><p>{refsError}</p><Button type="button" variant="outline" onClick={() => void loadReferences()}>Réessayer les options</Button></div> : null}
+     {["athlete", "coach", "medecin"].includes(kind) ? <div className="space-y-2"><Label>Équipe</Label><SearchSelect value={values.id_equipe} onValueChange={(value) => set("id_equipe", value)} options={refs.teams} placeholder="Rechercher une équipe" disabled={saving || viewing} />{errors.id_equipe ? <p className="text-sm text-destructive">{errors.id_equipe}</p> : null}</div> : null}{kind === "coach" ? field("id_fonction", "Fonction", "text", refs.coachFunctions) : null}
+     {kind === "officiel" ? <>{field("id_type_entite", "Type d’entité", "text", refs.entityTypes)}{values.id_type_entite === "STR099" ? field("id_entite", "Identifiant de l’entité autre") : field("id_entite", "Entité", "text", refs.entities[values.id_type_entite] || [])}{field("id_fonction", "Fonction", "text", refs.functions)}</> : null}
+     {field("date_debut", "Date de début", "date")}{field("date_fin", "Date de fin (facultative)", "date")}{field("id_statut_affiliation", "Statut", "text", refs.statuses)}{field("observation", "Observation", "textarea")}{errors._form ? <p role="alert" className="text-sm text-destructive">{errors._form}</p> : null}
+-  </div><SheetFooter>{!viewing ? <Button type="submit" disabled={saving}>{saving ? <Loader2 className="animate-spin" /> : null}{editing ? "Enregistrer" : "Créer"}</Button> : null}<Button type="button" variant="outline" onClick={() => setOpen(false)}>Fermer</Button></SheetFooter></form></SheetContent></Sheet></Card>
++  </div><SheetFooter>{!viewing ? <Button type="submit" disabled={saving || refsLoading || !!refsError}>{saving ? <Loader2 className="animate-spin" /> : null}{editing ? "Enregistrer" : "Créer"}</Button> : null}<Button type="button" variant="outline" onClick={() => setOpen(false)}>Fermer</Button></SheetFooter></form></SheetContent></Sheet></Card>
+ }
+diff --git a/lib/models.ts b/lib/models.ts
+index e948e3b..e768e76 100644
+--- a/lib/models.ts
++++ b/lib/models.ts
+@@ -87,6 +87,8 @@ export interface Equipe {
+ }
+ 
+ export interface Athlete {
++  observations?: string
++  observation?: string
+   licenceNumero?: string
+   licenceDisplay?: string
+   licenceState?: "ACTIVE" | "MISSING" | "INACTIVE" | "AMBIGUOUS"
+diff --git a/scripts/verify-actors-ui.cjs b/scripts/verify-actors-ui.cjs
+index db84d1d..87e872c 100644
+--- a/scripts/verify-actors-ui.cjs
++++ b/scripts/verify-actors-ui.cjs
+@@ -49,12 +49,12 @@ async function main() {
+       for(const kind of kinds){const {page}=await open(kind,viewport);await page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${kind} ${size}: overflow`);await page.screenshot({path:path.join(evidence,`${kind}-${size}.png`),fullPage:true});await page.close();results.push({case:`liste-${kind}-${size}`,passed:true})}
+       const page=await browser.newPage({viewport});await page.route('**/api/**',r=>r.fulfill({json:{}}));await page.goto('http://127.0.0.1:3189/reference');await page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).first().waitFor();await page.screenshot({path:path.join(evidence,`fevoco-coachs-${size}.png`),fullPage:true});await page.close()
+     }
+-    for(const kind of kinds){const {page}=await open(kind,undefined,{detail:true});await page.getByRole('button',{name:'Modifier',exact:true}).waitFor();await page.getByRole('button',{name:'Modifier',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.waitFor();await page.setViewportSize({width:390,height:844});await dialog.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished))});await page.screenshot({path:path.join(evidence,kind+'-edition-mobile.png'),fullPage:true});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),kind+' dialog overflow');await page.getByRole('button',{name:'Enregistrer',exact:true}).isEnabled();assert.equal(await page.getByLabel('Nom complet *',{exact:true}).inputValue(),'Personne synthétique 01');assert.equal(await page.getByLabel('Date de naissance',{exact:true}).inputValue(),'29/02/2000');await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.trim()),'Modifier');await page.close();results.push({case:`fiche-edition-${kind}`,passed:true})}
+-    const m={refsError:true};let {page,calls}=await open('athletes',undefined,m);await page.getByRole('button',{name:/Ajouter un/}).click();await page.getByRole('alert').waitFor();assert.equal(await page.getByRole('button',{name:'Enregistrer',exact:true}).isDisabled(),true);m.refsError=false;await page.getByRole('button',{name:'Réessayer',exact:true}).click();await page.getByRole('button',{name:'Enregistrer',exact:true}).waitFor();await page.getByLabel('Nom complet *',{exact:true}).fill('Fixture saisie');await page.getByLabel('Sexe *',{exact:true}).click();await page.getByRole('option',{name:'Féminin',exact:true}).click();await page.getByLabel('Statut *',{exact:true}).click();await page.getByRole('option',{name:'Actif',exact:true}).click();m.writeError=true;await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await page.getByText('Nom refusé par le service.',{exact:true}).waitFor();assert.equal(await page.getByLabel('Nom complet *',{exact:true}).getAttribute('aria-invalid'),'true');assert.equal(await page.getByRole('dialog').isVisible(),true);m.writeError=false;const before=m.writes;await page.locator('form').evaluate(el=>{el.requestSubmit();el.requestSubmit()});await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(m.writes,before+1);await page.close();results.push({case:'references-retry-validation-double-submit',passed:true})
++    for(const kind of kinds){const {page}=await open(kind,undefined,{detail:true});await page.getByRole('button',{name:/^Modifier(?: l’athlète)?$/,exact:true}).waitFor();await page.getByRole('button',{name:/^Modifier(?: l’athlète)?$/,exact:true}).click();const dialog=page.getByRole('dialog');await dialog.waitFor();await page.setViewportSize({width:390,height:844});await dialog.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished))});await page.screenshot({path:path.join(evidence,kind+'-edition-mobile.png'),fullPage:true});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),kind+' dialog overflow');await page.getByRole('button',{name:'Enregistrer',exact:true}).isEnabled();assert.equal(await page.getByLabel('Nom complet *',{exact:true}).inputValue(),'Personne synthétique 01');assert.equal(await page.getByLabel('Date de naissance',{exact:true}).inputValue(),'29/02/2000');await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.trim()),kind==='athletes'?'Modifier l’athlète':'Modifier');await page.close();results.push({case:`fiche-edition-${kind}`,passed:true})}
++    const m={refsError:true};let {page,calls}=await open('athletes',undefined,m);await page.getByRole('button',{name:/(Ajouter un|Créer un athlète)/}).click();await page.getByRole('alert').waitFor();assert.equal(await page.getByRole('button',{name:'Enregistrer',exact:true}).isDisabled(),true);m.refsError=false;await page.getByRole('button',{name:'Réessayer',exact:true}).click();await page.getByRole('button',{name:'Enregistrer',exact:true}).waitFor();await page.getByLabel('Nom complet *',{exact:true}).fill('Fixture saisie');await page.getByLabel('Sexe *',{exact:true}).click();await page.getByRole('option',{name:'Féminin',exact:true}).click();await page.getByLabel('Statut *',{exact:true}).click();await page.getByRole('option',{name:'Actif',exact:true}).click();m.writeError=true;await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await page.getByText('Nom refusé par le service.',{exact:true}).waitFor();assert.equal(await page.getByLabel('Nom complet *',{exact:true}).getAttribute('aria-invalid'),'true');assert.equal(await page.getByRole('dialog').isVisible(),true);m.writeError=false;const before=m.writes;await page.locator('form').evaluate(el=>{el.requestSubmit();el.requestSubmit()});await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(m.writes,before+1);await page.close();results.push({case:'references-retry-validation-double-submit',passed:true})
+     const list=await open('coachs');await list.page.getByRole('button',{name:'Page suivante'}).click();await list.page.getByText('Page 2 sur 3',{exact:true}).waitFor();const count=list.calls.length;await list.page.getByPlaceholder('Rechercher par licence, nom…').fill('Personne synthétique 26');await list.page.getByText('Personne synthétique 26',{exact:true}).filter({visible:true}).waitFor();assert.equal(list.calls.length,count);await list.page.close();results.push({case:'pagination-recherche-locale',passed:true})
+-    for(const kind of kinds){const mode={error:true,detail:true};const {page}=await open(kind,undefined,mode);await page.getByRole('heading',{name:'Fiche indisponible'}).waitFor();mode.error=false;await page.getByRole('button',{name:'Réessayer',exact:true}).click();await page.getByRole('button',{name:'Modifier',exact:true}).waitFor();await page.close();results.push({case:`erreur-fiche-reprise-${kind}`,passed:true})}
+-    for(const mode of [{viewer:true},{territorial:true}]){const {page}=await open('coachs',undefined,mode);await page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();assert.equal(await page.getByRole('button',{name:/Ajouter un/}).count(),0);await page.close();results.push({case:mode.viewer?'viewer-sans-creation':'territorial-sans-creation',passed:true})}
+-    const lazy=await open('athletes',undefined,{detail:true});await lazy.page.getByRole('button',{name:'Modifier',exact:true}).waitFor();assert(!lazy.calls.some(c=>c.path==='/api/athlete-licences'));await lazy.page.getByRole('tab',{name:/Licence/}).click();await lazy.page.getByText('Aucune licence enregistrée.',{exact:true}).waitFor();assert.equal(lazy.calls.filter(c=>c.path==='/api/athlete-licences').length,1);await lazy.page.close();results.push({case:'historique-athlete-charge-a-la-demande',passed:true})
++    for(const kind of kinds){const mode={error:true,detail:true};const {page}=await open(kind,undefined,mode);await page.getByRole('heading',{name:'Fiche indisponible'}).waitFor();mode.error=false;await page.getByRole('button',{name:'Réessayer',exact:true}).click();await page.getByRole('button',{name:/^Modifier(?: l’athlète)?$/,exact:true}).waitFor();await page.close();results.push({case:`erreur-fiche-reprise-${kind}`,passed:true})}
++    for(const mode of [{viewer:true},{territorial:true}]){const {page}=await open('coachs',undefined,mode);await page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();assert.equal(await page.getByRole('button',{name:/(Ajouter un|Créer un athlète)/}).count(),0);await page.close();results.push({case:mode.viewer?'viewer-sans-creation':'territorial-sans-creation',passed:true})}
++    const history=await open('athletes',undefined,{detail:true});await history.page.getByRole('button',{name:'Modifier l’athlète',exact:true}).waitFor();await history.page.getByText('Aucune licence enregistrée.',{exact:true}).waitFor();assert.equal(history.calls.filter(c=>c.path==='/api/athlete-licences').length,1);await history.page.close();results.push({case:'historique-athlete-cible-une-lecture',passed:true})
+     for(const kind of ['autres','coachs']){const mode={error:true};const state=await open(kind,undefined,mode);await state.page.getByRole('alert').waitFor();mode.error=false;await state.page.getByRole('button',{name:'Réessayer',exact:true}).click();await state.page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();await state.page.getByPlaceholder(/Rechercher/).fill('Absent du jeu');await state.page.getByText(/Aucun résultat/).filter({visible:true}).waitFor();await state.page.close();results.push({case:'erreur-liste-reprise-aucun-resultat-'+kind,passed:true})}
+     const empty=await open('autres',undefined,{empty:true});await empty.page.getByText(/Aucun élément/).filter({visible:true}).waitFor();await empty.page.close();results.push({case:'liste-vide-distincte',passed:true})
+     assert.deepEqual(errors,[])
+diff --git a/lib/athlete-profile-presentation.ts b/lib/athlete-profile-presentation.ts
+new file mode 100644
+index 0000000..06393cf 100644
+--- /dev/null
++++ b/lib/athlete-profile-presentation.ts
+@@ -0,0 +1,34 @@
++import { formatDateForDisplay, formatDateForSheet } from "./compact-date"
++import { actorSexLabel } from "./actor-presentation"
++export type AffiliationSnapshot = { items: Record<string,string>[]; status: "loading" | "ready" | "error" }
++export function athleteSex(value: unknown) {
++  const sex = actorSexLabel(value)
++  return sex === "M" ? "Masculin" : sex === "F" ? "Féminin" : sex || "Non renseigné"
++}
++export function athleteAffiliationSummary(snapshot: AffiliationSnapshot, today: string) {
++  if (snapshot.status !== "ready") { const label = snapshot.status === "loading" ? "Chargement…" : "Indisponible"; return { club: label, first: label } }
++  const clubs = new Map<string,string>(), dates: string[] = []
++  let invalidDate = false, currentInvalid = false
++  for (const row of snapshot.items) {
++    let start: string, end: string
++    try { start = formatDateForSheet(row.date_debut || ""); end = formatDateForSheet(row.date_fin || ""); if (!start || (end && start > end)) throw Error("DATE_INVALIDE") }
++    catch { invalidDate = true; if (row.id_statut_affiliation === "SAF001") currentInvalid = true; continue }
++    dates.push(start)
++    if (row.id_statut_affiliation !== "SAF001" || start > today || (end && end < today)) continue
++    if (!row.clubId || !row.club || row.anomalie) { currentInvalid = true; continue }
++    clubs.set(row.clubId,row.club)
++  }
++  return {
++    club: currentInvalid ? "Rattachement à vérifier" : clubs.size > 1 ? "Plusieurs clubs actuels à vérifier" : [...clubs.values()][0] || "Aucune affiliation active",
++    first: invalidDate ? "Dates à vérifier" : dates.length ? formatDateForDisplay(dates.sort()[0]) : "Non renseignée",
++  }
++}
++export function lifetimeLicenceNumber(rows: { athleteId?: string; numero: string }[], athleteId: string) {
++  const numbers = new Set(rows.filter(row => row.athleteId === athleteId).map(row => row.numero?.trim()).filter(Boolean))
++  return numbers.size > 1 ? "Numéros à vérifier" : [...numbers][0] || "Aucun numéro renseigné"
++}
++export function kinshasaDay(now = new Date()) {
++  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kinshasa", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now)
++  const value = (type: string) => parts.find(part => part.type === type)?.value
++  return `${value("year")}-${value("month")}-${value("day")}`
++}
+diff --git a/tests/athlete-profile-presentation.test.ts b/tests/athlete-profile-presentation.test.ts
+new file mode 100644
+index 0000000..30e90ec 100644
+--- /dev/null
++++ b/tests/athlete-profile-presentation.test.ts
+@@ -0,0 +1,27 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { athleteAffiliationSummary, athleteSex, kinshasaDay, lifetimeLicenceNumber } from "../lib/athlete-profile-presentation"
++const row = {id_statut_affiliation:"SAF001",date_debut:"2020-01-01",date_fin:"",clubId:"001",club:"Club test",id_equipe:"00101"}
++test("synthèse athlète : même club via plusieurs équipes, dates et zéro initial",()=>{
++  const summary=athleteAffiliationSummary({status:"ready",items:[row,{...row,id_equipe:"00102"},{...row,id_statut_affiliation:"SAF002",date_debut:"2019-01-01",date_fin:"2019-12-31"}]},"2026-11-25")
++  assert.equal(summary.club,"Club test");assert.equal(summary.first,"01/01/2019")
++  assert.equal(athleteAffiliationSummary({status:"ready",items:[row,{...row,clubId:"002",club:"Autre club"}]},"2026-11-25").club,"Plusieurs clubs actuels à vérifier")
++})
++test("synthèse : références et dates invalides, futures et erreur ≠ vide",()=>{
++  assert.equal(athleteAffiliationSummary({status:"ready",items:[{...row,date_debut:"2030-01-01"}]},"2026-11-25").club,"Aucune affiliation active")
++  const invalid=athleteAffiliationSummary({status:"ready",items:[{...row,date_debut:"date invalide"}]},"2026-11-25")
++  assert.equal(invalid.club,"Rattachement à vérifier");assert.equal(invalid.first,"Dates à vérifier")
++  assert.equal(athleteAffiliationSummary({status:"ready",items:[{...row,anomalie:"Parent introuvable"}]},"2026-11-25").club,"Rattachement à vérifier")
++  assert.equal(athleteAffiliationSummary({status:"error",items:[]},"2026-11-25").club,"Indisponible")
++  assert.equal(athleteAffiliationSummary({status:"loading",items:[]},"2026-11-25").club,"Chargement…")
++  assert.equal(athleteAffiliationSummary({status:"ready",items:[]},"2026-11-25").first,"Non renseignée")
++})
++test("numéro FEBACO à vie : périodes successives, autres personnes et ambiguïté",()=>{
++  assert.equal(lifetimeLicenceNumber([{athleteId:"0001",numero:"00077"},{athleteId:"0001",numero:"00077"},{athleteId:"0002",numero:"999"}],"0001"),"00077")
++  assert.equal(lifetimeLicenceNumber([{athleteId:"0001",numero:"00077"},{athleteId:"0001",numero:"00078"}],"0001"),"Numéros à vérifier")
++  assert.equal(lifetimeLicenceNumber([],"0001"),"Aucun numéro renseigné")
++})
++test("sexe absent et Autre distincts ; calendrier de Kinshasa",()=>{
++  assert.equal(athleteSex("SEX099"),"Autre");assert.equal(athleteSex(""),"Non renseigné");assert.equal(athleteSex("F"),"Féminin")
++  assert.equal(kinshasaDay(new Date("2026-11-24T23:30:00Z")),"2026-11-25")
++})
+diff --git a/scripts/verify-athlete-interfaces-ui.cjs b/scripts/verify-athlete-interfaces-ui.cjs
+new file mode 100644
+index 0000000..6c9ed60 100644
+--- /dev/null
++++ b/scripts/verify-athlete-interfaces-ui.cjs
+@@ -0,0 +1,41 @@
++const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict')
++const root=path.resolve(__dirname,'..'),reference=path.resolve(root,'../fevoco-managment')
++const {webpack}=require('next/dist/compiled/webpack/webpack'),{chromium}=require(path.join(reference,'node_modules/@playwright/test'))
++const out=path.join(root,'.next/cache/athlete-interfaces-ui'),evidence=path.join(root,'docs/reprise-febaco-2026-11-24/athlete-interfaces-preuves')
++async function bundle(name, sourceRoot, entry) {
++  const dir = path.join(out, name); await fs.mkdir(dir, { recursive: true })
++  await fs.writeFile(path.join(dir, 'loader.cjs'), `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=function(s){return ts.transpileModule(s,{fileName:this.resourcePath,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText}`)
++  await fs.writeFile(path.join(dir, 'navigation.ts'), `export const useRouter=()=>({push:(p:string)=>location.href=p,back:()=>history.back(),refresh(){}});export const useParams=()=>({id:'01'});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`)
++  await fs.writeFile(path.join(dir, 'link.tsx'), `import React from 'react';export default function Link(p:any){return <a {...p}/>} `)
++  await fs.writeFile(path.join(dir, 'image.tsx'), 'import React from "react";export default function Image({priority,fill,...p}:any){return <img {...p}/>}');await fs.writeFile(path.join(dir, 'entry.tsx'), entry)
++  await new Promise((resolve, reject) => {
++    const compiler = webpack({ mode: 'development', devtool: false, entry: path.join(dir, 'entry.tsx'), output: { path: dir, filename: 'bundle.js' }, resolve: { alias: { '@': sourceRoot, 'react': path.join(root, 'node_modules/react'), 'react-dom': path.join(root, 'node_modules/react-dom'), 'next/image': path.join(dir, 'image.tsx'), 'next/navigation': path.join(dir, 'navigation.ts'), 'next/link': path.join(dir, 'link.tsx') }, extensions: ['.tsx', '.ts', '.js'] }, module: { rules: [{ test: /\.tsx?$/, use: path.join(dir, 'loader.cjs') }] } })
++    compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || new Error(stats.toString({ all: false, errors: true }))) : resolve()))
++  })
++  return fs.readFile(path.join(dir, 'bundle.js'))
++}
++async function main(){
++  await fs.mkdir(evidence,{recursive:true})
++  const actor={id:'01',__key:'01',nomComplet:'Personne synthétique 01',nom_complet:'Personne synthétique 01',nom:'Personne synthétique 01',prenom:'',sexe:'Autre',id_sexe:'SEX099',dateNaissance:'2000-02-29',date_de_naissance:'2000-02-29',idNational:'0001',id_national:'0001',idFiba:'FIBA-01',id_international:'FIBA-01',statut:'ACTIF',observations:'Observation réelle de fixture',telephone:'',email:'',nationalite:'',lieuNaissance:'',categorie:'Senior',licenceDisplay:'00077'}
++  const rows=Array.from({length:26},(_,i)=>({...actor,id:String(i+1).padStart(2,'0'),__key:String(i+1).padStart(2,'0'),nomComplet:`Personne synthétique ${String(i+1).padStart(2,'0')}`,nom_complet:`Personne synthétique ${String(i+1).padStart(2,'0')}`,sexe:i===0?'Autre':'F'}))
++  const licence={id:'L1',athleteId:'01',numero:'00077',saison:'2026–2027',structure:'Club test',dateDelivrance:'2026-01-01',statut:'ACTIVE'}
++  const affiliation={id:'A1',id_athlete:'01',id_statut_affiliation:'SAF001',date_debut:'2020-01-01',date_fin:'',clubId:'001',club:'Club test',equipe:'Équipe test',id_equipe:'00101',statut:'ACTIVE'}
++  const target=await bundle('target',root,`import React from'react';import{createRoot}from'react-dom/client';import List from'@/app/dashboard/athletes/page';import Detail from'@/app/dashboard/athletes/[id]/page';createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).has('detail')?<Detail/>:<List/>);`)
++  const active={idLicence:'L1',actorId:'01',numeroLicence:'00077',idStatutLicence:'STL001',statutLicence:'ACTIVE',dateDebutValidite:'2020-01-01',dateFinValidite:'2030-01-01'}
++  const refRows=rows.map(row=>({...row,idAthlete:row.id,avatarDriveId:'',avatarDriveUrl:'',sexe:row.sexe,genre:row.sexe,dateDeNaissance:row.dateNaissance,idFivb:'REF-01'}))
++  const ref=await bundle('reference',reference,`import React from'react';import{createRoot}from'react-dom/client';import{AthletesClient}from'@/components/athletes/athletes-client';import{AthleteDetail}from'@/components/athletes/athlete-detail';const rows=${JSON.stringify(refRows)},licences=${JSON.stringify([active])},sexes=[{id:'SEX002',nom:'Féminin'},{id:'SEX099',nom:'Autre'}];createRoot(document.getElementById('root')!).render(<main className="min-w-0 p-4 sm:p-6">{new URLSearchParams(location.search).has('detail')?<AthleteDetail athlete={rows[0] as any} licences={licences} sexes={sexes} onBack={()=>{}} onUpdated={()=>{}}/>:<AthletesClient athletes={rows as any} licences={licences} sexes={sexes}/>}</main>);`)
++  const css=(await require('postcss')([require('@tailwindcss/postcss')({base:root})]).process(await fs.readFile(path.join(root,'app/globals.css'),'utf8'),{from:path.join(root,'app/globals.css')})).css,font=await fs.readFile(path.join(root,'app/login/fonts/geist-latin.woff2'),'base64')
++  const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://127.0.0.1');res.setHeader('Content-Type',url.pathname.endsWith('.js')?'text/javascript':'text/html; charset=utf-8');if(url.pathname.endsWith('.js'))return res.end(url.pathname==='/reference.js'?ref:target);res.end(`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}@font-face{font-family:UiFixture;src:url(data:font/woff2;base64,${font})}body{--font-geist-sans:UiFixture;--font-sans:UiFixture;font-family:UiFixture,sans-serif}.text-brand-gold{color:var(--primary)}.bg-brand-gold{background:var(--primary)}</style></head><body><div id="root"></div><script src="${url.pathname==='/reference'?'/reference.js':'/bundle.js'}"></script></body></html>`)})
++  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true}),errors=[],results=[]
++  async function open(detail=false,width=1440,mode={},referencePage=false){const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),calls=[];page.on('pageerror',e=>{errors.push(e.message);console.error("PAGE",e.message)});await page.route('**/api/**',async route=>{const req=route.request(),url=new URL(req.url()),p=url.pathname;calls.push({path:p,query:url.search,method:req.method()});assert.equal(req.method(),'GET','Aucune mutation pendant cette recette');if(p==='/api/auth/me')return route.fulfill({json:{user:{role:'federal',typeUser:mode.viewer?'VIEWER':'ADMIN'}}});if(p==='/api/acteurs/referentiels')return route.fulfill({json:{referentiels:{SEXES:[{id:'SEX099',label:'Autre'},{id:'SEX002',label:'Féminin'}]}}});if(p==='/api/affiliations/referentiels')return route.fulfill({json:{teams:[{id:'00101',label:'Équipe test'}],statuses:[{id:'SAF001',label:'Active'}],functions:[],coachFunctions:[],entityTypes:[],entities:{}}});if(p==='/api/athletes')return mode.error?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{athletes:url.searchParams.has('id')?[actor]:rows,currentSeason:{id:'S1',label:'2026–2027'}}});if(p==='/api/athlete-licences'||p==='/api/athletes/01/licences')return mode.licenceError?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{licences:referencePage?[]:[licence]}});if(p==='/api/affiliations/athlete')return mode.affError?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{affiliations:referencePage?[{...affiliation,dateDebut:affiliation.date_debut,dateFin:'',structure:'Club test',temporalState:'Actuel',statusId:'SAF001'}]:[affiliation],references:{clubs:[],seasons:[],statuses:[],functions:[],entityTypes:[],entities:{}}}});throw Error('API inattendue '+p)});await page.goto(origin+(referencePage?'/reference':'/')+(detail?'?detail=1':''));return{page,calls}}
++  try{
++    for(const width of [1440,768,390])for(const detail of [false,true]){const f=await open(detail,width);if(detail){await f.page.getByTestId('athlete-summary').getByText('Club test',{exact:true}).waitFor();await f.page.getByTestId('athlete-summary').getByText('00077',{exact:true}).waitFor();assert.equal(await f.page.getByRole('tab').count(),0);await f.page.getByText('Observation réelle de fixture',{exact:true}).waitFor();assert(!((await f.page.locator('body').innerText()).includes('Aucune remarque enregistrée')));assert.equal(f.calls.filter(c=>c.path==='/api/affiliations/referentiels').length,0);assert.equal(f.calls.filter(c=>c.path==='/api/athlete-licences').length,1)}else await f.page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();assert(await f.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await f.page.screenshot({path:path.join(evidence,`${detail?'fiche':'liste'}-${width}.png`),fullPage:true});await f.page.close();const r=await open(detail,width,{},true);await r.page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).first().waitFor();await r.page.waitForTimeout(250);await r.page.screenshot({path:path.join(evidence,`reference-${detail?'fiche':'liste'}-${width}.png`),fullPage:true});await r.page.close();results.push((detail?'fiche':'liste')+'-'+width)}
++    const edit=await open(true,390);await edit.page.getByRole('button',{name:'Modifier l’athlète',exact:true}).click();await edit.page.getByLabel('ID FIBA',{exact:true}).waitFor();assert.equal(await edit.page.getByLabel('ID FIBA',{exact:true}).inputValue(),'FIBA-01');assert.equal(await edit.page.getByLabel('Date de naissance',{exact:true}).inputValue(),'29/02/2000');await edit.page.getByLabel('Adresse e-mail',{exact:true}).waitFor();await edit.page.screenshot({path:path.join(evidence,'edition-mobile.png'),fullPage:true});await edit.page.keyboard.press('Escape');await edit.page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(await edit.page.evaluate(()=>document.activeElement?.textContent?.trim()),'Modifier l’athlète');await edit.page.getByRole('button',{name:'Ajouter une affiliation',exact:true}).click();await edit.page.getByRole('dialog').waitFor();assert.equal(edit.calls.filter(c=>c.path==='/api/affiliations/referentiels').length,1);await edit.page.keyboard.press('Escape');await edit.page.close();results.push('edition-clavier-options-differees')
++    const create=await open(false,390);await create.page.getByRole('button',{name:'Créer un athlète',exact:true}).click();await create.page.getByRole('heading',{name:'Créer un athlète',exact:true}).waitFor();await create.page.getByLabel('ID FIBA',{exact:true}).waitFor();assert.equal(await create.page.getByLabel('Nom complet *',{exact:true}).inputValue(),'');await create.page.screenshot({path:path.join(evidence,'creation-mobile.png'),fullPage:true});await create.page.keyboard.press('Escape');await create.page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(await create.page.evaluate(()=>document.activeElement?.textContent?.trim()),'Créer un athlète');await create.page.close();results.push('creation-clavier-identite-seule')
++    const list=await open();await list.page.getByRole('button',{name:'Page suivante'}).click();await list.page.getByText('Page 2 sur 3',{exact:true}).waitFor();const before=list.calls.length;await list.page.getByPlaceholder('Rechercher par licence, nom…').fill('Personne synthétique 26');await list.page.getByText('Personne synthétique 26',{exact:true}).filter({visible:true}).waitFor();assert.equal(list.calls.length,before);await list.page.close();results.push('pagination-recherche-locale')
++    for(const mode of [{viewer:true},{affError:true},{licenceError:true}]){const f=await open(true,390,mode);await f.page.getByRole('heading',{name:'Fiche Athlète',exact:true}).waitFor();if(mode.viewer){assert.equal(await f.page.getByRole('button',{name:'Modifier l’athlète',exact:true}).count(),0);assert.equal(await f.page.getByRole('button',{name:'Ajouter une affiliation',exact:true}).count(),0)}else{await f.page.getByRole('alert').waitFor();await f.page.getByTestId('athlete-summary').getByText('Indisponible',{exact:true}).first().waitFor();assert.equal(await f.page.getByTestId('athlete-summary').getByText('Aucune affiliation active',{exact:true}).count(),0)}await f.page.close();results.push(mode.viewer?'lecture-seule':mode.affError?'erreur-affiliations':'erreur-licences')}
++    assert.deepEqual(errors,[]);await fs.writeFile(path.join(evidence,'resultats.json'),JSON.stringify({passed:results.length,results,errors,scope:'Interfaces réelles FEBACO et FEVOCO, CSS source, police locale et fixtures synthétiques. Toutes les API interceptées ; aucune session réelle ni mutation.'},null,2));console.log(JSON.stringify({passed:results.length,errors}))
++  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
++}
++main().catch(e=>{console.error(e);process.exitCode=1})
++

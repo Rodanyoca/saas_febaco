@@ -1,0 +1,5 @@
+{
+  "recordedUtc": "2026-11-27T19:15:18.853Z",
+  "message": "Explicit table contract normal\n+ actual - expected\n\n  {\n    body: {\n      athletes: [\n        {\n+         adresse: '',\n          avatarUrl: '',\n+         avatar_drive_id: '',\n+         avatar_drive_url: '',\n+         categorie: 'Toutes',\n          dateNaissance: '2000-02-29',\n+         date_de_deliv",
+  "baseline": true
+}

@@ -1,0 +1,107 @@
+{
+  "name": "febaco-licence-summary",
+  "localFilterExtraApi": 0,
+  "requests": [
+    {
+      "path": "/api/licences",
+      "query": "?view=summary",
+      "method": "GET"
+    }
+  ],
+  "initiators": [
+    {
+      "path": "/api/licences",
+      "method": "GET",
+      "type": "Fetch",
+      "initiator": "script",
+      "stack": [
+        {
+          "function": "window.fetch",
+          "line": 1,
+          "column": 424
+        },
+        {
+          "function": "",
+          "line": 417,
+          "column": 117
+        },
+        {
+          "function": "react_stack_bottom_frame",
+          "line": 117120,
+          "column": 19
+        },
+        {
+          "function": "runWithFiberInDEV",
+          "line": 92002,
+          "column": 29
+        },
+        {
+          "function": "commitHookEffectListMount",
+          "line": 104380,
+          "column": 28
+        }
+      ]
+    }
+  ],
+  "trace": {
+    "events": [
+      {
+        "t": 348.2000000476837,
+        "type": "fetch-start",
+        "requestId": 1,
+        "path": "/api/licences",
+        "query": "?view=summary",
+        "method": "GET"
+      },
+      {
+        "t": 563.7999999523163,
+        "type": "fetch-response",
+        "requestId": 1,
+        "path": "/api/licences",
+        "status": 200
+      },
+      {
+        "t": 564.5,
+        "type": "json-ready",
+        "requestId": 1,
+        "path": "/api/licences",
+        "status": 200
+      }
+    ],
+    "states": [
+      {
+        "t": 367.5,
+        "mainLoading": false,
+        "data": false,
+        "licenceLoading": true,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      },
+      {
+        "t": 612.4000000953674,
+        "mainLoading": false,
+        "data": false,
+        "licenceLoading": false,
+        "affiliationLoading": false,
+        "licenceData": false,
+        "empty": false,
+        "error": false,
+        "referenceLicenceLoading": false
+      }
+    ]
+  },
+  "metrics": {
+    "firstUsefulMs": null,
+    "firstLicenceDataMs": null,
+    "lastVisualChangeMs": 612.4000000953674,
+    "mainLoadingEpisodes": 0,
+    "licenceLoadingEpisodes": 1,
+    "affiliationLoadingEpisodes": 0,
+    "prematureEmptyObserved": false,
+    "contentResets": 0,
+    "loadingBlankLoadingObserved": false
+  }
+}

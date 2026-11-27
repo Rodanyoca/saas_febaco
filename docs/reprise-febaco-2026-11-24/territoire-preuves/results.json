@@ -1,0 +1,71 @@
+{
+  "results": [
+    {
+      "case": "layout-ligues-desktop",
+      "passed": true
+    },
+    {
+      "case": "layout-ententes-desktop",
+      "passed": true
+    },
+    {
+      "case": "layout-clubs-desktop",
+      "passed": true
+    },
+    {
+      "case": "layout-ligues-mobile",
+      "passed": true
+    },
+    {
+      "case": "layout-ententes-mobile",
+      "passed": true
+    },
+    {
+      "case": "layout-clubs-mobile",
+      "passed": true
+    },
+    {
+      "case": "local-search-filter-pagination-return-no-network",
+      "passed": true
+    },
+    {
+      "case": "edit-initial-values-side-panel-keyboard-close",
+      "passed": true
+    },
+    {
+      "case": "form-ententes-initial-parent-search-and-mobile",
+      "passed": true
+    },
+    {
+      "case": "form-clubs-initial-parent-search-and-mobile",
+      "passed": true
+    },
+    {
+      "case": "options-error-retry-preserves-input",
+      "passed": true
+    },
+    {
+      "case": "confirmed-write-reload-retry-without-second-mutation",
+      "passed": true
+    },
+    {
+      "case": "state-error",
+      "passed": true
+    },
+    {
+      "case": "state-empty",
+      "passed": true
+    },
+    {
+      "case": "state-viewer",
+      "passed": true
+    },
+    {
+      "case": "club-detail-targeted-load-and-existing-teams",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "authentication": "No real session. All API responses simulated, no Google HTTP or business writes.",
+  "reference": "Real FEVOCO components; target compiled global CSS and primary-color aliases, mocked navigation. Not a production FEVOCO session."
+}

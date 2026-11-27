@@ -15,14 +15,15 @@ test("charge chaque classeur du dashboard au maximum une fois", async () => {
     },
   } as never)
   assert.equal(new Set(calls).size, calls.length)
-  assert.equal(calls.length, 9)
+  // Compétitions, équipes nationales, activités et documents sont temporairement indisponibles.
+  assert.deepEqual([...calls].sort(), ["structure", "acteurs", "affiliations", "licences", "referentiel"].sort())
   assert.deepEqual({ total: result.affiliationSummary.total, active: result.affiliationSummary.active, inactive: result.affiliationSummary.inactive }, { total: 145, active: 125, inactive: 20 })
   assert.deepEqual({ total: result.licenceSummary.total, active: result.licenceSummary.active, expired: result.licenceSummary.expired }, { total: 2, active: 1, expired: 1 })
 })
 
 test("le navigateur charge le dashboard par une seule route agrégée", async () => {
   const source = await readFile("app/dashboard/page.tsx", "utf8")
-  assert.match(source, /fetch\("\/api\/dashboard"/)
+  assert.match(source, /fetch\("\/api\/dashboard\?view=summary"/)
   assert.doesNotMatch(source, /mapWithConcurrency\(sources/)
   assert.doesNotMatch(source, /fetch\("\/api\/equipes-nationales"/)
 })

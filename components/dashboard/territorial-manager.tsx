@@ -31,12 +31,15 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
+import { TerritorialProfileView } from "@/components/dashboard/territorial-profile-view";
+import { formatCompactDateInput, formatDateForDisplay } from "@/lib/compact-date";
 import type { TerritorialKind } from "@/lib/territorial";
 import {
   mergeClubLogo,
   saveTerritorialEntityAndReload,
   sortTerritorialItems,
   TerritorialClientError,
+  TerritorialSavedError,
 } from "@/lib/territorial-client";
 
 type Item = Record<string, unknown> & {
@@ -99,7 +102,6 @@ const definitions: Record<
     columns: [
       { key: "id", header: "ID", className: "font-mono" },
       { key: "nom", header: "Ligue", className: "font-medium" },
-      { key: "sigle", header: "Sigle" },
       { key: "province", header: "Province" },
       {
         key: "statut",
@@ -184,12 +186,13 @@ const definitions: Record<
       { key: "observations", label: "Observations", type: "textarea" },
     ],
     columns: [
-      { key: "id", header: "ID", className: "font-mono" },
+      { key: "id", header: "ID", className: "w-[9%] break-all font-mono text-sm" },
       {
         key: "logoUrl",
         header: "Logo",
+        className: "w-[7%]",
         render: (i) => (
-          <Avatar className="size-10 rounded-lg border bg-background">
+          <Avatar className="size-10 shrink-0 rounded-lg border bg-background">
             <AvatarImage
               src={String(i.logoUrl || "") || undefined}
               alt={`Logo de ${i.nom}`}
@@ -201,19 +204,21 @@ const definitions: Record<
           </Avatar>
         ),
       },
-      { key: "nom", header: "Club", className: "font-medium" },
-      { key: "categorie", header: "Catégorie" },
-      { key: "entente", header: "Entente" },
-      { key: "ligue", header: "Ligue" },
+      { key: "nom", header: "Club", className: "w-[19%] font-medium", render: (i) => <span className="block truncate" title={i.nom}>{i.nom}</span> },
+      { key: "categorie", header: "Catégorie", className: "w-[10%]" },
+      { key: "version", header: "Version", className: "w-[8%]" },
+      { key: "entente", header: "Entente", className: "w-[9%]", render: (i) => String(i.ententePseudo ?? i.entente ?? "—") },
+      { key: "ligue", header: "Ligue", className: "w-[16%]", render: (i) => String(i.liguePseudo ?? i.ligue ?? "—") },
       {
         key: "statut",
         header: "Statut",
+        className: "w-[11%]",
         render: (i) => <StatusBadge status={i.statut} />,
       },
     ],
     filters: [
       { key: "ligue", label: "Ligue", options: [] },
-      { key: "entente", label: "Entente", options: [] },
+      { key: "ententePseudo", label: "Entente", options: [] },
       { key: "statut", label: "Statut", options: [] },
     ],
   },
@@ -270,6 +275,8 @@ const aliases: Record<string, string> = {
   id_categorie_age: "categorieId",
   id_sexe: "sexeId",
   observations: "observation",
+  année_creation: "anneeCreation",
+  date_affiliation_ligue: "dateAffiliation",
 };
 export const editableValue = (value: unknown): string => {
   const text = String(value ?? "").trim();
@@ -329,6 +336,14 @@ export const normalizeTerritorialRow = (
 
 export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
   const editOpened = useRef(false);
+  const submitting = useRef(false);
+  const formVersion = useRef(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+  const [optionSearch, setOptionSearch] = useState("");
+  const [optionsFailed, setOptionsFailed] = useState(false);
+  const [savedEntity, setSavedEntity] = useState<Record<string, unknown> | null>(null);
+  const [profileVersion, setProfileVersion] = useState(0);
   const def = definitions[kind],
     { toast } = useToast();
   const [items, setItems] = useState<Item[]>([]),
@@ -369,7 +384,8 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
     void load();
     void fetch("/api/auth/me")
       .then((r) => r.json())
-      .then((j) => setFederal(j?.user?.role === "federal"));
+      .then((j) => setFederal(j?.user?.role === "federal" && (j.user.typeUser === "ADMIN" || j.user.estSuperAdmin === true)))
+      .catch(() => setFederal(false));
   }, [load]);
   const options = useMemo(
     () =>
@@ -381,15 +397,21 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
       })),
     [def.filters, items],
   );
-  const begin = async (item?: Item) => {
+  const begin = async (item?: Item, preserveValues = false) => {
+    const version = ++formVersion.current;
+    setOptionsLoading(true);
+    setOptionsFailed(false);
+    setSavedEntity(null);
+    setOptionSearch("");
+    setParents({}); setRefs({});
     setEditing(item ?? null);
     setLogoFile(null);
     setErrors({});
-    setValues(
+    if (!preserveValues) setValues(
       Object.fromEntries(
         def.fields.map((f) => [
           f.key,
-          editableValue(
+          f.type === "date" ? formatDateForDisplay(editableValue(item?.[f.key] ?? item?.[aliases[f.key]] ?? "")) : editableValue(
             item?.[f.key] ??
               item?.[aliases[f.key]] ??
               (f.key === "statut" ? "ACTIF" : ""),
@@ -407,6 +429,7 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
       ]);
       const rj = await rr.json();
       if (!rr.ok) throw new Error(rj.error || "Référentiels indisponibles.");
+      if (version !== formVersion.current) return;
       setRefs(rj.referentiels || {});
       const next: Record<string, Option[]> = {};
       for (let x = 0; x < parentResponses.length; x++) {
@@ -414,21 +437,35 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
           new Set(def.fields.flatMap((f) => (f.parent ? [f.parent] : []))),
         )[x];
         const pj = await parentResponses[x].json();
+        if (!parentResponses[x].ok) throw new Error(pj.error || "Parents indisponibles.");
         next[p] = (pj[p] || []).map((v: Item) => ({ id: v.id, label: v.nom }));
       }
+      if (version !== formVersion.current) return;
       setParents(next);
     } catch (e) {
+      if (version !== formVersion.current) return;
+      setOptionsFailed(true);
       setErrors({
         _form: e instanceof Error ? e.message : "Référentiels indisponibles.",
       });
+    } finally {
+      if (version === formVersion.current) setOptionsLoading(false);
     }
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (submitting.current || optionsLoading) return;
+    submitting.current = true;
     setSaving(true);
     setErrors({});
     try {
+      if (savedEntity) {
+        const response = await fetch(def.endpoint, { cache: "no-store" }), payload = await response.json();
+        if (!response.ok) throw new TerritorialClientError("Actualisation impossible. La structure reste enregistrée.");
+        setItems(sortTerritorialItems(payload[kind].map((row: Record<string, unknown>) => normalizeTerritorialRow(row, kind))));
+        setSavedEntity(null); setOpen(false); setProfileVersion(value => value + 1);
+        return;
+      }
       const url = editing
         ? `${def.endpoint}/${encodeURIComponent(editing.id)}`
         : def.endpoint;
@@ -443,6 +480,7 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
       const entityId = String(
         saved.entity.id ?? saved.entity.id_club ?? editing?.id ?? "",
       );
+      setSavedEntity(saved.entity);
       let uploadedLogo: {
         logoUrl?: string;
         logo_drive_id?: string;
@@ -472,16 +510,20 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
         ),
       );
       setLogoFile(null);
+      setSavedEntity(null);
+      setProfileVersion(value => value + 1);
       setOpen(false);
       toast({
         title: editing ? "Modification enregistrée" : "Création enregistrée",
         description: `La ${def.singular} a été enregistrée.`,
       });
     } catch (error) {
+      if (error instanceof TerritorialSavedError) setSavedEntity(error.entity);
       if (error instanceof TerritorialClientError)
         setErrors({ ...error.fields, _form: error.message });
       else setErrors({ _form: "Service temporairement indisponible." });
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -500,9 +542,11 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
   }, [errors]);
   return (
     <div className="flex flex-col">
+      {selected && kind !== "clubs" && kind !== "equipes" ? <TerritorialProfileView key={`${selected}:${profileVersion}`} kind={kind} id={selected} onBack={() => setSelected(null)} onEdit={(row) => void begin(normalizeTerritorialRow(row, kind))} /> : null}
+      <div hidden={Boolean(selected)}>
       <Header
         title={def.title}
-        subtitle={`Structure territoriale · ${items.length} élément${items.length > 1 ? "s" : ""}`}
+        subtitle={kind === "ligues" ? "Liste et administration des ligues provinciales" : kind === "ententes" ? "Liste et administration des ententes" : kind === "clubs" ? "Clubs affiliés à la FEBACO" : "Équipes des clubs FEBACO"}
       />
       <div className="flex-1 space-y-5 p-4 md:p-6">
         <div className="flex justify-end">
@@ -541,28 +585,32 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
           <DataTable
             data={items}
             columns={def.columns}
+            cardBreakpoint={kind === "clubs" ? "xl" : "md"}
+            tableClassName={kind === "clubs" ? "table-fixed [&_th]:whitespace-normal [&_th]:break-words [&_td]:whitespace-normal [&_td]:break-words" : undefined}
+            actionsClassName={kind === "clubs" ? "w-[11%]" : undefined}
             filters={options}
             searchPlaceholder={`Rechercher une ${def.singular}…`}
             idKey="id"
-            detailHref={(i) => `/dashboard/${kind}/${encodeURIComponent(i.id)}`}
+            detailHref={kind === "equipes" ? (i) => `/dashboard/${kind}/${encodeURIComponent(i.id)}` : undefined}
             renderActions={
-              federal
-                ? (i) => (
+                (i) => (<>
+                    {kind === "clubs" ? <Button asChild variant="ghost" size="icon"><Link href={`/dashboard/clubs/${encodeURIComponent(i.id)}`} aria-label={`Voir ${i.nom}`} title="Voir"><Eye /></Link></Button> : null}
+                    {kind === "ligues" || kind === "ententes" ? <Button variant="ghost" size="icon" aria-label={`Voir ${i.nom}`} title="Voir" onClick={() => setSelected(i.id)}><Eye /></Button> : null}
+                    {federal ?
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size={kind === "equipes" ? "icon-sm" : "icon"}
                       onClick={() => void begin(i)}
                       aria-label={`Modifier ${i.nom}`}
                       title="Modifier"
                     >
                       <Pencil />
-                    </Button>
-                  )
-                : undefined
+                    </Button> : null}
+                  </>)
             }
             renderMobileCard={(i) => (
               <div className="rounded-xl border bg-card p-4">
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     {kind === "clubs" ? (
                       <Avatar className="size-12 shrink-0 rounded-lg border bg-background">
@@ -585,8 +633,12 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                   </div>
                   <StatusBadge status={i.statut} />
                 </div>
+                <div className="mt-3 space-y-1 break-words text-sm text-muted-foreground">
+                  {kind === "ligues" ? <p>{String(i.province || "Province non renseignée")}</p> : kind === "ententes" ? <p>{String(i.ligue || "Ligue introuvable")}</p> : kind === "clubs" ? <><p>{String(i.categorie || "Non renseigné")}</p><p>Version : {String(i.version || "Non renseigné")}</p><p>{String(i.ententePseudo ?? i.entente)} · {String(i.liguePseudo ?? i.ligue)}</p></> : <p>{String(i.club || "Club introuvable")}</p>}
+                </div>
                 <div className="mt-4 flex justify-end gap-1">
-                  <Button asChild variant="ghost" size="icon-sm">
+                  {kind === "ligues" || kind === "ententes" ? <Button variant="ghost" size="icon" aria-label={`Voir ${i.nom}`} onClick={() => setSelected(i.id)}><Eye /></Button> :
+                  <Button asChild variant="ghost" size={kind === "equipes" ? "icon-sm" : "icon"}>
                     <Link
                       href={`/dashboard/${kind}/${encodeURIComponent(i.id)}`}
                       aria-label={`Voir ${i.nom}`}
@@ -594,11 +646,11 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                     >
                       <Eye />
                     </Link>
-                  </Button>
+                  </Button>}
                   {federal ? (
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size={kind === "equipes" ? "icon-sm" : "icon"}
                       onClick={() => void begin(i)}
                       aria-label={`Modifier ${i.nom}`}
                       title="Modifier"
@@ -612,10 +664,11 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
           />
         )}
       </div>
+      </div>
       <Sheet
         open={open}
         onOpenChange={(v) => {
-          if (!saving) setOpen(v);
+          if (!saving) { if (!v) formVersion.current++; setOpen(v); }
         }}
       >
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
@@ -631,6 +684,10 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
             onSubmit={(e) => void submitWrap(e)}
             className="space-y-4 px-4 pb-24"
           >
+            {editing ? <div className="space-y-2"><Label htmlFor="territorial-id">Identifiant</Label><Input id="territorial-id" value={editing.id} disabled /></div> : null}
+            {optionsLoading ? <p role="status">Chargement des options…</p> : null}
+            {optionsFailed ? <Button type="button" variant="outline" onClick={() => void begin(editing || undefined, true)}>Réessayer les options</Button> : null}
+            {savedEntity ? <p role="status">Structure enregistrée. Réessayez uniquement l’actualisation ; le logo éventuel peut être repris ensuite en modification.</p> : null}
             {errors._form ? (
               <p
                 role="alert"
@@ -639,6 +696,7 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                 {errors._form}
               </p>
             ) : null}
+            <fieldset disabled={saving || optionsLoading || Boolean(savedEntity)} className="space-y-4">
             {def.fields.map((f, index) => {
               const opts = f.ref
                 ? refs[f.ref]
@@ -651,9 +709,11 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                     {f.label}
                     {f.required ? " *" : ""}
                   </Label>
+                  {f.parent ? <Input aria-label={`Rechercher ${f.label.toLowerCase()}`} placeholder={`Rechercher ${f.label.toLowerCase()}…`} value={optionSearch} onChange={event => setOptionSearch(event.target.value)} /> : null}
                   {opts || f.key === "statut" ? (
                     <Select
                       value={values[f.key] || undefined}
+                      required={f.required}
                       onValueChange={(v) =>
                         setValues((s) => ({ ...s, [f.key]: v }))
                       }
@@ -662,6 +722,7 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                         id={`territorial-${f.key}`}
                         className="w-full"
                         aria-invalid={!!errors[f.key]}
+                        aria-describedby={errors[f.key] ? `territorial-error-${f.key}` : undefined}
                       >
                         <SelectValue
                           placeholder={
@@ -678,7 +739,7 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                                 {v}
                               </SelectItem>
                             ))
-                          : opts?.map((o) => (
+                          : opts?.filter(o => !f.parent || o.id === values[f.key] || `${o.id} ${o.label}`.toLocaleLowerCase("fr").includes(optionSearch.toLocaleLowerCase("fr"))).map((o) => (
                               <SelectItem key={o.id} value={o.id}>
                                 {o.label}
                               </SelectItem>
@@ -688,6 +749,8 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                   ) : f.type === "textarea" ? (
                     <Textarea
                       id={`territorial-${f.key}`}
+                      aria-invalid={!!errors[f.key]}
+                      aria-describedby={errors[f.key] ? `territorial-error-${f.key}` : undefined}
                       value={values[f.key] || ""}
                       onChange={(e) =>
                         setValues((s) => ({ ...s, [f.key]: e.target.value }))
@@ -697,16 +760,22 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                     <Input
                       ref={index === 0 ? firstInvalid : undefined}
                       id={`territorial-${f.key}`}
-                      type={f.type || "text"}
+                      type={f.type === "date" ? "text" : f.type || "text"}
+                      inputMode={f.type === "date" ? "numeric" : undefined}
+                      maxLength={f.type === "date" ? 10 : undefined}
+                      placeholder={f.type === "date" ? "JJMMAAAA" : undefined}
+                      pattern={f.type === "date" ? "[0-9]{2}/[0-9]{2}/[0-9]{4}" : undefined}
+                      required={f.required}
                       value={values[f.key] || ""}
                       onChange={(e) =>
-                        setValues((s) => ({ ...s, [f.key]: e.target.value }))
+                        setValues((s) => ({ ...s, [f.key]: f.type === "date" ? formatCompactDateInput(e.target.value) : e.target.value }))
                       }
                       aria-invalid={!!errors[f.key]}
+                      aria-describedby={errors[f.key] ? `territorial-error-${f.key}` : undefined}
                     />
                   )}{" "}
                   {errors[f.key] ? (
-                    <p className="text-sm text-destructive">{errors[f.key]}</p>
+                    <p id={`territorial-error-${f.key}`} className="text-sm text-destructive">{errors[f.key]}</p>
                   ) : null}
                 </div>
               );
@@ -730,6 +799,7 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
                 {errors.logo ? <p className="text-sm text-destructive">{errors.logo}</p> : null}
               </div>
             ) : null}
+            </fieldset>
             <SheetFooter className="px-0">
               <Button
                 type="button"
@@ -739,14 +809,14 @@ export function TerritorialManager({ kind }: { kind: TerritorialKind }) {
               >
                 Annuler
               </Button>
-              <Button type="submit" disabled={saving || !!errors._form}>
+              <Button type="submit" disabled={saving || optionsLoading || optionsFailed}>
                 {saving ? (
                   <>
                     <Loader2 className="animate-spin" />
                     Enregistrement…
                   </>
                 ) : (
-                  "Enregistrer"
+                  savedEntity ? "Réessayer l’actualisation" : "Enregistrer"
                 )}
               </Button>
             </SheetFooter>

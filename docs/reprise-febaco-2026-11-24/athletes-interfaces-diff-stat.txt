@@ -1,0 +1,10 @@
+ app/dashboard/athletes/page.tsx             |    9 -
+ app/dashboard/athletes/[id]/page.tsx        |  394 ++++-----------------------
+ components/dashboard/actor-editor.tsx       |    5 
+ components/dashboard/affiliations-panel.tsx |   27 +-
+ lib/models.ts                               |    2 
+ scripts/verify-actors-ui.cjs                |   10 -
+ lib/athlete-profile-presentation.ts         |   34 ++
+ tests/athlete-profile-presentation.test.ts  |   27 ++
+ scripts/verify-athlete-interfaces-ui.cjs    |   41 +++
+ 9 files changed, 199 insertions(+), 350 deletions(-)

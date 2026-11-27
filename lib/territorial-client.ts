@@ -16,14 +16,18 @@ export class TerritorialClientError extends Error {
   }
 }
 
+export class TerritorialSavedError extends TerritorialClientError {
+  constructor(public entity: Record<string, unknown>) {
+    super("La structure a été enregistrée, mais son actualisation a échoué. Réessayez uniquement la lecture.")
+  }
+}
+const territorialCollator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+
 export function sortTerritorialItems<T extends { nom: string }>(
   items: T[],
 ): T[] {
   return [...items].sort((left, right) =>
-    left.nom.localeCompare(right.nom, "fr", {
-      sensitivity: "base",
-      numeric: true,
-    }),
+    territorialCollator.compare(left.nom, right.nom),
   );
 }
 
@@ -86,6 +90,7 @@ export async function saveTerritorialEntityAndReload(
     );
   }
 
+  try {
   const listResponse = await fetcher(listEndpoint, { cache: "no-store" });
   const listPayload = await listResponse.json();
   if (!listResponse.ok) {
@@ -100,4 +105,5 @@ export async function saveTerritorialEntityAndReload(
     entity: writePayload.entity ?? {},
     items: sortTerritorialItems(listPayload[kind] ?? []),
   };
+  } catch { throw new TerritorialSavedError(writePayload.entity ?? {}); }
 }

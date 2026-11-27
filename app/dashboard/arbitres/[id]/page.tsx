@@ -2,12 +2,12 @@
 
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
-import { ArrowLeft, Camera, Contact, Fingerprint, Flag } from "lucide-react"
+import { ArrowLeft, Camera, Contact, Fingerprint, Flag, Info } from "lucide-react"
 import { Header } from "@/components/dashboard/header"
 import { DetailCard } from "@/components/dashboard/detail-card"
 import { StatusBadge } from "@/components/dashboard/status-badge"
 import { ActorEditor } from "@/components/dashboard/actor-editor"
-import { ActorLicensesPanel } from "@/components/dashboard/actor-licenses-panel"
+import { ActorLicenseHistoryTable } from "@/components/dashboard/actor-license-history-table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -34,21 +34,25 @@ export default function ArbitreDetailPage() {
 
   const [arbitres, setArbitres] = useState<Arbitre[]>([])
   const [loading, setLoading] = useState(true)
+  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
   const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
   const [avatarModalOpen, setAvatarModalOpen] = useState(false)
 
   useEffect(() => {
     let canceled = false
+    const controller = new AbortController()
+    setLoading(true); setReadError(false)
     ;(async () => {
       try {
         if (!idParam) return
-        const res = await fetch(`/api/arbitres?id=${encodeURIComponent(idParam)}`, { cache: "no-store" })
+        const res = await fetch(`/api/arbitres?id=${encodeURIComponent(idParam)}`, { cache: "no-store", signal: controller.signal })
         const json = await res.json()
+        if (!res.ok) throw new Error("Lecture indisponible")
         if (!canceled) {
           setArbitres(Array.isArray(json?.arbitres) ? json.arbitres : [])
         }
       } catch {
-        if (!canceled) setArbitres([])
+        if (!canceled) setReadError(true)
       } finally {
         if (!canceled) setLoading(false)
       }
@@ -56,12 +60,14 @@ export default function ArbitreDetailPage() {
 
     return () => {
       canceled = true
+      controller.abort()
     }
-  }, [idParam])
+  }, [idParam, revision])
 
   async function reloadArbitres() {
     const res = await fetch(`/api/arbitres?id=${encodeURIComponent(idParam ?? "")}`, { cache: "no-store" })
     const json = await res.json()
+    if (!res.ok) { setReadError(true); return }
     setArbitres(Array.isArray(json?.arbitres) ? json.arbitres : [])
   }
 
@@ -73,6 +79,8 @@ export default function ArbitreDetailPage() {
   }, [arbitres, idParam])
 
   const avatarSrc = localAvatarUrl || arbitre?.avatarUrl || null
+
+  if (readError) return <div><Header title="Fiche indisponible" /><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée. Réessayez dans un instant.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></div>
 
   if (loading) {
     return (
@@ -106,22 +114,22 @@ export default function ArbitreDetailPage() {
     <div className="flex flex-col">
       <Header title={`Fiche Arbitre: ${nomComplet}`} />
 
-      <div className="flex-1 space-y-6 p-6">
+      <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
         <div className="flex flex-wrap justify-between gap-3"><Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 h-4 w-4" />
           Retour a la liste
         </Button><ActorEditor kind="arbitres" actor={arbitre as unknown as Record<string,string>} onSaved={(saved)=>setArbitres([saved as unknown as Arbitre])}/></div>
 
         <Card>
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <Avatar className="size-20">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row">
+              <div className="flex min-w-0 items-center gap-4">
+                <Avatar className="size-20 shrink-0">
                   <AvatarImage src={avatarSrc || undefined} alt={nomComplet} />
                   <AvatarFallback className="text-lg">{initials(arbitre.prenom, arbitre.nom)}</AvatarFallback>
                 </Avatar>
-                <div>
-                  <h2 className="text-2xl font-bold">{nomComplet}</h2>
+                <div className="min-w-0">
+                  <h2 className="break-words text-2xl font-bold">{nomComplet}</h2>
                   <p className="text-muted-foreground">{arbitre.grade || arbitre.idNational || arbitre.id}</p>
                   <div className="mt-2">
                     <StatusBadge status={arbitre.statut} />
@@ -188,15 +196,15 @@ export default function ArbitreDetailPage() {
             <TabsTrigger value="licences">Licences</TabsTrigger>
           </TabsList>
           <TabsContent value="general">
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2">
               <DetailCard
                 title="Identite"
                 icon={Flag}
                 fields={[
-                  { label: "ID", value: arbitre.id },
                   { label: "Nom complet", value: nomComplet },
                   { label: "Sexe", value: arbitre.sexe === "M" ? "Masculin" : "Feminin" },
                   { label: "Date de naissance", value: arbitre.dateNaissance },
+                  { label: "Lieu de naissance", value: arbitre.lieuNaissance },
                   { label: "Nationalite", value: arbitre.nationalite },
                 ]}
               />
@@ -205,6 +213,7 @@ export default function ArbitreDetailPage() {
                 title="Identifiants"
                 icon={Fingerprint}
                 fields={[
+                  { label: "ID", value: arbitre.id },
                   { label: "ID national", value: arbitre.idNational },
                   { label: "ID FIBA", value: arbitre.idFiba },
                   { label: "Grade", value: arbitre.grade },
@@ -218,12 +227,18 @@ export default function ArbitreDetailPage() {
                 fields={[
                   { label: "Telephone", value: arbitre.telephone },
                   { label: "Email", value: arbitre.email },
+                  { label: "Adresse", value: arbitre.adresse },
                 ]}
+              />
+              <DetailCard
+                title="Observations"
+                icon={Info}
+                fields={[{ label: "Remarques", value: arbitre.observations || "Aucune remarque enregistrée" }]}
               />
             </div>
           </TabsContent>
           <TabsContent value="licences">
-            <ActorLicensesPanel actorId={arbitre.id} typeId="TAC004" />
+            <ActorLicenseHistoryTable actorId={arbitre.id} typeId="TAC004" />
           </TabsContent>
         </Tabs>
       </div>

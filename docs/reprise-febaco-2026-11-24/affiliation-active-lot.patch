@@ -1,0 +1,366 @@
+diff --git a/lib/affiliations.ts b/lib/affiliations.ts
+index 21264d5..1981415 100644
+--- a/lib/affiliations.ts
++++ b/lib/affiliations.ts
+@@ -1,5 +1,7 @@
+-import { pickFirst, readSheetRows, writeSheetRowByHeaders, type SheetRow } from "@/lib/google-sheets"
++import { pickFirst, readSheetRows, writeSheetRowByHeaders, upsertSheetRowsAtomically, type SheetRow } from "@/lib/google-sheets"
+ import { resolveAthleteAgeCategory } from "@/lib/athlete-age-category"
++import { formatDateForSheet } from "@/lib/compact-date"
++import { kinshasaCalendarDate } from "@/lib/auth/authorization"
+ 
+ export type AffiliationKind = "athlete" | "coach" | "medecin" | "officiel"
+ export type AffiliationFields = Record<string, string>
+@@ -44,8 +46,8 @@ export function validateAffiliationInput(kind: AffiliationKind, body: unknown) {
+   return { values, errors }
+ }
+ 
+-type Deps = { readRows: typeof readSheetRows; writeRow: typeof writeSheetRowByHeaders }
+-const defaults: Deps = { readRows: readSheetRows, writeRow: writeSheetRowByHeaders }
++type Deps = { readRows: typeof readSheetRows; writeRow: typeof writeSheetRowByHeaders; upsertRows?: typeof upsertSheetRowsAtomically; today?: () => string }
++const defaults: Deps = { readRows: readSheetRows, writeRow: writeSheetRowByHeaders, upsertRows: upsertSheetRowsAtomically }
+ async function rowsOrUnavailable(deps: Deps, block: "acteurs" | "structure" | "referentiel", sheet: string) { try { return await deps.readRows({ block, sheet, range: "A:ZZ" }) } catch { throw new AffiliationError("REFERENCE_INDISPONIBLE", `La liste ${sheet} est indisponible.`, 503) } }
+ async function requireRow(deps: Deps, block: "acteurs" | "structure" | "referentiel", sheet: string, idHeader: string, id: string, field: string) { if (!(await rowsOrUnavailable(deps, block, sheet)).some((row) => clean(row[idHeader]) === id)) throw new AffiliationError("REFERENCE_INVALIDE", "Une sélection est introuvable.", 422, { [field]: "Valeur inconnue." }) }
+ const overlaps = (aStart: string, aEnd: string, bStart: string, bEnd: string) => aStart <= (bEnd || "9999-12-31") && bStart <= (aEnd || "9999-12-31")
+@@ -73,20 +75,78 @@ export async function listAffiliations(kind: AffiliationKind, filters: string |
+ }
+ export const listAthleteAffiliations = (filters: AffiliationFilters = {}, deps: Deps = defaults) => listAffiliations("athlete", filters, deps)
+ 
++const mutations = new Map<AffiliationKind, Promise<void>>()
+ export async function mutateAffiliation(kind: AffiliationKind, mode: "create" | "update", actorId: string, body: unknown, id?: string, deps: Deps = defaults) {
++  const previous = mutations.get(kind) || Promise.resolve()
++  let release!: () => void
++  const gate = new Promise<void>(resolve => { release = resolve }), tail = previous.catch(() => undefined).then(() => gate)
++  mutations.set(kind,tail)
++  await previous.catch(() => undefined)
++  try { return await mutateAffiliationUnlocked(kind,mode,actorId,body,id,deps) }
++  finally { release(); if(mutations.get(kind) === tail)mutations.delete(kind) }
++}
++function validAthleteDates(values: AffiliationFields, today: string) {
++  for(const key of ["date_debut","date_fin"]) {
++    try { if(values[key])formatDateForSheet(values[key]) }
++    catch { throw new AffiliationError("VALIDATION","Veuillez corriger les dates.",422,{[key]:"Date invalide."}) }
++  }
++  if(values.id_statut_affiliation === "SAF001" && values.date_debut > today)
++    throw new AffiliationError("DATE_FUTURE","Une affiliation active ne peut pas commencer dans le futur.",422,{date_debut:"Choisissez aujourd’hui ou une date passée."})
++}
++function previousDay(iso: string) { const date = new Date(`${iso}T00:00:00Z`);date.setUTCDate(date.getUTCDate()-1);return date.toISOString().slice(0,10) }
++async function mutateAffiliationUnlocked(kind: AffiliationKind, mode: "create" | "update", actorId: string, body: unknown, id: string | undefined, deps: Deps) {
+   if (!actorId) throw new AffiliationError("ACTEUR_REQUIS", "Identifiant acteur requis.", 422)
+   const config = affiliationConfig[kind], rows = await deps.readRows({ block: "affiliations", sheet: config.sheet, range: "A:ZZ", fresh: true }), current = mode === "update" ? rows.find((r) => clean(r[config.id]) === clean(id)) : undefined
+   if (mode === "update" && (!current || clean(current[config.actor]) !== actorId)) throw new AffiliationError("INTROUVABLE", "Affiliation introuvable pour cet acteur.", 404)
+   const source = body && typeof body === "object" ? body as Record<string, unknown> : {}, merged = current ? Object.fromEntries(config.fields.map((f) => [f, Object.prototype.hasOwnProperty.call(source, f) ? source[f] : current[f]])) : body
+   const { values, errors } = validateAffiliationInput(kind, merged); if (Object.keys(errors).length) throw new AffiliationError("VALIDATION", "Veuillez corriger les champs indiqués.", 422, errors)
++  if(kind === "athlete")validAthleteDates(values,deps.today?.() || kinshasaCalendarDate())
+   await requireRow(deps, "acteurs", actorSheets[kind][0], actorSheets[kind][1], actorId, config.actor); await requireRow(deps, "referentiel", "STATUTS_AFFILIATION", "id_statut_affiliation", values.id_statut_affiliation, "id_statut_affiliation")
+   if (["athlete", "coach", "medecin"].includes(kind)) await requireRow(deps, "structure", "EQUIPES", "id_equipe", values.id_equipe, "id_equipe")
+   if (kind === "coach") await requireRow(deps, "referentiel", "FONCTIONS", "id_fonction", values.id_fonction, "id_fonction")
+   if (kind === "officiel") { await requireRow(deps, "referentiel", "FONCTIONS", "id_fonction", values.id_fonction, "id_fonction"); const target = entityTypes[values.id_type_entite]; if (target) await requireRow(deps, target.block, target.sheet, target.id, values.id_entite, "id_entite") }
+-  const exact = rows.find((r) => clean(r[config.actor]) === actorId && clean(r[config.id]) !== clean(id) && config.fields.every((f) => clean(r[f]) === values[f]))
+-  if (mode === "create" && exact) return (await listAffiliations(kind, { actorId }, deps)).find((item) => item.id === clean(exact[config.id]))!
++  const sameActor = rows.filter(row => clean(row[config.actor]) === actorId)
++  const matches = sameActor.filter(r => clean(r[config.id]) !== clean(id) && (config.fields.every(f => clean(r[f]) === values[f]) || (kind === "athlete" && values.id_statut_affiliation === "SAF001" && r.id_statut_affiliation === "SAF002" && config.fields.filter(f => f !== "date_fin" && f !== "id_statut_affiliation").every(f => clean(r[f]) === values[f]))))
++  if(mode === "create" && matches.length) {
++    if(matches.length > 1 || (kind === "athlete" && matches[0].id_statut_affiliation === "SAF001" && sameActor.some(row => row !== matches[0] && row.id_statut_affiliation === "SAF001")))throw new AffiliationError("AFFILIATION_AMBIGUE","Plusieurs affiliations correspondent. Vérification nécessaire.",409)
++    const existing = (await listAffiliations(kind,{actorId},deps)).find(item=>item.id === clean(matches[0][config.id]))
++    if(!existing)throw new AffiliationError("ECRITURE_NON_CONFIRMEE","La lecture de l’affiliation n’a pas pu être confirmée.",503)
++    return {...existing,operationState:"EXISTANTE"}
++  }
++  const activeAthlete = kind === "athlete" && values.id_statut_affiliation === "SAF001"
++  const previousActive = activeAthlete ? sameActor.filter(row => clean(row[config.id]) !== clean(id) && row.id_statut_affiliation === "SAF001") : []
++  if(activeAthlete && mode === "update" && previousActive.length)throw new AffiliationError("AFFILIATION_ACTIVE_EXISTANTE","Une autre affiliation est déjà active pour cet athlète.",409,{id_statut_affiliation:"Créez une nouvelle affiliation pour remplacer l’ancienne."})
++  const closures = mode === "create" ? previousActive.map(row => {
++    let start: string, end: string
++    try {start=formatDateForSheet(clean(row.date_debut));end=formatDateForSheet(clean(row.date_fin));if(!start || (end && end < start))throw Error("PERIODE_INVALIDE")}
++    catch {throw new AffiliationError("HISTORIQUE_INVALIDE","La période de l’affiliation précédente doit être vérifiée.",409,{date_debut:"La période précédente est invalide."})}
++    if(values.date_debut <= start)throw new AffiliationError("ORDRE_AFFILIATIONS","La nouvelle affiliation doit commencer après le début de la précédente.",422,{date_debut:"Choisissez une date postérieure au début de l’affiliation précédente."})
++    const limit=previousDay(values.date_debut), date_fin=end && end < limit ? end : limit
++    if(!clean(row[config.id]) || rows.filter(candidate=>clean(candidate[config.id]) === clean(row[config.id])).length !== 1)throw new AffiliationError("AFFILIATION_AMBIGUE","L’identifiant d’une affiliation précédente est ambigu.",409)
++    return { row, values:{[config.id]:clean(row[config.id]),id_statut_affiliation:"SAF002",date_fin} }
++  }) : []
++  if(closures.length)await requireRow(deps,"referentiel","STATUTS_AFFILIATION","id_statut_affiliation","SAF002","id_statut_affiliation")
++  const projected = rows.map(row=>{const closure=closures.find(item=>item.row === row);return closure ? {...row,...closure.values} : row})
+   const targets = kind === "officiel" ? ["id_type_entite", "id_entite"] : ["id_equipe"]
+-  if (rows.some((r) => clean(r[config.actor]) === actorId && clean(r[config.id]) !== clean(id) && targets.every((f) => clean(r[f]) === values[f]) && overlaps(clean(r.date_debut), clean(r.date_fin), values.date_debut, values.date_fin))) throw new AffiliationError("CHEVAUCHEMENT", "Cette période chevauche une affiliation existante pour la même affectation.", 409, { date_debut: "Période en conflit.", date_fin: "Période en conflit." })
+-  const affiliationId = mode === "create" ? generateAffiliationId(kind, rows) : clean(id); await deps.writeRow({ block: "affiliations", sheet: config.sheet, idHeader: config.id, id: affiliationId, values: { [config.actor]: actorId, ...values }, mode })
++  if (projected.some(r => {
++    if(clean(r[config.actor]) !== actorId || clean(r[config.id]) === clean(id) || !(targets.every(f=>clean(r[f])===values[f]) || (activeAthlete && ["SAF001","SAF002"].includes(r.id_statut_affiliation))))return false
++    let start=clean(r.date_debut),end=clean(r.date_fin)
++    if(activeAthlete)try {start=formatDateForSheet(start);end=formatDateForSheet(end);if(!start || (end && end<start))throw Error("PERIODE_INVALIDE")}
++    catch {throw new AffiliationError("HISTORIQUE_INVALIDE","Une période historique doit être vérifiée avant cette opération.",409,{date_debut:"Une période historique est invalide."})}
++    return overlaps(start,end,values.date_debut,values.date_fin)
++  })) throw new AffiliationError("CHEVAUCHEMENT", "Cette période chevauche une affiliation existante.", 409, { date_debut: "Période en conflit.", date_fin: "Période en conflit." })
++  const affiliationId = mode === "create" ? generateAffiliationId(kind, rows) : clean(id)
++  if(activeAthlete) {
++    if(!deps.upsertRows)throw new AffiliationError("ECRITURE_GROUPEE_INDISPONIBLE","L’écriture groupée est indisponible.",503)
++    const changes = [...closures.map(item=>({sheet:config.sheet,idHeader:config.id,values:item.values,expected:Object.fromEntries([config.actor,...config.fields].map(key=>[key,clean(item.row[key])]))})),{sheet:config.sheet,idHeader:config.id,values:{[config.id]:affiliationId,[config.actor]:actorId,...values},expected:current ? Object.fromEntries([config.actor,...config.fields].map(key=>[key,clean(current[key])])) : null}]
++    let writeError: unknown
++    try {await deps.upsertRows({block:"affiliations",rows:changes})}catch(error){writeError=error}
++    let after: SheetRow[]
++    try {after=await deps.readRows({block:"affiliations",sheet:config.sheet,range:"A:ZZ",fresh:true})}
++    catch {throw new AffiliationError("ECRITURE_NON_CONFIRMEE","Le résultat doit être vérifié. Reprenez la même tentative sans changer les informations.",503)}
++    const confirmed = changes.every(change=>{const found=after.filter(row=>clean(row[config.id])===change.values[config.id]);return found.length===1 && Object.entries(change.values).every(([key,value])=>clean(found[0][key])===value)})
++    if(!confirmed || after.filter(row=>clean(row[config.actor])===actorId && row.id_statut_affiliation==="SAF001").length!==1)
++      throw new AffiliationError(writeError instanceof Error && writeError.message==="ECRITURE_CONCURRENTE"?"CONFLIT_CONCURRENT":"ECRITURE_NON_CONFIRMEE","L’opération n’a pas pu être confirmée. Actualisez et vérifiez avant de reprendre la même tentative.",writeError instanceof Error && writeError.message==="ECRITURE_CONCURRENTE"?409:503)
++  } else await deps.writeRow({ block: "affiliations", sheet: config.sheet, idHeader: config.id, id: affiliationId, values: { [config.actor]: actorId, ...values }, mode })
+   const confirmed = (await listAffiliations(kind, { actorId }, deps)).find((i) => i.id === affiliationId); if (!confirmed) throw new AffiliationError("ECRITURE_NON_CONFIRMEE", "L’écriture n’a pas pu être confirmée.", 503); return confirmed
+ }
+diff --git a/lib/google-sheets.ts b/lib/google-sheets.ts
+index 8dd3270..5705f9d 100644
+--- a/lib/google-sheets.ts
++++ b/lib/google-sheets.ts
+@@ -509,7 +509,7 @@ export async function upsertSheetRowsAtomically({
+   rows,
+ }: {
+   block: SheetBlock;
+-  rows: Array<{ sheet: string; idHeader: string; values: Record<string, string> }>;
++  rows: Array<{ sheet: string; idHeader: string; values: Record<string, string>; expected?: Record<string, string> | null }>;
+ }): Promise<void> {
+   const spreadsheetId = getSpreadsheetId(block);
+   const client = getSheetsWriteClient();
+@@ -528,7 +528,7 @@ export async function upsertSheetRowsAtomically({
+     }] as const;
+   });
+   const bySheet = new Map(entries), offsets = new Map<string, number>();
+-  const data = rows.map(({ sheet, idHeader, values }) => {
++  const data = rows.flatMap(({ sheet, idHeader, values, expected }) => {
+     const schema = bySheet.get(sheet)!;
+     const normalizedId = normalizeHeader(idHeader), idColumn = schema.headers.indexOf(normalizedId);
+     if (idColumn < 0) throw new Error(`SCHEMA_INDISPONIBLE:${sheet}:${normalizedId}`);
+@@ -537,18 +537,27 @@ export async function upsertSheetRowsAtomically({
+         throw new Error(`SCHEMA_INDISPONIBLE:${sheet}:${key}`);
+     const id = String(values[idHeader] ?? values[normalizedId] ?? "").trim();
+     const existingIndex = schema.existing.slice(1).findIndex((row) => String(row?.[idColumn] ?? "").trim() === id);
++    if (expected !== undefined) {
++      if(schema.headers.filter(header=>header===normalizedId).length!==1 || Object.keys(values).some(key=>schema.headers.filter(header=>header===normalizeHeader(key)).length>1))throw new Error(`SCHEMA_INDISPONIBLE:${sheet}`);
++      const matches = schema.existing.slice(1).filter(row => String(row?.[idColumn] ?? "").trim() === id);
++      if (expected === null ? matches.length !== 0 : matches.length !== 1 || Object.entries(expected).some(([key,value]) => String(matches[0]?.[schema.headers.indexOf(normalizeHeader(key))] ?? "").trim() !== value.trim()))
++        throw new Error("ECRITURE_CONCURRENTE");
++    }
+     const offset = offsets.get(sheet) ?? 0;
+     if (existingIndex < 0) offsets.set(sheet, offset + 1);
+     const rowNumber = existingIndex >= 0 ? existingIndex + 2 : schema.nextRow + offset;
+     const previous = existingIndex >= 0 ? schema.existing[existingIndex + 1] ?? [] : [];
++    // Conditional affiliation writes never rewrite unrelated cells or formulas.
++    if(expected !== undefined)return schema.headers.flatMap((header,index)=>Object.prototype.hasOwnProperty.call(values,header) && !(existingIndex>=0 && String(previous[index] ?? "")===values[header]) ? [{sheet,range:`${quoteSheetName(sheet)}!${columnIndexToA1(index)}${rowNumber}`,values:[[values[header]]]}] : []);
+     const line = schema.headers.map((header, index) => Object.prototype.hasOwnProperty.call(values, header) ? values[header] : String(previous[index] ?? ""));
+-    return { sheet, range: `${quoteSheetName(sheet)}!A${rowNumber}:${columnIndexToA1(schema.headers.length - 1)}${rowNumber}`, values: [line] };
++    return [{ sheet, range: `${quoteSheetName(sheet)}!A${rowNumber}:${columnIndexToA1(schema.headers.length - 1)}${rowNumber}`, values: [line] }];
+   });
+-  await sheetRequest(block, sheetNames.join(","), "values.batchUpdate", "write", () => client.spreadsheets.values.batchUpdate({
++  if(!data.length)return;
++  try { await sheetRequest(block, sheetNames.join(","), "values.batchUpdate", "write", () => client.spreadsheets.values.batchUpdate({
+     spreadsheetId,
+     requestBody: { valueInputOption: "RAW", data: data.map(({ range, values }) => ({ range, values })) },
+-  }, { timeout: SHEETS_REQUEST_TIMEOUT_MS }), true);
+-  for (const sheet of sheetNames) clearSheetCache(spreadsheetId, sheet);
++  }, { timeout: SHEETS_REQUEST_TIMEOUT_MS }), !rows.some(row => row.expected !== undefined)); }
++  finally { for (const sheet of sheetNames) clearSheetCache(spreadsheetId, sheet); }
+ }
+ 
+ export async function getAvatarTargetByEntityId({
+diff --git a/components/dashboard/affiliations-panel.tsx b/components/dashboard/affiliations-panel.tsx
+index 3993030..a92090e 100644
+--- a/components/dashboard/affiliations-panel.tsx
++++ b/components/dashboard/affiliations-panel.tsx
+@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast"
+ import type { AffiliationKind } from "@/lib/affiliations"
+ import { formatDisplayDate } from "@/lib/date-format"
+ import type { AffiliationSnapshot } from "@/lib/athlete-profile-presentation"
++import { kinshasaDay } from "@/lib/athlete-profile-presentation"
+ 
+ type Item = Record<string, string>; type Option = { id: string; label: string }
+ type Refs = { teams: Option[]; statuses: Option[]; functions: Option[]; coachFunctions: Option[]; entityTypes: Option[]; entities: Record<string, Option[]> }
+@@ -53,8 +54,8 @@ export function AffiliationsPanel({ kind, actorId, onRead, deferReferences = fal
+   }, [load])
+   const start = (item?: Item, readOnly = false) => { setEditing(item ?? null); setViewing(readOnly); setValues(item ? { ...blank(kind), ...item } : blank(kind)); setErrors({}); setOpen(true); if (deferReferences) void loadReferences() }
+   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value, ...(key === "id_type_entite" ? { id_entite: "" } : {}) }))
+-  const submit = async (event: React.FormEvent) => { event.preventDefault(); if (viewing || guard.current || refsLoading || refsError) return; guard.current = true; setSaving(true); setErrors({}); try { const response = await fetch(`/api/affiliations/${kind}${editing ? `/${encodeURIComponent(editing.id)}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, actorId }) }), json = await response.json(); if (!response.ok) { setErrors({ ...json.error?.fields, _form: json.error?.message || json.error || "Enregistrement impossible." }); return } setItems((current) => [json.affiliation, ...current.filter((item) => item.id !== json.affiliation.id)].sort((a, b) => b.date_debut.localeCompare(a.date_debut))); setOpen(false); toast({ title: editing ? "Affiliation modifiée" : "Affiliation créée", description: "L’historique a été actualisé." }) } catch { setErrors({ _form: "Service temporairement indisponible." }) } finally { guard.current = false; setSaving(false) } }
+-  const field = (key: string, label: string, type = "text", options?: Option[]) => <div className="space-y-2"><Label htmlFor={`${kind}-${key}`}>{label}</Label>{options ? <Select value={values[key]} onValueChange={(value) => set(key, value)} disabled={saving || viewing}><SelectTrigger id={`${kind}-${key}`} aria-invalid={!!errors[key]}><SelectValue placeholder="Sélectionner" /></SelectTrigger><SelectContent>{options.map((option) => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent></Select> : type === "textarea" ? <Textarea id={`${kind}-${key}`} value={values[key]} onChange={(e) => set(key, e.target.value)} disabled={saving || viewing} /> : <Input id={`${kind}-${key}`} type={type} value={values[key]} onChange={(e) => set(key, e.target.value)} disabled={saving || viewing} aria-invalid={!!errors[key]} />}{errors[key] ? <p className="text-sm text-destructive">{errors[key]}</p> : null}</div>
++  const submit = async (event: React.FormEvent) => { event.preventDefault(); if (viewing || guard.current || refsLoading || refsError) return; guard.current = true; setSaving(true); setErrors({}); try { const response = await fetch(`/api/affiliations/${kind}${editing ? `/${encodeURIComponent(editing.id)}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, actorId }) }), json = await response.json(); if (!response.ok) { setErrors({ ...json.error?.fields, _form: json.error?.message || json.error || "Enregistrement impossible." }); return } if(!json.affiliation?.id)throw Error("AFFILIATION_NON_CONFIRMEE"); setItems((current) => [json.affiliation, ...current.filter((item) => item.id !== json.affiliation.id)].sort((a, b) => b.date_debut.localeCompare(a.date_debut))); setOpen(false); if(kind==="athlete")await load(); toast({ title: json.affiliation.operationState==="EXISTANTE"?"Affiliation déjà enregistrée":editing ? "Affiliation modifiée" : "Affiliation créée", description: "Enregistrement confirmé." }) } catch { setErrors({ _form: "Service temporairement indisponible." }) } finally { guard.current = false; setSaving(false) } }
++  const field = (key: string, label: string, type = "text", options?: Option[]) => <div className="space-y-2"><Label htmlFor={`${kind}-${key}`}>{label}</Label>{options ? <Select value={values[key]} onValueChange={(value) => set(key, value)} disabled={saving || viewing}><SelectTrigger id={`${kind}-${key}`} aria-invalid={!!errors[key]}><SelectValue placeholder="Sélectionner" /></SelectTrigger><SelectContent>{options.map((option) => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent></Select> : type === "textarea" ? <Textarea id={`${kind}-${key}`} value={values[key]} onChange={(e) => set(key, e.target.value)} disabled={saving || viewing} /> : <Input id={`${kind}-${key}`} type={type} max={kind==="athlete"&&key==="date_debut"&&values.id_statut_affiliation==="SAF001"?kinshasaDay():undefined} value={values[key]} onChange={(e) => set(key, e.target.value)} disabled={saving || viewing} aria-invalid={!!errors[key]} />}{errors[key] ? <p className="text-sm text-destructive">{errors[key]}</p> : null}</div>
+   const headers = kind === "officiel" ? ["Entité", "Type", "Fonction", "Date de début", "Date de fin", "Statut"] : kind === "coach" ? ["Équipe", "Club", "Fonction", "Date de début", "Date de fin", "Statut"] : ["Équipe", "Club", "Date de début", "Date de fin", "Statut"]
+   const cells = (item: Item) => kind === "officiel" ? [item.entite || item.id_entite, refs.entityTypes.find((x) => x.id === item.id_type_entite)?.label || item.id_type_entite, item.fonction || item.id_fonction, formatDisplayDate(item.date_debut), item.date_fin ? formatDisplayDate(item.date_fin) : "En cours", item.statut] : kind === "coach" ? [item.equipe, item.club, item.fonction || item.id_fonction, formatDisplayDate(item.date_debut), item.date_fin ? formatDisplayDate(item.date_fin) : "En cours", item.statut] : [item.equipe, item.club, formatDisplayDate(item.date_debut), item.date_fin ? formatDisplayDate(item.date_fin) : "En cours", item.statut]
+   const actions = (item: Item) => <div className="flex justify-center gap-1"><Button variant="ghost" size="icon-sm" onClick={() => start(item, true)} aria-label="Consulter"><Eye /></Button>{federal ? <Button variant="ghost" size="icon-sm" onClick={() => start(item)} aria-label="Modifier"><Pencil /></Button> : null}</div>
+@@ -62,7 +63,7 @@ export function AffiliationsPanel({ kind, actorId, onRead, deferReferences = fal
+   return <Card><CardHeader className="flex-row items-center justify-between gap-3"><CardTitle>Affiliations</CardTitle><div className="flex gap-2"><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label="Actualiser les affiliations" title="Actualiser"><RefreshCw className={loading ? "animate-spin" : ""} /></Button>{federal ? <Button onClick={() => start()}><Plus />Ajouter une affiliation</Button> : null}</div></CardHeader><CardContent>
+     {anomalies.length ? <div role="alert" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{anomalies.map((item) => item.anomalie).join(" · ")}</div> : null}
+     {loadError ? <div role="alert" className="rounded-lg border border-destructive/30 p-4"><p>{loadError}</p><Button variant="outline" className="mt-3" onClick={() => void load()}><RefreshCw />Réessayer</Button></div> : loading ? <p className="text-muted-foreground"><Loader2 className="mr-2 inline animate-spin" />Chargement…</p> : items.length === 0 ? <p className="text-muted-foreground">Aucune affiliation enregistrée.</p> : <><div className="grid gap-3 md:hidden">{items.map((item) => <div key={item.id} className="rounded-lg border p-4">{headers.map((header, i) => <div key={header} className="grid grid-cols-2 gap-2 py-1 text-sm"><span className="text-muted-foreground">{header}</span><span>{cells(item)[i]}</span></div>)}{actions(item)}</div>)}</div><div className="hidden md:grid" style={{ gridTemplateColumns: `repeat(${headers.length},minmax(0,1fr)) 5rem` }}><>{headers.map((header) => <div key={header} className="border-b p-3 text-sm font-medium">{header}</div>)}<div className="border-b p-3 text-center text-sm font-medium">Actions</div></>{items.map((item) => <div key={item.id} className="contents">{cells(item).map((cell, i) => <div key={i} className="min-w-0 break-words border-b p-3 text-sm">{i === cells(item).length - 1 ? <StatusBadge status={cell} /> : cell}</div>)}<div className="border-b p-2">{actions(item)}</div></div>)}</div></>}
+-  </CardContent><Sheet open={open} onOpenChange={setOpen}><SheetContent className="overflow-y-auto"><form onSubmit={submit} className="flex min-h-full flex-col"><SheetHeader><SheetTitle>{viewing ? "Consulter" : editing ? "Modifier" : "Ajouter"} une affiliation</SheetTitle><SheetDescription>Affiliation de {labels[kind]} — l’identifiant reste immuable.</SheetDescription></SheetHeader><div className="flex-1 space-y-4 px-4 py-2">{refsLoading ? <p role="status">Chargement des options…</p> : null}{refsError ? <div role="alert"><p>{refsError}</p><Button type="button" variant="outline" onClick={() => void loadReferences()}>Réessayer les options</Button></div> : null}
++  </CardContent><Sheet open={open} onOpenChange={setOpen}><SheetContent className="overflow-y-auto"><form onSubmit={submit} className="flex min-h-full flex-col"><SheetHeader><SheetTitle>{viewing ? "Consulter" : editing ? "Modifier" : "Ajouter"} une affiliation</SheetTitle><SheetDescription>Affiliation de {labels[kind]} — l’identifiant reste immuable.{kind==="athlete"&&!editing?" La nouvelle affiliation active clôture la précédente la veille de son début. Aucune licence n’est créée ou modifiée.":null}</SheetDescription></SheetHeader><div className="flex-1 space-y-4 px-4 py-2">{refsLoading ? <p role="status">Chargement des options…</p> : null}{refsError ? <div role="alert"><p>{refsError}</p><Button type="button" variant="outline" onClick={() => void loadReferences()}>Réessayer les options</Button></div> : null}
+     {["athlete", "coach", "medecin"].includes(kind) ? <div className="space-y-2"><Label>Équipe</Label><SearchSelect value={values.id_equipe} onValueChange={(value) => set("id_equipe", value)} options={refs.teams} placeholder="Rechercher une équipe" disabled={saving || viewing} />{errors.id_equipe ? <p className="text-sm text-destructive">{errors.id_equipe}</p> : null}</div> : null}{kind === "coach" ? field("id_fonction", "Fonction", "text", refs.coachFunctions) : null}
+     {kind === "officiel" ? <>{field("id_type_entite", "Type d’entité", "text", refs.entityTypes)}{values.id_type_entite === "STR099" ? field("id_entite", "Identifiant de l’entité autre") : field("id_entite", "Entité", "text", refs.entities[values.id_type_entite] || [])}{field("id_fonction", "Fonction", "text", refs.functions)}</> : null}
+     {field("date_debut", "Date de début", "date")}{field("date_fin", "Date de fin (facultative)", "date")}{field("id_statut_affiliation", "Statut", "text", refs.statuses)}{field("observation", "Observation", "textarea")}{errors._form ? <p role="alert" className="text-sm text-destructive">{errors._form}</p> : null}
+diff --git a/docs/modules/acteurs-affiliations-licences.md b/docs/modules/acteurs-affiliations-licences.md
+index d5e2069..5bfded7 100644
+--- a/docs/modules/acteurs-affiliations-licences.md
++++ b/docs/modules/acteurs-affiliations-licences.md
+@@ -38,6 +38,16 @@ présente dans le service.
+ 
+ ## Affiliations
+ 
++### Affiliation active unique de l'athlète — décision du 25 novembre 2026
++
++Une seule affiliation SAF001 est autorisée par athlète, toutes équipes confondues. La création explicite d'une nouvelle affiliation active clôture les précédentes actives de cet athlète en SAF002, avec fin la veille du nouveau début. Une fin déjà antérieure n'est jamais prolongée. Le nouveau début doit être une date réelle, postérieure au début de l'affiliation à clôturer et au plus tard aujourd'hui (calendrier de Kinshasa). Une nouvelle période ne peut pas chevaucher un historique déjà terminé ; une période incohérente est refusée avant écriture.
++
++Nouvelle ligne et clôtures sont envoyées dans un même lot d'écriture et confirmées par relecture. Les ID, références et données historiques non modifiées sont conservés. Le statut SAF002 doit exister dans le référentiel ; son absence bloque l'opération. Une nouvelle tentative identique retrouve l'enregistrement existant, y compris s'il a été clôturé depuis. Une modification ne permet pas de réactiver une deuxième affiliation.
++
++Cette règle est développée pour le parcours Athlètes uniquement ; elle ne généralise pas automatiquement une exclusivité aux fonctions d'encadrement. Elle ne crée, ne désactive et ne modifie aucune licence ni identité. Les droits existants restent appliqués côté serveur.
++
++Les requêtes locales sont sérialisées et les snapshots vérifiés avant écriture. Ce contrôle ne remplace pas un verrou distribué entre instances ni une transaction conditionnelle Sheets ; les conflits détectés ne sont pas affichés comme des réussites. Voir le [rapport de réalisation](../reprise-febaco-2026-11-24/affiliation-active-unique.md).
++
+ Les types d’affiliation disponibles dans le service sont Athlète, Coach,
+ Médecin et Officiel. Les arbitres et autres acteurs n’ont pas de type
+ d’affiliation dans ce service.
+diff --git a/tests/affiliations.test.ts b/tests/affiliations.test.ts
+index bac50e0..b849bf6 100644
+--- a/tests/affiliations.test.ts
++++ b/tests/affiliations.test.ts
+@@ -26,6 +26,10 @@ function fakeDeps(kind: AffiliationKind, initial: SheetRow[] = []) {
+         rows = mode === "create" ? [...rows, next] : rows.map((row) => row[key] === id ? next : row)
+         return next
+       },
++      upsertRows: async ({ rows: changes }: { rows: { values: SheetRow }[] }) => {
++        writes++
++        for(const change of changes) { const key=affiliationConfig[kind].id,id=change.values[key],index=rows.findIndex(row=>row[key]===id);if(index<0)rows.push(change.values);else rows[index]={...rows[index],...change.values} }
++      },
+     } as never,
+     get writes() { return writes },
+   }
+diff --git a/tests/affiliation-active-unique.test.ts b/tests/affiliation-active-unique.test.ts
+new file mode 100644
+index 0000000..0529c38 100644
+--- /dev/null
++++ b/tests/affiliation-active-unique.test.ts
+@@ -0,0 +1,60 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { mutateAffiliation, AffiliationError } from "../lib/affiliations"
++import type { SheetRow } from "../lib/google-sheets"
++const old = { id_affiliation_athlete:"AFA-000001", id_athlete:"0001", id_equipe:"T1", date_debut:"2020-01-01", date_fin:"", id_statut_affiliation:"SAF001", observation:"Historique à conserver", colonne_inconnue:"Préservée" }
++const input = { id_equipe:"T2", date_debut:"2026-11-25", date_fin:"", id_statut_affiliation:"SAF001", observation:"Nouvelle affiliation" }
++function fixture(initial: SheetRow[] = [old], includeEnded = true) {
++  let rows=structuredClone(initial),batches=0,writes=0,fail=false,afterCommit=false,failRead=false
++  const deps={
++    today:()=>"2026-11-25",
++    readRows:async({block,sheet}:{block:string;sheet:string})=>{
++      if(block==="affiliations"){if(failRead&&batches)throw Error("READ_UNAVAILABLE");return structuredClone(rows)}
++      if(sheet==="STATUTS_AFFILIATION")return [{id_statut_affiliation:"SAF001",nom_statut_affiliation:"Active"},...(includeEnded?[{id_statut_affiliation:"SAF002",nom_statut_affiliation:"Terminée"}]:[])]
++      if(sheet==="ATHLETES")return [{id_athlete:"0001",nom_complet:"Personne synthétique"}]
++      if(sheet==="EQUIPES")return [{id_equipe:"T1",id_club:"C1"},{id_equipe:"T2",id_club:"C2"}]
++      if(sheet==="CLUBS")return [{id_club:"C1",id_entente:"E1"},{id_club:"C2",id_entente:"E1"}]
++      return []
++    },
++    writeRow:async({block,id,values}:{block:string;id:string;values:SheetRow})=>{assert.equal(block,"affiliations");writes++;rows.push({...values,id_affiliation_athlete:id});return rows.at(-1)!},
++    upsertRows:async({block,rows:changes}:{block:string;rows:{sheet:string;values:SheetRow}[]})=>{assert.equal(block,"affiliations");batches++;if(fail&&!afterCommit)throw Error("PROVIDER_ERROR");const next=structuredClone(rows);for(const change of changes){assert.equal(change.sheet,"ATHLETE_AFFILIATIONS");const index=next.findIndex(row=>row.id_affiliation_athlete===change.values.id_affiliation_athlete);if(index<0)next.push(change.values);else next[index]={...next[index],...change.values}}rows=next;if(fail)throw Error("RESPONSE_LOST")},
++  }
++  return {deps:deps as never,get rows(){return rows},get batches(){return batches},get writes(){return writes},fail(value=true,committed=false){fail=value;afterCommit=committed},failConfirmation(value=true){failRead=value}}
++}
++test("nouvelle affiliation active : clôture précédente la veille, autre équipe et aucune licence",async()=>{
++  const f=fixture([old,{...old,id_affiliation_athlete:"AFA-000009",id_athlete:"OTHER"}])
++  const result=await mutateAffiliation("athlete","create","0001",input,undefined,f.deps)
++  assert.equal(f.rows.find(row=>row.id_affiliation_athlete===old.id_affiliation_athlete)?.id_statut_affiliation,"SAF002")
++  assert.equal(f.rows[0].date_fin,"2026-11-24");assert.equal(f.rows[0].colonne_inconnue,"Préservée")
++  assert.equal(f.rows.filter(row=>row.id_athlete==="0001"&&row.id_statut_affiliation==="SAF001").length,1)
++  assert.equal(f.rows[1].id_statut_affiliation,"SAF001");assert.equal(result.id_equipe,"T2");assert.equal(f.batches,1);assert.equal(f.writes,0)
++})
++test("date future, identique, antérieure et fictive : refus sans écriture",async()=>{
++  for(const date_debut of ["2026-11-26","2020-01-01","2019-12-31","2026-02-30"]){const f=fixture();await assert.rejects(()=>mutateAffiliation("athlete","create","0001",{...input,date_debut},undefined,f.deps),AffiliationError);assert.equal(f.batches+f.writes,0);assert.deepEqual(f.rows,[old])}
++})
++test("échec groupé : aucune clôture partielle ; réponse perdue confirmée et nouvelle tentative unique",async()=>{
++  const f=fixture();f.fail();await assert.rejects(()=>mutateAffiliation("athlete","create","0001",input,undefined,f.deps),AffiliationError);assert.deepEqual(f.rows,[old])
++  f.fail(true,true);const result=await mutateAffiliation("athlete","create","0001",input,undefined,f.deps);f.fail(false)
++  const repeat=await mutateAffiliation("athlete","create","0001",input,undefined,f.deps);assert.equal(repeat.id,result.id);assert.equal(f.rows.length,2)
++})
++test("mise à jour : impossible de réactiver une deuxième affiliation",async()=>{
++  const f=fixture([old,{...old,id_affiliation_athlete:"AFA-000002",id_equipe:"T2",date_debut:"2018-01-01",date_fin:"2019-12-31",id_statut_affiliation:"SAF002"}])
++  await assert.rejects(()=>mutateAffiliation("athlete","update","0001",{id_statut_affiliation:"SAF001"},"AFA-000002",f.deps),AffiliationError);assert.equal(f.batches+f.writes,0)
++})
++test("deux créations concurrentes locales : ID distincts et une seule active",async()=>{
++  const f=fixture();const [a,b]=await Promise.all([mutateAffiliation("athlete","create","0001",{...input,date_debut:"2026-11-24"},undefined,f.deps),mutateAffiliation("athlete","create","0001",input,undefined,f.deps)])
++  assert.notEqual(a.id,b.id);assert.equal(f.rows.filter(row=>row.id_statut_affiliation==="SAF001").length,1);assert.equal(f.rows.length,3)
++  const replay=await mutateAffiliation("athlete","create","0001",{...input,date_debut:"2026-11-24"},undefined,f.deps)
++  assert.equal(replay.id,a.id);assert.equal(replay.operationState,"EXISTANTE");assert.equal(f.rows.length,3)
++})
++test("veille calendaire bissextile et fin antérieure jamais prolongée",async()=>{
++  const leap=fixture([{...old,date_debut:"2024-01-01"}]);await mutateAffiliation("athlete","create","0001",{...input,date_debut:"2024-03-01"},undefined,leap.deps);assert.equal(leap.rows[0].date_fin,"2024-02-29")
++  const ended=fixture([{...old,date_fin:"2026-10-01"}]);await mutateAffiliation("athlete","create","0001",input,undefined,ended.deps);assert.equal(ended.rows[0].date_fin,"2026-10-01")
++})
++test("identifiant ambigu et historique chevauchant : aucun changement",async()=>{
++  for(const initial of [[old,{...old,id_athlete:"OTHER"}],[old,{...old,id_affiliation_athlete:"AFA-000005",date_debut:"2025-01-01",date_fin:"2026-12-01",id_statut_affiliation:"SAF002"}]]){const f=fixture(initial);await assert.rejects(()=>mutateAffiliation("athlete","create","0001",input,undefined,f.deps),AffiliationError);assert.equal(f.batches+f.writes,0)}
++})
++test("statut de clôture absent : aucune écriture ; confirmation indisponible : reprise sans doublon",async()=>{
++  const missing=fixture([old],false);await assert.rejects(()=>mutateAffiliation("athlete","create","0001",input,undefined,missing.deps),AffiliationError);assert.equal(missing.batches+missing.writes,0);assert.deepEqual(missing.rows,[old])
++  const f=fixture();f.failConfirmation();await assert.rejects(()=>mutateAffiliation("athlete","create","0001",input,undefined,f.deps),(error:unknown)=>error instanceof AffiliationError&&error.code==="ECRITURE_NON_CONFIRMEE");assert.equal(f.rows.length,2);f.failConfirmation(false);await mutateAffiliation("athlete","create","0001",input,undefined,f.deps);assert.equal(f.rows.length,2);assert.equal(f.batches,1)
++})
+diff --git a/tests/affiliation-atomic-adapter.test.ts b/tests/affiliation-atomic-adapter.test.ts
+new file mode 100644
+index 0000000..a35eb48 100644
+--- /dev/null
++++ b/tests/affiliation-atomic-adapter.test.ts
+@@ -0,0 +1,26 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { build } from "esbuild"
++import { createRequire } from "node:module"
++import { resolve } from "node:path"
++test("adaptateur réel : lot unique, colonnes conservées et snapshots refusés avant écriture",async()=>{
++  const grid=[ ["id_affiliation_athlete","id_athlete","id_statut_affiliation","date_fin","inconnue"],["A1","0001","SAF001","","Préservée"] ]
++  const state={grid:structuredClone(grid),writes:[] as {range:string;values:string[][]}[][],retry:[] as boolean[]}
++  const shared=globalThis as typeof globalThis & {__affiliationAtomic?:typeof state};shared.__affiliationAtomic=state
++  const previous=process.env.GOOGLE_SHEETS_AFFILIATIONS_ID;process.env.GOOGLE_SHEETS_AFFILIATIONS_ID="FIXTURE_ONLY"
++  try{
++    const result=await build({entryPoints:["lib/google-sheets.ts"],bundle:true,platform:"node",format:"cjs",packages:"external",write:false,logLevel:"silent",plugins:[{name:"fixture-google",setup(b){
++      b.onResolve({filter:/^@\/lib\/(google-clients|google-request)$/},args=>({path:args.path,namespace:"fixture"}))
++      b.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"ts",contents:args.path.endsWith("google-clients")?`const client={spreadsheets:{values:{batchGet:async()=>({data:{valueRanges:[{values:globalThis.__affiliationAtomic.grid}]}}),batchUpdate:async({requestBody})=>{globalThis.__affiliationAtomic.writes.push(requestBody.data);return {data:{}}}}}};export const getSheetsReadClient=()=>client;export const getSheetsWriteClient=()=>client`:`export class GoogleRequestError extends Error{};export const getGoogleRequestConfig=()=>({timeoutMs:1000});export async function executeGoogleRequest(options){if(options.access==='write')globalThis.__affiliationAtomic.retry.push(options.idempotent);return options.run()}` }))
++    }}]})
++    const mod={exports:{} as {upsertSheetRowsAtomically:(input:unknown)=>Promise<void>}}
++    new Function("require","module","exports",result.outputFiles[0].text)(createRequire(resolve("package.json")),mod,mod.exports)
++    const changes=[{sheet:"ATHLETE_AFFILIATIONS",idHeader:"id_affiliation_athlete",values:{id_affiliation_athlete:"A1",id_statut_affiliation:"SAF002",date_fin:"2026-11-24"},expected:{id_athlete:"0001",id_statut_affiliation:"SAF001"}},{sheet:"ATHLETE_AFFILIATIONS",idHeader:"id_affiliation_athlete",values:{id_affiliation_athlete:"A2",id_athlete:"0001",id_statut_affiliation:"SAF001",date_fin:""},expected:null}]
++    await mod.exports.upsertSheetRowsAtomically({block:"affiliations",rows:changes})
++    assert.equal(state.writes.length,1);assert.equal(state.writes[0].length,6);assert.equal(state.writes[0].find(cell=>cell.range.endsWith("!C2"))?.values[0][0],"SAF002");assert.equal(state.writes[0].find(cell=>cell.range.endsWith("!B3"))?.values[0][0],"0001");assert.ok(state.writes[0].every(cell=>!cell.range.includes("!E")));assert.deepEqual(state.retry,[false])
++    state.grid[1][2]="SAF002";await assert.rejects(()=>mod.exports.upsertSheetRowsAtomically({block:"affiliations",rows:changes}),/ECRITURE_CONCURRENTE/);assert.equal(state.writes.length,1)
++    state.grid=structuredClone(grid);state.grid.push(["A2","0001","SAF001","",""]);await assert.rejects(()=>mod.exports.upsertSheetRowsAtomically({block:"affiliations",rows:changes}),/ECRITURE_CONCURRENTE/);assert.equal(state.writes.length,1)
++    state.grid=structuredClone(grid);state.grid.push([...grid[1]]);await assert.rejects(()=>mod.exports.upsertSheetRowsAtomically({block:"affiliations",rows:changes}),/ECRITURE_CONCURRENTE/);assert.equal(state.writes.length,1)
++    state.grid=structuredClone(grid);await mod.exports.upsertSheetRowsAtomically({block:"affiliations",rows:[{...changes[0],expected:undefined}]});assert.equal(state.writes.length,2);assert.equal(state.retry.at(-1),true)
++  }finally{if(previous===undefined)delete process.env.GOOGLE_SHEETS_AFFILIATIONS_ID;else process.env.GOOGLE_SHEETS_AFFILIATIONS_ID=previous;delete shared.__affiliationAtomic}
++})
+diff --git a/scripts/verify-affiliation-active-ui.cjs b/scripts/verify-affiliation-active-ui.cjs
+new file mode 100644
+index 0000000..13c9ef3 100644
+--- /dev/null
++++ b/scripts/verify-affiliation-active-ui.cjs
+@@ -0,0 +1,33 @@
++﻿const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict')
++const root=path.resolve(__dirname,'..'),reference=path.resolve(root,'../fevoco-managment')
++const {webpack}=require('next/dist/compiled/webpack/webpack'),{chromium}=require(path.join(reference,'node_modules/@playwright/test'))
++const out=path.join(root,'.next/cache/affiliation-active-ui'),evidence=path.join(root,'docs/reprise-febaco-2026-11-24/affiliation-active-preuves')
++async function bundle(name, sourceRoot, entry) {
++  const dir = path.join(out, name); await fs.mkdir(dir, { recursive: true })
++  await fs.writeFile(path.join(dir, 'loader.cjs'), `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=function(s){return ts.transpileModule(s,{fileName:this.resourcePath,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText}`)
++  await fs.writeFile(path.join(dir, 'navigation.ts'), `export const useRouter=()=>({push:(p:string)=>location.href=p,back:()=>history.back(),refresh(){}});export const useParams=()=>({id:'01'});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`)
++  await fs.writeFile(path.join(dir, 'link.tsx'), `import React from 'react';export default function Link(p:any){return <a {...p}/>} `)
++  await fs.writeFile(path.join(dir, 'image.tsx'), 'import React from "react";export default function Image({priority,fill,...p}:any){return <img {...p}/>}');await fs.writeFile(path.join(dir, 'entry.tsx'), entry)
++  await new Promise((resolve, reject) => {
++    const compiler = webpack({ mode: 'development', devtool: false, entry: path.join(dir, 'entry.tsx'), output: { path: dir, filename: 'bundle.js' }, resolve: { alias: { '@': sourceRoot, 'react': path.join(root, 'node_modules/react'), 'react-dom': path.join(root, 'node_modules/react-dom'), 'next/image': path.join(dir, 'image.tsx'), 'next/navigation': path.join(dir, 'navigation.ts'), 'next/link': path.join(dir, 'link.tsx') }, extensions: ['.tsx', '.ts', '.js'] }, module: { rules: [{ test: /\.tsx?$/, use: path.join(dir, 'loader.cjs') }] } })
++    compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || new Error(stats.toString({ all: false, errors: true }))) : resolve()))
++  })
++  return fs.readFile(path.join(dir, 'bundle.js'))
++}
++async function main(){
++  await fs.mkdir(evidence,{recursive:true})
++  const target=await bundle('target',root,`import React,{useState}from'react';import{createRoot}from'react-dom/client';import{AffiliationsPanel}from'@/components/dashboard/affiliations-panel';function App(){const[snapshot,setSnapshot]=useState<any>(null);return <><output hidden data-testid="snapshot">{JSON.stringify(snapshot)}</output><AffiliationsPanel kind="athlete" actorId="0001" canEdit deferReferences onRead={setSnapshot}/></>}createRoot(document.getElementById('root')!).render(<App/>);`)
++  const css=(await require('postcss')([require('@tailwindcss/postcss')({base:root})]).process(await fs.readFile(path.join(root,'app/globals.css'),'utf8'),{from:path.join(root,'app/globals.css')})).css
++  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Kinshasa',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),get=type=>parts.find(p=>p.type===type).value,today=`${get('year')}-${get('month')}-${get('day')}`,previous=new Date(today+'T00:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);const end=previous.toISOString().slice(0,10)
++  const old={id:'A1',id_athlete:'0001',id_equipe:'T1',equipe:'Équipe A',clubId:'C1',club:'Club A',date_debut:'2020-01-01',date_fin:'',id_statut_affiliation:'SAF001',statut:'Active'}
++  const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/bundle.js'?'text/javascript':'text/html; charset=utf-8');res.end(req.url==='/bundle.js'?target:`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>`)})
++  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true}),origin='http://127.0.0.1:'+server.address().port,errors=[],results=[]
++  async function open(fail=false){const page=await browser.newPage({viewport:{width:390,height:844}}),calls=[];let rows=[old];page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname;calls.push({path,method:req.method()});if(path==='/api/affiliations/referentiels')return route.fulfill({json:{teams:[{id:'T2',label:'Équipe B'}],statuses:[{id:'SAF001',label:'Active'},{id:'SAF002',label:'Terminée'}],functions:[],coachFunctions:[],entityTypes:[],entities:{}}});assert.equal(path,'/api/affiliations/athlete','Aucun appel identité ou licence');if(req.method()==='GET')return route.fulfill({json:{affiliations:rows}});assert.equal(req.method(),'POST');const body=req.postDataJSON();assert.equal(body.actorId,'0001');assert.equal(body.id_equipe,'T2');await new Promise(resolve=>setTimeout(resolve,100));if(fail)return route.fulfill({status:422,json:{error:{message:'Date incompatible.',fields:{date_debut:'La date doit suivre la précédente.'}}}});rows=[{...old,date_fin:end,id_statut_affiliation:'SAF002',statut:'Terminée'},{...body,id:'A2',equipe:'Équipe B',club:'Club B',clubId:'C2',statut:'Active'}];return route.fulfill({json:{affiliation:rows[1]}})});await page.goto(origin);await page.getByRole('button',{name:'Ajouter une affiliation',exact:true}).click();await page.getByPlaceholder('Rechercher une équipe').fill('Équipe B');await page.getByRole('button',{name:/Équipe B/}).click();assert.equal(await page.getByLabel('Date de début',{exact:true}).getAttribute('max'),today);return{page,calls}}
++  try{
++    const f=await open();await f.page.getByLabel('Date de début',{exact:true}).fill(today);await f.page.locator('form').evaluate(form=>{form.requestSubmit();form.requestSubmit()});await f.page.getByRole('dialog').waitFor({state:'hidden'});await f.page.getByText('Terminée',{exact:true}).filter({visible:true}).waitFor();await f.page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="snapshot"]').textContent);return s.status==='ready'&&s.items.length===2&&s.items.some(r=>r.id_statut_affiliation==='SAF002')});assert.equal(f.calls.filter(c=>c.method==='POST').length,1);assert.equal(f.calls.filter(c=>c.path==='/api/affiliations/athlete'&&c.method==='GET').length,2);await f.page.screenshot({path:path.join(evidence,'historique-recharge-mobile.png'),fullPage:true});await f.page.close();results.push('cloture-relecture-callback-double-soumission')
++    const g=await open(true);await g.page.getByLabel('Date de début',{exact:true}).fill('2020-01-01');await g.page.getByRole('button',{name:'Créer',exact:true}).click();await g.page.getByText('La date doit suivre la précédente.',{exact:true}).waitFor();assert(await g.page.getByRole('dialog').isVisible());assert.equal(await g.page.getByLabel('Date de début',{exact:true}).getAttribute('aria-invalid'),'true');await g.page.close();results.push('date-refusee-sans-succes')
++    assert.deepEqual(errors,[]);await fs.writeFile(path.join(evidence,'resultats.json'),JSON.stringify({passed:results.length,results,errors,scope:'Panneau réel, API simulée. Service et adaptateur groupé vérifiés séparément. Aucune mutation Google réelle.'},null,2));console.log(JSON.stringify({passed:results.length,errors}))
++  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
++}
++main().catch(error=>{console.error(error);process.exitCode=1})
++

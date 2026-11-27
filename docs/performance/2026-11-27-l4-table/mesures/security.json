@@ -1,0 +1,53 @@
+{
+  "utc": "2026-11-27T19:17:47.462Z",
+  "results": [
+    {
+      "scenario": "no-session",
+      "query": "",
+      "status": 401
+    },
+    {
+      "scenario": "no-session",
+      "query": "?view=table",
+      "status": 401
+    },
+    {
+      "scenario": "no-session",
+      "query": "?id=SYN-000000&view=table",
+      "status": 401
+    },
+    {
+      "scenario": "no-rights",
+      "query": "",
+      "status": 403
+    },
+    {
+      "scenario": "no-rights",
+      "query": "?view=table",
+      "status": 403
+    },
+    {
+      "scenario": "no-rights",
+      "query": "?id=SYN-000000&view=table",
+      "status": 403
+    },
+    {
+      "scenario": "source-error",
+      "query": "",
+      "status": 503
+    },
+    {
+      "scenario": "source-error",
+      "query": "?view=table",
+      "status": 503
+    },
+    {
+      "scenario": "source-error",
+      "query": "?id=SYN-000000&view=table",
+      "status": 503
+    }
+  ],
+  "businessReads": 0,
+  "realExternalCalls": 0,
+  "realSessions": false
+}

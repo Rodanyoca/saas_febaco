@@ -1,0 +1,323 @@
+diff --git a/lib/google-sheets.ts b/lib/google-sheets.ts
+index 5705f9d..8b9cf23 100644
+--- a/lib/google-sheets.ts
++++ b/lib/google-sheets.ts
+@@ -5,9 +5,10 @@ import { scopeReadRows } from "@/lib/auth/data-context";
+ const SHEETS_REQUEST_TIMEOUT_MS = getGoogleRequestConfig().timeoutMs;
+ const readCache = new Map<string, { expiresAt: number; value: unknown[][] }>();
+ const pendingReads = new Map<string, Promise<unknown[][]>>();
+-const pendingBatchReads = new Map<string, Promise<Record<string, unknown[][]>>>();
++const sheetGenerations = new Map<string, number>();
++const latestReads = new Map<string, object>();
+ const sheetCacheMetrics = { hits: 0, misses: 0, coalesced: 0, staleFallbacks: 0 };
+-type QueuedRead = { block: SheetBlock; spreadsheetId: string; sheet: string; range: string; cacheKey: string; stale?: unknown[][]; resolve: (value: unknown[][]) => void; reject: (reason: unknown) => void };
++type QueuedRead = { block: SheetBlock; spreadsheetId: string; sheet: string; range: string; cacheKey: string; generation: number; token: object; fresh: boolean; stale?: unknown[][]; resolve: (value: unknown[][]) => void; reject: (reason: unknown) => void };
+ const queuedReads = new Map<string, QueuedRead[]>();
+ 
+ export type SheetBlock =
+@@ -200,6 +201,14 @@ function storeReadCache(key: string, block: SheetBlock, value: unknown[][]) {
+   readCache.set(key, { expiresAt: Date.now() + cacheTtl(block), value });
+ }
+ 
++function sheetSourceKey(spreadsheetId: string, sheet: string) {
++  return `${spreadsheetId}:${sheet.toLowerCase()}`;
++}
++
++function currentGeneration(spreadsheetId: string, sheet: string) {
++  return sheetGenerations.get(sheetSourceKey(spreadsheetId, sheet)) ?? 0;
++}
++
+ async function flushQueuedReads(groupKey: string) {
+   const entries = queuedReads.get(groupKey) ?? [];
+   queuedReads.delete(groupKey);
+@@ -212,19 +221,20 @@ async function flushQueuedReads(groupKey: string) {
+     }, { timeout: SHEETS_REQUEST_TIMEOUT_MS }));
+     entries.forEach((entry, index) => {
+       const values = response.data.valueRanges?.[index]?.values ?? [];
+-      storeReadCache(entry.cacheKey, entry.block, values);
++      if (currentGeneration(entry.spreadsheetId, entry.sheet) === entry.generation && latestReads.get(entry.cacheKey) === entry.token)
++        storeReadCache(entry.cacheKey, entry.block, values);
+       entry.resolve(values);
+     });
+   } catch (error) {
+     entries.forEach((entry) => {
+-      if (isQuotaError(error) && entry.stale) { sheetCacheMetrics.staleFallbacks += 1; entry.resolve(entry.stale); }
++      if (!entry.fresh && currentGeneration(entry.spreadsheetId, entry.sheet) === entry.generation && isQuotaError(error) && entry.stale) { sheetCacheMetrics.staleFallbacks += 1; entry.resolve(entry.stale); }
+       else entry.reject(withGoogleSheetsErrorContext(error, entry.block, entry.sheet));
+     });
+   }
+ }
+ 
+ function enqueueSheetRead(entry: Omit<QueuedRead, "resolve" | "reject">): Promise<unknown[][]> {
+-  const groupKey = `${entry.spreadsheetId}:${entry.block}`;
++  const groupKey = `${entry.spreadsheetId}:${entry.block}:${entry.fresh ? "fresh" : "normal"}`;
+   return new Promise((resolve, reject) => {
+     const queue = queuedReads.get(groupKey) ?? [];
+     queue.push({ ...entry, resolve, reject });
+@@ -247,16 +257,23 @@ export async function readSheet(params: ReadSheetParams): Promise<unknown[][]> {
+   if (cached && cached.expiresAt > Date.now()) { sheetCacheMetrics.hits += 1; return cached.value; }
+   sheetCacheMetrics.misses += 1;
+ 
+-  const pending = pendingReads.get(cacheKey);
++  const generation = currentGeneration(spreadsheetId, params.sheet);
++  const freshKey = JSON.stringify([cacheKey, block, generation, "fresh"]);
++  const requestKey = params.fresh ? freshKey : JSON.stringify([cacheKey, block, generation, "normal"]);
++  // A fresh read may satisfy an ordinary consumer, never the reverse.
++  const pending = pendingReads.get(freshKey) ?? pendingReads.get(requestKey);
+   if (pending) { sheetCacheMetrics.coalesced += 1; return pending; }
+ 
+-  const request = enqueueSheetRead({ block, spreadsheetId, sheet: params.sheet, range, cacheKey, stale: stale?.value });
++  const token = {};
++  latestReads.set(cacheKey, token);
++  const request = enqueueSheetRead({ block, spreadsheetId, sheet: params.sheet, range, cacheKey, generation, token, fresh: !!params.fresh, stale: params.fresh ? undefined : stale?.value });
+ 
+-  pendingReads.set(cacheKey, request);
++  pendingReads.set(requestKey, request);
+   try {
+     return await request;
+   } finally {
+-    pendingReads.delete(cacheKey);
++    if (pendingReads.get(requestKey) === request) pendingReads.delete(requestKey);
++    if (latestReads.get(cacheKey) === token) latestReads.delete(cacheKey);
+   }
+ }
+ 
+@@ -315,42 +332,12 @@ export async function readSheetRowsBatch({
+   sheets: readonly string[];
+   fresh?: boolean;
+ }): Promise<Record<string, SheetRow[]>> {
+-  const spreadsheetId = getSpreadsheetId(block);
++  getSpreadsheetId(block); // Preserve configuration validation even for an empty batch.
+   const uniqueSheets = [...new Set(sheets)];
+-  const ranges = uniqueSheets.map((sheet) => canonicalizeReadRange(block, sheet, "A:ZZ"));
+-  const entries = uniqueSheets.map((sheet, index) => {
+-    const cacheKey = `${spreadsheetId}:${sheet.toLowerCase()}:${ranges[index]}`;
+-    return { sheet, range: ranges[index], cacheKey, cached: fresh ? undefined : readCache.get(cacheKey) };
+-  });
+-  const missing = entries.filter((entry) => !entry.cached || entry.cached.expiresAt <= Date.now());
+-  if (missing.length) {
+-    const batchKey = `${spreadsheetId}:${missing.map((entry) => entry.sheet.toLowerCase()).sort().join(",")}`;
+-    let pending = pendingBatchReads.get(batchKey);
+-    if (!pending) {
+-      pending = (async () => {
+-        try {
+-          const response = await sheetRequest(block, missing.map((entry) => entry.sheet).join(","), "values.batchGet", "read", () => getSheetsReadClient().spreadsheets.values.batchGet({
+-            spreadsheetId,
+-            ranges: missing.map((entry) => `${quoteSheetName(entry.sheet)}!${entry.range}`),
+-          }, { timeout: SHEETS_REQUEST_TIMEOUT_MS }));
+-          const loaded: Record<string, unknown[][]> = {};
+-          missing.forEach((entry, index) => {
+-            const values = response.data.valueRanges?.[index]?.values ?? [];
+-            loaded[entry.sheet] = values;
+-            readCache.set(entry.cacheKey, { expiresAt: Date.now() + cacheTtl(block), value: values });
+-          });
+-          return loaded;
+-        } catch (error) {
+-          if (isQuotaError(error) && missing.every((entry) => entry.cached))
+-            return Object.fromEntries(missing.map((entry) => [entry.sheet, entry.cached!.value]));
+-          throw withGoogleSheetsErrorContext(error, block, missing.map((entry) => entry.sheet).join(","));
+-        }
+-      })();
+-      pendingBatchReads.set(batchKey, pending);
+-    }
+-    try { await pending; } finally { pendingBatchReads.delete(batchKey); }
+-  }
+-  return Object.fromEntries(entries.map((entry) => [entry.sheet, scopeReadRows(entry.sheet, sheetValuesToRows(readCache.get(entry.cacheKey)?.value ?? entry.cached?.value ?? []))]));
++  // Share only raw, compatible requests. Convert and authorize in each caller's
++  // async context, using its own returned values rather than a later cache read.
++  const values = await Promise.all(uniqueSheets.map(sheet => readSheet({ block, sheet, range: "A:ZZ", fresh })));
++  return Object.fromEntries(uniqueSheets.map((sheet, index) => [sheet, scopeReadRows(sheet, sheetValuesToRows(values[index]))]));
+ }
+ 
+ export function pickFirst(row: SheetRow, keys: string[]): string {
+@@ -373,6 +360,8 @@ function columnIndexToA1(colIndexZeroBased: number): string {
+ }
+ 
+ function clearSheetCache(spreadsheetId: string, sheetName: string) {
++  const sourceKey = sheetSourceKey(spreadsheetId, sheetName);
++  sheetGenerations.set(sourceKey, (sheetGenerations.get(sourceKey) ?? 0) + 1);
+   const prefix = `${spreadsheetId}:${sheetName.toLowerCase()}:`;
+   for (const key of readCache.keys())
+     if (key.startsWith(prefix)) readCache.delete(key);
+diff --git a/tests/sheets-quota.test.ts b/tests/sheets-quota.test.ts
+index 50ffead..b2af5cf 100644
+--- a/tests/sheets-quota.test.ts
++++ b/tests/sheets-quota.test.ts
+@@ -17,9 +17,10 @@ test("déduplique aussi les référentiels et compétitions quelle que soit la p
+ });
+ 
+ test("déduplique aussi deux lectures fraîches simultanées", async () => {
+-  const source = await import("node:fs/promises").then((fs) => fs.readFile("lib/google-sheets.ts", "utf8"));
+-  assert.match(source, /const pending = pendingReads\.get\(cacheKey\)/);
+-  assert.doesNotMatch(source, /const pending = params\.fresh \? undefined : pendingReads\.get\(cacheKey\)/);
++  const { createSheetsHarness } = require("./helpers/sheets-cache.cjs");
++  const h = createSheetsHarness(), params = { block: "referentiel", sheet: "SAISON", fresh: true };
++  const [a,b] = await Promise.all([h.read.readSheetRows(params), h.read.readSheetRows(params)]);
++  assert.deepEqual(a,b); assert.equal(h.state.calls.length,1);
+ });
+ 
+ test("dispose d'un classeur canonique pour le bloc compétitions en production", async () => {
+diff --git a/tests/google-sheets-cache.test.ts b/tests/google-sheets-cache.test.ts
+new file mode 100644
+index 0000000..06f760a
+--- /dev/null
++++ b/tests/google-sheets-cache.test.ts
+@@ -0,0 +1,125 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++const { createSheetsHarness, tick, gate } = require("./helpers/sheets-cache.cjs")
++const p = { block: "acteurs", sheet: "ATHLETES", range: "A:ZZ" }
++
++test("single + batch compatibles : une seule plage envoyée au SDK", async () => {
++  const h = createSheetsHarness()
++  const [one, batch] = await Promise.all([h.read.readSheetRows(p), h.read.readSheetRowsBatch({ block: p.block, sheets: [p.sheet] })])
++  assert.deepEqual(one, batch.ATHLETES)
++  assert.equal(h.state.calls.length, 1)
++  assert.equal(h.state.calls[0].ranges.length, 1)
++})
++test("invalidation : ancienne réponse non réinsérée, lecture fraîche indépendante", async () => {
++  const h = createSheetsHarness(), release = gate(h)
++  const old = h.read.readSheetRows(p); await tick()
++  h.state.version = 2; h.read.invalidateSheetReadCache(p.block, p.sheet)
++  h.state.hold = null
++  const freshRead = h.read.readSheetRows({ ...p, fresh: true }); await tick(); release()
++  const fresh = await freshRead
++  assert.equal(fresh[0].version, "2")
++  assert.equal((await old)[0].version, "1")
++  assert.equal((await h.read.readSheetRows(p))[0].version, "2")
++})
++test("fresh ne rejoint pas un pending ordinaire et ne reçoit jamais le repli quota périmé", async () => {
++  const h = createSheetsHarness(); await h.read.readSheetRows(p)
++  h.state.now = 120001; const release = gate(h)
++  const old = h.read.readSheetRows(p); await tick(); h.state.hold = null; h.state.version = 2
++  const fresh = h.read.readSheetRows({ ...p, fresh: true }); await tick(); release()
++  assert.equal((await fresh)[0].version, "2"); await old
++  assert.equal((await h.read.readSheetRows(p))[0].version, "2", "La réponse ordinaire tardive ne remplace pas la fraîche")
++  h.state.fail = new h.RequestError("QUOTA_EXCEEDED", "Synthetic quota", 429, true)
++  await assert.rejects(h.read.readSheetRows({ ...p, fresh: true }), (e: any) => e.code === "QUOTA_EXCEEDED")
++})
++test("deux fresh compatibles coalescent ; une lecture ordinaire peut les rejoindre", async () => {
++  const h = createSheetsHarness(), release = gate(h)
++  const a = h.read.readSheetRows({ ...p, fresh: true }); await tick()
++  const b = h.read.readSheetRowsBatch({ block: p.block, sheets: [p.sheet], fresh: true }), c = h.read.readSheetRows(p)
++  release(); assert.deepEqual(await a, (await b).ATHLETES); assert.deepEqual(await c, await a)
++  assert.equal(h.state.calls.length, 1)
++})
++test("batch partiellement chaud, ordre, doublons et clés de casse conservés", async () => {
++  const h = createSheetsHarness(); await h.read.readSheetRows({ block: "referentiel", sheet: "SAISON", range: "A:C" })
++  const batch = await h.read.readSheetRowsBatch({ block: "referentiel", sheets: ["SAISON", "SEXES", "SAISON", "saison"] })
++  assert.deepEqual(Object.keys(batch), ["SAISON", "SEXES", "saison"])
++  assert.deepEqual(batch.SAISON, batch.saison); assert.equal(h.state.calls.length, 2)
++  assert.equal(h.state.calls[1].ranges.length, 1)
++})
++test("quota ordinaire : repli conservé sans renouveler le TTL, panne ordinaire visible", async () => {
++  const h = createSheetsHarness(); await h.read.readSheetRows(p); h.state.now = 120001
++  h.state.fail = new h.RequestError("QUOTA_EXCEEDED", "Synthetic quota", 429, true)
++  assert.equal((await h.read.readSheetRows(p))[0].version, "1")
++  await h.read.readSheetRows(p); assert.equal(h.state.calls.length, 3)
++  h.state.fail = new h.RequestError("UNAVAILABLE", "Synthetic outage", 503, true)
++  await assert.rejects(h.read.readSheetRows(p), (e: any) => e.code === "UNAVAILABLE")
++})
++test("invalidation : aucun repli quota capturé avant la barrière", async () => {
++  const h = createSheetsHarness(); await h.read.readSheetRows(p); h.state.now = 120001
++  const release = gate(h); h.state.fail = new h.RequestError("QUOTA_EXCEEDED", "Synthetic quota", 429, true)
++  const pending = h.read.readSheetRows(p); const rejected = assert.rejects(pending, (e: any) => e.code === "QUOTA_EXCEEDED")
++  await tick(); h.read.invalidateSheetReadCache(p.block, p.sheet); release(); await rejected
++})
++test("largeurs incompatibles et classeurs différents ne sont pas confondus", async () => {
++  const h = createSheetsHarness()
++  await Promise.all([h.read.readSheetRows({ ...p, range: "A:H" }), h.read.readSheetRowsBatch({ block: p.block, sheets: [p.sheet] })])
++  assert.equal(h.state.calls.reduce((n: number, c: any) => n + c.ranges.length, 0), 2)
++  await h.read.readSheetRows({ block: "structure", sheet: "ATHLETES", range: "A:H" })
++  assert.equal(h.state.calls.length, 2)
++})
++test("cache chaud et expiration ; nettoyage des pending après échec", async () => {
++  const h = createSheetsHarness(); await h.read.readSheetRows(p); await h.read.readSheetRows(p); assert.equal(h.state.calls.length, 1)
++  h.state.now = 120001; h.state.fail = new Error("Synthetic error"); await assert.rejects(h.read.readSheetRows(p))
++  h.state.fail = null; h.state.version = 2; assert.equal((await h.read.readSheetRows(p))[0].version, "2")
++  assert.equal(h.read.getSheetCacheMetrics().pending, 0)
++})
++
++test("cellules partagées, filtrage territorial distinct dans chaque contexte async", async () => {
++  const h = createSheetsHarness()
++  const data = { LIGUES: [{ id_ligue: "G1" }, { id_ligue: "G2" }], ENTENTES: [{ id_entente: "E1", id_ligue: "G1" }, { id_entente: "E2", id_ligue: "G2" }], CLUBS: [{ id_club: "C1", id_entente: "E1" }, { id_club: "C2", id_entente: "E2" }], EQUIPES: [{ id_equipe: "T1", id_club: "C1" }, { id_equipe: "T2", id_club: "C2" }], ATHLETE_AFFILIATIONS: [{ id_athlete: "A", id_equipe: "T1" }, { id_athlete: "B", id_equipe: "T2" }] }
++  const left = h.scope.buildScopeIndex({ idLigue: "G1" }, data), right = h.scope.buildScopeIndex({ idEntente: "E2" }, data)
++  h.state.cells = [["id_athlete"], ["A"], ["B"]]
++  const [a, b] = await Promise.all([h.context.withDataScope(left, () => h.read.readSheetRows(p)), h.context.withDataScope(right, () => h.read.readSheetRowsBatch({ block: p.block, sheets: [p.sheet] }))])
++  assert.deepEqual(a.map((r: any) => r.id_athlete), ["A"]); assert.deepEqual(b.ATHLETES.map((r: any) => r.id_athlete), ["B"])
++  assert.equal(h.state.calls.length, 1)
++  assert.equal((await h.context.withDataScope(null, () => h.read.readSheetRows(p))).length, 2)
++})
++test("écriture simulée : invalidation réelle du helper, confirmation fraîche indépendante", async () => {
++  const h = createSheetsHarness(), release = gate(h)
++  const old = h.read.readSheetRows(p); await tick(); h.state.allowWrites = true
++  await h.read.writeSheetRowByHeaders({ block: p.block, sheet: p.sheet, idHeader: "id", id: "ROW", values: { version: "2" }, mode: "update" })
++  h.state.hold = null; assert.equal((await h.read.readSheetRows({ ...p, fresh: true }))[0].version, "2")
++  release(); await old; assert.equal((await h.read.readSheetRows(p))[0].version, "2"); assert.equal(h.state.writeCalls, 1)
++})
++test("batch supérieur à la capacité du cache : toutes les réponses conservées", async () => {
++  const h = createSheetsHarness(), sheets = Array.from({ length: 105 }, (_,i) => "S"+i)
++  const result = await h.read.readSheetRowsBatch({ block: "acteurs", sheets })
++  assert.equal(Object.keys(result).length, 105); assert.ok(Object.values(result).every((rows: any) => rows[0].version === "1"))
++  assert.ok(h.read.getSheetCacheMetrics().entries <= 100); assert.equal(h.read.getSheetCacheMetrics().pending, 0)
++})
++test("TTL référentiel conservé et résultat vide distinct d'une erreur", async () => {
++  const h = createSheetsHarness(), ref = { block: "referentiel", sheet: "SAISON", range: "A:C" }
++  h.state.cells = []; assert.deepEqual(await h.read.readSheetRows(ref), [])
++  h.state.now = 899999; await h.read.readSheetRows(ref); assert.equal(h.state.calls.length, 1)
++  h.state.now = 900001; await h.read.readSheetRows(ref); assert.equal(h.state.calls.length, 2)
++  h.state.fail = new Error("Synthetic outage"); await assert.rejects(h.read.readSheetRows({ ...ref, fresh: true }))
++})
++test("deux invalidations successives : seule la dernière génération remplit le cache", async () => {
++  const h = createSheetsHarness(), release1 = gate(h), a = h.read.readSheetRows(p); await tick()
++  h.read.invalidateSheetReadCache(p.block, p.sheet); h.state.version = 2
++  const release2 = gate(h), b = h.read.readSheetRows({ ...p, fresh: true }); await tick()
++  h.read.invalidateSheetReadCache(p.block, p.sheet); h.state.version = 3; h.state.hold = null
++  assert.equal((await h.read.readSheetRows({ ...p, fresh: true }))[0].version, "3")
++  release2(); await b; release1(); await a; assert.equal((await h.read.readSheetRows(p))[0].version, "3")
++})
++test("fresh et ordinaire simultanés restent incompatibles ; invalidation avant envoi sans perte", async () => {
++  const h = createSheetsHarness()
++  await Promise.all([h.read.readSheetRows(p), h.read.readSheetRows({ ...p, fresh: true })])
++  assert.equal(h.state.calls.length, 2, "La fraîcheur ne doit pas être sacrifiée pour économiser un appel")
++  h.read.invalidateSheetReadCache(p.block, p.sheet)
++  const old = h.read.readSheetRows(p)
++  h.read.invalidateSheetReadCache(p.block, p.sheet); h.state.version = 2
++  const latest = h.read.readSheetRows(p)
++  assert.equal((await latest)[0].version, "2"); await old
++  assert.equal((await h.read.readSheetRows(p))[0].version, "2")
++  assert.equal(h.read.getSheetCacheMetrics().pending, 0)
++})
+diff --git a/tests/helpers/sheets-cache.cjs b/tests/helpers/sheets-cache.cjs
+new file mode 100644
+index 0000000..5c055bd
+--- /dev/null
++++ b/tests/helpers/sheets-cache.cjs
+@@ -0,0 +1,27 @@
++// Closed real-source harness. Synthetic cells only; no credentials or network.
++const fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
++const root=path.resolve(__dirname,'../..');
++const compiledSources=new Map();
++function createSheetsHarness(options={}){
++ const state={now:0,version:1,fail:null,calls:[],writeCalls:0,hold:null,allowWrites:false,cells:null};
++ const client={spreadsheets:{values:{batchGet:async params=>{
++  const version=state.version,fail=state.fail,hold=state.hold;state.calls.push({ranges:[...params.ranges],version});if(hold)await hold;if(fail)throw fail;
++  return{data:{valueRanges:params.ranges.map(()=>({values:state.cells??[['id','version'],['ROW',String(version)]]}))}};
++ },get:async()=>{if(!state.allowWrites)throw Error('Unsimulated write-side read');return{data:{values:[['id','version'],['ROW',String(state.version)]]}}},update:async()=>{if(!state.allowWrites)throw Error('Real writes forbidden');state.writeCalls++;state.version++;return{data:{}}}}}};
++ class RequestError extends Error{constructor(code,message,status,retryable,cause){super(message);Object.assign(this,{code,status,retryable,cause})}}
++ const stubs={'lib/google-clients':{getSheetsReadClient:()=>client,getSheetsWriteClient:()=>client},'lib/google-request':{getGoogleRequestConfig:()=>({timeoutMs:10000}),executeGoogleRequest:async p=>p.run(),GoogleRequestError:RequestError}};
++ const NativeDate=Date;class ClockDate extends NativeDate{constructor(...args){super(...(args.length?args:[state.now]))}static now(){return state.now}}
++ const env=Object.fromEntries(['ACTEURS','REFERENTIEL','STRUCTURE','AFFILIATIONS','LICENCES','USERS','COMPETITIONS','ACTIVITES','DOCUMENTS','EQUIPE_NATIONALE'].map(key=>['GOOGLE_SHEETS_'+key+'_ID','SYNTHETIC-'+key]));
++ const modules=new Map();function load(spec,from=path.join(root,'index.ts')){
++  if(spec.startsWith('node:'))return require(spec);if(spec==='server-only')return{};
++  const base=spec.startsWith('@/')?path.join(root,spec.slice(2)):spec.startsWith('.')?path.resolve(path.dirname(from),spec):null;if(!base)throw Error('External module forbidden: '+spec);
++  const key=path.relative(root,base).replaceAll('\\','/').replace(/\.tsx?$/,'');if(Object.hasOwn(stubs,key))return stubs[key];
++  const file=[base,base+'.ts',base+'.tsx'].find(f=>fs.existsSync(f)&&fs.statSync(f).isFile());if(!file)throw Error('Missing source '+key);if(modules.has(file))return modules.get(file).exports;
++  const module={exports:{}};modules.set(file,module);const source=key==='lib/google-sheets'&&options.source?options.source:fs.readFileSync(file,'utf8'),cached=compiledSources.get(file),js=cached?.source===source?cached.js:ts.transpileModule(source,{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;compiledSources.set(file,{source,js});
++  new Function('require','module','exports','process','Date',js)(s=>load(s,file),module,module.exports,{env},ClockDate);return module.exports;
++ }
++ return{state,read:load('@/lib/google-sheets'),context:load('@/lib/auth/data-context'),scope:load('@/lib/auth/territorial-scope'),client,RequestError};
++}
++const tick=async()=>{await Promise.resolve();await Promise.resolve()};
++function gate(h){let release;h.state.hold=new Promise(r=>release=r);return()=>{h.state.hold=null;release()}}
++module.exports={createSheetsHarness,tick,gate};

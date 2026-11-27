@@ -7,7 +7,7 @@ import { DetailCard } from "@/components/dashboard/detail-card"
 import { StatusBadge } from "@/components/dashboard/status-badge"
 import { ActorEditor } from "@/components/dashboard/actor-editor"
 import { AffiliationsPanel } from "@/components/dashboard/affiliations-panel"
-import { ActorLicensesPanel } from "@/components/dashboard/actor-licenses-panel"
+import { ActorLicenseHistoryTable } from "@/components/dashboard/actor-license-history-table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Officiel, OfficielMandat } from "@/lib/models"
@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { ArrowLeft, Camera, Contact, Fingerprint, Flag } from "lucide-react"
+import { ArrowLeft, Camera, Contact, Fingerprint, Flag, Info } from "lucide-react"
 import { formatDisplayDate } from "@/lib/date-format"
 
 function initials(prenom?: string, nom?: string): string {
@@ -50,22 +50,27 @@ export default function OfficielDetailPage() {
   const [officiels, setOfficiels] = useState<Officiel[]>([])
   const [mandats, setMandats] = useState<OfficielMandat[]>([])
   const [mandatsLoading, setMandatsLoading] = useState(false)
+  const [mandatsError, setMandatsError] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
   const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
   const [avatarModalOpen, setAvatarModalOpen] = useState(false)
 
   useEffect(() => {
     let canceled = false
+    const controller = new AbortController()
+    setLoading(true); setReadError(false)
     ;(async () => {
       try {
         if (!idParam) return
-        const res = await fetch(`/api/officiels?id=${encodeURIComponent(idParam)}`, { cache: "no-store" })
+        const res = await fetch(`/api/officiels?id=${encodeURIComponent(idParam)}`, { cache: "no-store", signal: controller.signal })
         const json = await res.json()
+        if (!res.ok) throw new Error("Lecture indisponible")
         if (!canceled) {
           setOfficiels(Array.isArray(json?.officiels) ? json.officiels : [])
         }
       } catch {
-        if (!canceled) setOfficiels([])
+        if (!canceled) setReadError(true)
       } finally {
         if (!canceled) setLoading(false)
       }
@@ -73,12 +78,14 @@ export default function OfficielDetailPage() {
 
     return () => {
       canceled = true
+      controller.abort()
     }
-  }, [idParam])
+  }, [idParam, revision])
 
   async function reloadOfficiels() {
     const res = await fetch(`/api/officiels?id=${encodeURIComponent(idParam ?? "")}`, { cache: "no-store" })
     const json = await res.json()
+    if (!res.ok) { setReadError(true); return }
     setOfficiels(Array.isArray(json?.officiels) ? json.officiels : [])
   }
 
@@ -100,15 +107,17 @@ export default function OfficielDetailPage() {
     let canceled = false
     ;(async () => {
       setMandatsLoading(true)
+      setMandatsError(false)
       try {
         const query = new URLSearchParams({ actorId: officiel.id })
         const res = await fetch(`/api/affiliations/officiel?${query.toString()}`, { cache: "no-store" })
+        if (!res.ok) throw new Error("Affiliations indisponibles")
         const json = await res.json()
         if (!canceled) {
           setMandats(Array.isArray(json?.mandats) ? json.mandats : [])
         }
       } catch {
-        if (!canceled) setMandats([])
+        if (!canceled) { setMandats([]); setMandatsError(true) }
       } finally {
         if (!canceled) setMandatsLoading(false)
       }
@@ -118,6 +127,8 @@ export default function OfficielDetailPage() {
       canceled = true
     }
   }, [officiel])
+
+  if (readError) return <div><Header title="Fiche indisponible" /><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée. Réessayez dans un instant.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></div>
 
   if (loading) {
     return (
@@ -152,23 +163,31 @@ export default function OfficielDetailPage() {
       <Header title={`Fiche Officiel: ${nomComplet}`} />
 
       <div className="flex-1 p-6 space-y-6">
-        <div className="flex items-center justify-between">
-        <div className="flex flex-wrap justify-between gap-3"><Button variant="outline" onClick={() => router.back()}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button variant="outline" onClick={() => router.back()}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Retour à la liste
-        </Button><ActorEditor kind="officiels" actor={officiel as unknown as Record<string,string>} onSaved={(saved)=>setOfficiels([saved as unknown as Officiel])}/></div>
+          </Button>
+          <div className="ml-auto">
+            <ActorEditor
+              kind="officiels"
+              actor={officiel as unknown as Record<string,string>}
+              onSaved={(saved)=>setOfficiels([saved as unknown as Officiel])}
+              formExtra={<div className="space-y-2"><p className="text-sm font-medium">Photo</p><Button type="button" variant="outline" onClick={() => setAvatarModalOpen(true)}><Camera className="mr-2 h-4 w-4" />Ajouter la photo</Button></div>}
+            />
+          </div>
         </div>
 
         <Card>
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-4">
-                <Avatar className="size-20">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row">
+              <div className="flex min-w-0 items-center gap-4">
+                <Avatar className="size-20 shrink-0">
                   <AvatarImage src={avatarSrc || undefined} alt={nomComplet} />
                   <AvatarFallback className="text-lg">{initials(officiel.prenom, officiel.nom)}</AvatarFallback>
                 </Avatar>
-                <div>
-                  <h2 className="text-2xl font-bold">
+                <div className="min-w-0">
+                  <h2 className="break-words text-2xl font-bold">
                     {nomComplet}
                   </h2>
                   <p className="text-muted-foreground">{officiel.idNational || officiel.id}</p>
@@ -180,12 +199,6 @@ export default function OfficielDetailPage() {
               <div className="text-right">
                 <p className="text-sm text-muted-foreground">Code Officiel</p>
                 <p className="font-mono font-medium">{officiel.id}</p>
-                <div className="mt-3 flex justify-end">
-                  <Button type="button" variant="outline" size="sm" onClick={() => setAvatarModalOpen(true)}>
-                    <Camera className="mr-2 h-4 w-4" />
-                    Ajouter la photo
-                  </Button>
-                </div>
               </div>
             </div>
           </CardContent>
@@ -239,15 +252,15 @@ export default function OfficielDetailPage() {
           </TabsList>
 
           <TabsContent value="general">
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2">
           <DetailCard
             title="Identité"
             icon={Flag}
             fields={[
-              { label: "ID officiel", value: officiel.id },
               { label: "Nom complet", value: nomComplet },
               { label: "Sexe", value: officiel.sexe === "M" ? "Masculin" : "Féminin" },
               { label: "Date de naissance", value: officiel.dateNaissance },
+              { label: "Lieu de naissance", value: officiel.lieuNaissance },
               { label: "Nationalité", value: officiel.nationalite },
             ]}
           />
@@ -256,6 +269,7 @@ export default function OfficielDetailPage() {
             title="Identifiants"
             icon={Fingerprint}
             fields={[
+              { label: "ID officiel", value: officiel.id },
               { label: "ID national", value: officiel.idNational },
               { label: "ID FIBA", value: officiel.idFiba },
               { label: "Statut", value: officiel.statut },
@@ -268,7 +282,13 @@ export default function OfficielDetailPage() {
             fields={[
               { label: "Téléphone", value: officiel.telephone },
               { label: "Email", value: officiel.email },
+              { label: "Adresse", value: officiel.adresse },
             ]}
+          />
+          <DetailCard
+            title="Observations"
+            icon={Info}
+            fields={[{ label: "Remarques", value: officiel.observations || officiel.observation || "Aucune remarque enregistrée" }]}
           />
             </div>
           </TabsContent>
@@ -298,7 +318,7 @@ export default function OfficielDetailPage() {
                             Chargement des mandats...
                           </TableCell>
                         </TableRow>
-                      ) : mandats.length > 0 ? (
+                      ) : mandatsError ? <TableRow><TableCell colSpan={5}><p role="alert" className="py-4">Affiliations temporairement indisponibles. Rechargez la fiche pour réessayer.</p></TableCell></TableRow> : mandats.length > 0 ? (
                         mandats.map((mandat) => (
                           <TableRow key={mandat.__key ?? mandat.id}>
                             <TableCell className="font-medium">{display(mandat.fonction)}</TableCell>
@@ -322,7 +342,7 @@ export default function OfficielDetailPage() {
             </Card>}
           </TabsContent>
           <TabsContent value="licences">
-            <ActorLicensesPanel actorId={officiel.id} typeId="TAC003" />
+            <ActorLicenseHistoryTable actorId={officiel.id} typeId="TAC003" />
           </TabsContent>
         </Tabs>
       </div>

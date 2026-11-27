@@ -1,0 +1,14 @@
+lib/licences.ts
+components/dashboard/licence-editor.tsx
+app/dashboard/athletes/[id]/page.tsx
+app/dashboard/licences/page.tsx
+app/api/licences/route.ts
+lib/models.ts
+docs/modules/acteurs-affiliations-licences.md
+docs/ecarts-et-decisions.md
+tests/licences.test.ts
+tests/licences-interface.test.ts
+scripts/verify-athlete-interfaces-ui.cjs
+components/dashboard/athlete-licence-action.tsx
+scripts/verify-athlete-licence-action-ui.cjs
+docs/reprise-febaco-2026-11-24/licence-action-fiche-athlete.md

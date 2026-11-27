@@ -1,0 +1,9 @@
+app/dashboard/clubs/[id]/page.tsx
+app/api/_territorial-read.ts
+lib/territorial-profile.ts
+lib/models.ts
+tests/club-detail-location-version.test.ts
+tests/territorial-read-api.test.ts
+lib/club-actors.ts
+tests/club-actors.test.ts
+scripts/verify-club-detail-ui.cjs

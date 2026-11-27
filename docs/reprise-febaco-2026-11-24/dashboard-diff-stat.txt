@@ -1,0 +1,9 @@
+ app/dashboard/page.tsx               |  106 +++++++++++++++++-----------------
+ lib/dashboard/data.ts                |   17 +++++
+ app/api/dashboard/route.ts           |    6 +-
+ tests/dashboard-affiliations.test.ts |    7 +-
+ tests/dashboard-data.test.ts         |    2 -
+ lib/dashboard/summary.ts             |   46 +++++++++++++++
+ tests/dashboard-summary.test.ts      |   75 ++++++++++++++++++++++++
+ scripts/verify-dashboard-ui.cjs      |   34 +++++++++++
+ 8 files changed, 233 insertions(+), 60 deletions(-)

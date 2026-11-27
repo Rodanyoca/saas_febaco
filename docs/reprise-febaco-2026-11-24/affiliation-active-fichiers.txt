@@ -1,0 +1,8 @@
+lib/affiliations.ts
+lib/google-sheets.ts
+components/dashboard/affiliations-panel.tsx
+docs/modules/acteurs-affiliations-licences.md
+tests/affiliations.test.ts
+tests/affiliation-active-unique.test.ts
+tests/affiliation-atomic-adapter.test.ts
+scripts/verify-affiliation-active-ui.cjs

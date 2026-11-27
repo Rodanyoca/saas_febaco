@@ -1,7 +1,22 @@
 import type { AccessScope } from "@/lib/auth-scope";
+import { formatDateForSheet } from "@/lib/compact-date";
+import { kinshasaDay } from "@/lib/athlete-profile-presentation";
 import { appendSheetRowsAtomically, readSheetRows, upsertSheetRowsAtomically, type SheetRow } from "@/lib/google-sheets";
 
 const clean = (value: unknown) => String(value ?? "").trim();
+function activeAffiliation(row: SheetRow, today = kinshasaDay()) {
+  try {
+    const start = formatDateForSheet(clean(row.date_debut)), end = formatDateForSheet(clean(row.date_fin));
+    return clean(row.id_statut_affiliation) === "SAF001" && !!start && start <= today && (!end || end >= today);
+  } catch { return false; }
+}
+function permanentNumber(rows: SheetRow[], athleteId: string, supplied = "") {
+  const numbers = [...new Set(rows.filter(row => clean(row.id_athlete) === athleteId).map(row => clean(row.numero_licence)).filter(Boolean))];
+  if (numbers.length > 1 || (numbers.length === 1 && supplied && supplied !== numbers[0])) throw new LicenceError("NUMERO_IMMUABLE", "Le numéro de licence attribué à vie doit être conservé.", 409, { numero_licence: "Conservez le numéro officiel existant." });
+  const number = numbers[0] || supplied;
+  if (number && rows.some(row => clean(row.id_athlete) !== athleteId && clean(row.numero_licence) === number)) throw new LicenceError("NUMERO_PARTAGE", "Ce numéro est déjà attribué à un autre athlète.", 409, { numero_licence: "Numéro officiel indisponible." });
+  return number;
+}
 export class LicenceError extends Error {
   constructor(public code: string, message: string, public status = 400, public fields: Record<string, string> = {}) { super(message); }
 }
@@ -12,10 +27,10 @@ type IdFactory = (context: { seasonLabel: string; existing: SheetRow[]; offset: 
 type Filters = { seasonId?: string; teamId?: string; statusId?: string; athleteId?: string; search?: string };
 type EligibilityQuery = { mode: "ATHLETE"; seasonId: string; athleteId: string } | { mode: "EQUIPE"; seasonId: string; teamId: string };
 
-async function load(deps: Dependencies) {
+async function load(deps: Dependencies, fresh = false) {
   const [licences, affiliations, athletes, teams, clubs, ententes, ligues, seasons, statuses, sexes] = await Promise.all([
-    deps.readRows({ block: "licences", sheet: "ATHLETE_LICENCES", range: "A:H" }),
-    deps.readRows({ block: "affiliations", sheet: "ATHLETE_AFFILIATIONS", range: "A:G" }),
+    deps.readRows({ block: "licences", sheet: "ATHLETE_LICENCES", range: "A:H", fresh }),
+    deps.readRows({ block: "affiliations", sheet: "ATHLETE_AFFILIATIONS", range: "A:G", fresh }),
     deps.readRows({ block: "acteurs", sheet: "ATHLETES", range: "A:ZZ" }),
     deps.readRows({ block: "structure", sheet: "EQUIPES", range: "A:ZZ" }),
     deps.readRows({ block: "structure", sheet: "CLUBS", range: "A:ZZ" }),
@@ -48,29 +63,80 @@ function allowed(scope: AccessScope, item: { ententeId: string; ligueId: string 
   return scope.role === "federal" || (scope.role === "ligue" ? item.ligueId === scope.ligueId : item.ententeId === scope.ententeId);
 }
 
-function view(row: SheetRow, maps: ReturnType<typeof indexes>) {
+function view(row: SheetRow, maps: ReturnType<typeof indexes>, today?: string) {
   const affiliation = maps.affiliations.get(clean(row.id_affiliation_athlete)) || {}, athlete = maps.athletes.get(clean(row.id_athlete)), place = territory(affiliation, maps);
+  const affiliationActive = activeAffiliation(affiliation, today) && clean(affiliation.id_athlete) === clean(row.id_athlete);
   const sexId = clean(athlete?.id_sexe), ligue = maps.ligues.get(place.ligueId);
-  return { __key: clean(row.id_licence), id: clean(row.id_licence), athleteId: clean(row.id_athlete), athleteNom: clean(athlete?.nom_complet) || clean(row.id_athlete), sexId, sexe: maps.sexes.get(sexId) || sexId, affiliationId: clean(row.id_affiliation_athlete), equipeId: place.teamId, equipeNom: clean(place.team?.nom_equipe) || place.teamId, clubId: place.clubId, clubNom: clean(place.club?.nom_club) || place.clubId, structure: clean(place.club?.nom_club) || clean(place.team?.nom_equipe) || "-", ententeId: place.ententeId, ententeNom: clean(place.entente?.nom_entente) || place.ententeId, ligueId: place.ligueId, ligueNom: clean(ligue?.nom_ligue) || place.ligueId, seasonId: clean(row.id_saison), saison: maps.seasons.get(clean(row.id_saison)) || clean(row.id_saison), numero: clean(row.numero_licence), dateDelivrance: clean(row.date_delivrance), statusId: clean(row.id_statut_licence), statut: maps.statuses.get(clean(row.id_statut_licence)) || clean(row.id_statut_licence), observations: clean(row.observations), observation: clean(row.observations) };
+  return { affiliationActive, valid: affiliationActive && clean(row.id_statut_licence) === "STL001", validity: !affiliationActive ? "Affiliation inactive ou introuvable" : clean(row.id_statut_licence) === "STL001" ? "Valide" : "Non active", __key: clean(row.id_licence), id: clean(row.id_licence), athleteId: clean(row.id_athlete), athleteNom: clean(athlete?.nom_complet) || clean(row.id_athlete), sexId, sexe: maps.sexes.get(sexId) || sexId, affiliationId: clean(row.id_affiliation_athlete), equipeId: place.teamId, equipeNom: clean(place.team?.nom_equipe) || place.teamId, clubId: place.clubId, clubNom: clean(place.club?.nom_club) || place.clubId, structure: clean(place.club?.nom_club) || clean(place.team?.nom_equipe) || "-", ententeId: place.ententeId, ententeNom: clean(place.entente?.nom_entente) || place.ententeId, ligueId: place.ligueId, ligueNom: clean(ligue?.nom_ligue) || place.ligueId, seasonId: clean(row.id_saison), saison: maps.seasons.get(clean(row.id_saison)) || clean(row.id_saison), numero: clean(row.numero_licence), dateDelivrance: clean(row.date_delivrance), statusId: clean(row.id_statut_licence), statut: maps.statuses.get(clean(row.id_statut_licence)) || clean(row.id_statut_licence), observations: clean(row.observations), observation: clean(row.observations) };
 }
 
 export async function listAthleteLicences(filters: Filters, scope: AccessScope, deps: Dependencies = defaults) {
-  const data = await load(deps), maps = indexes(data), search = clean(filters.search).toLocaleLowerCase("fr");
-  const licences = data.licences.map((row) => view(row, maps)).filter((item) => allowed(scope, item)).filter((item) => !filters.seasonId || item.seasonId === filters.seasonId).filter((item) => !filters.teamId || item.equipeId === filters.teamId).filter((item) => !filters.statusId || item.statusId === filters.statusId).filter((item) => !filters.athleteId || item.athleteId === filters.athleteId).filter((item) => !search || `${item.athleteNom} ${item.athleteId} ${item.numero}`.toLocaleLowerCase("fr").includes(search)).sort((a, b) => b.saison.localeCompare(a.saison, "fr", { numeric: true }) || b.dateDelivrance.localeCompare(a.dateDelivrance) || a.athleteNom.localeCompare(b.athleteNom, "fr"));
+  const data = await load(deps), maps = indexes(data), search = clean(filters.search).toLocaleLowerCase("fr"), today = kinshasaDay();
+  const licences = data.licences.filter((row) => !filters.athleteId || clean(row.id_athlete) === filters.athleteId).map((row) => view(row, maps, today)).filter((item) => allowed(scope, item)).filter((item) => !filters.seasonId || item.seasonId === filters.seasonId).filter((item) => !filters.teamId || item.equipeId === filters.teamId).filter((item) => !filters.statusId || item.statusId === filters.statusId).filter((item) => !search || `${item.athleteNom} ${item.athleteId} ${item.numero}`.toLocaleLowerCase("fr").includes(search)).sort((a, b) => b.saison.localeCompare(a.saison, "fr", { numeric: true }) || b.dateDelivrance.localeCompare(a.dateDelivrance) || a.athleteNom.localeCompare(b.athleteNom, "fr"));
   const teams = data.teams.map((team) => { const club = maps.clubs.get(clean(team.id_club)), entente = maps.ententes.get(clean(club?.id_entente)), ligueId = clean(entente?.id_ligue) || clean(club?.id_ligue_historique); return { id: clean(team.id_equipe), label: clean(team.nom_equipe) || clean(team.id_equipe), clubId: clean(club?.id_club), clubLabel: clean(club?.nom_club), ententeId: clean(club?.id_entente), ententeLabel: clean(entente?.nom_entente), ligueId, ligueLabel: clean(maps.ligues.get(ligueId)?.nom_ligue) }; }).filter((team) => team.id && allowed(scope, team));
+  const clubs = data.clubs.map(club=>{const entente=maps.ententes.get(clean(club.id_entente)),ligueId=clean(entente?.id_ligue)||clean(club.id_ligue_historique);return {id:clean(club.id_club),label:clean(club.nom_club),ententeId:clean(club.id_entente),ententeLabel:clean(entente?.nom_entente),ligueId,ligueLabel:clean(maps.ligues.get(ligueId)?.nom_ligue)}}).filter(club=>club.id&&allowed(scope,club));
   const unique = [...new Map(licences.map((item) => [`${item.athleteId}:${item.seasonId}`, item])).values()];
-  const summarize = (rows: typeof unique) => ({ total: rows.length, hommes: rows.filter((item) => item.sexId === "SEX001").length, femmes: rows.filter((item) => item.sexId === "SEX002").length, actives: rows.filter((item) => item.statusId === "STL001").length, nonActives: rows.filter((item) => ["STL002", "STL004"].includes(item.statusId)).length });
+  const summarize = (rows: typeof unique) => ({ total: rows.length, hommes: rows.filter((item) => item.sexId === "SEX001").length, femmes: rows.filter((item) => item.sexId === "SEX002").length, actives: rows.filter((item) => item.valid).length, nonActives: rows.filter((item) => !item.valid).length });
   const summary = summarize(unique);
   const teamSummary = teams.map((team) => ({ ...team, ...summarize(unique.filter((item) => item.equipeId === team.id)) })).filter((item) => item.total > 0);
-  return { licences, summary, teamSummary, references: { seasons: [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true })), statuses: [...maps.statuses].map(([id, label]) => ({ id, label })), teams, athletes: [] } };
+  return { licences, summary, teamSummary, references: { clubs, seasons: [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true })), statuses: [...maps.statuses].map(([id, label]) => ({ id, label })), teams, athletes: [] } };
+}
+
+export async function athleteLicenceOptions(deps: Dependencies = defaults) {
+  const [seasons, statuses] = await Promise.all([deps.readRows({block:"referentiel",sheet:"SAISON",range:"A:C"}), deps.readRows({block:"referentiel",sheet:"STATUT_LICENCE",range:"A:D"})]);
+  return {seasons: seasons.map(row=>({id:clean(row.id_saison),label:clean(row.nom_saison)})).filter(row=>row.id), statuses:statuses.map(row=>({id:clean(row.id_statut_licence),label:clean(row.nom_statut_licence)})).filter(row=>row.id)};
+}
+
+export async function athleteLicenceClubSummary(scope: AccessScope, deps: Dependencies = defaults) {
+  const data = await load(deps), maps = indexes(data), today = kinshasaDay();
+  const clubs = data.clubs.map(club=>{const entente=maps.ententes.get(clean(club.id_entente)),ligueId=clean(entente?.id_ligue)||clean(club.id_ligue_historique);return {id:clean(club.id_club),label:clean(club.nom_club),ententeId:clean(club.id_entente),ententeLabel:clean(entente?.nom_entente),ligueId,ligueLabel:clean(maps.ligues.get(ligueId)?.nom_ligue)}}).filter(club=>club.id&&allowed(scope,club));
+  const clubIds = new Set(clubs.map(club => club.id));
+  const rows: Array<{ athleteId: string; seasonId: string; clubId: string; sexId: string; valid: boolean; saison: string; dateDelivrance: string }> = [];
+  let unresolved = 0;
+  for (const licence of data.licences) {
+    const affiliation = maps.affiliations.get(clean(licence.id_affiliation_athlete)) || {}, place = territory(affiliation, maps);
+    if (!allowed(scope, place)) continue;
+    const athleteId = clean(licence.id_athlete), seasonId = clean(licence.id_saison);
+    rows.push({ athleteId, seasonId, clubId: place.clubId, sexId: clean(maps.athletes.get(athleteId)?.id_sexe), valid: activeAffiliation(affiliation, today) && clean(affiliation.id_athlete) === athleteId && clean(licence.id_statut_licence) === "STL001", saison: maps.seasons.get(seasonId) || seasonId, dateDelivrance: clean(licence.date_delivrance) });
+    // Count unresolved licences before deduplication, as in the full reader.
+    if (!clubIds.has(place.clubId)) unresolved++;
+  }
+  // Preserve the full reader's priority and stable ties: they select the first
+  // licence per athlete/season and determine the order of the output groups.
+  const seasonCollator = new Intl.Collator("fr", { numeric: true }), nameCollator = new Intl.Collator("fr");
+  rows.sort((a, b) => seasonCollator.compare(b.saison, a.saison) || b.dateDelivrance.localeCompare(a.dateDelivrance) || nameCollator.compare(clean(maps.athletes.get(a.athleteId)?.nom_complet) || a.athleteId, clean(maps.athletes.get(b.athleteId)?.nom_complet) || b.athleteId));
+  const groups = new Map<string, {clubId:string;seasonId:string;total:number;hommes:number;femmes:number;actives:number;nonActives:number}>();
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const personSeason = JSON.stringify([row.athleteId,row.seasonId]);
+    if (seen.has(personSeason)) continue;
+    seen.add(personSeason);
+    const key = JSON.stringify([row.clubId,row.seasonId]);
+    const group = groups.get(key) || {clubId:row.clubId,seasonId:row.seasonId,total:0,hommes:0,femmes:0,actives:0,nonActives:0};
+    group.total++; if(row.sexId==="SEX001")group.hommes++; if(row.sexId==="SEX002")group.femmes++;
+    if(row.valid)group.actives++;else group.nonActives++;
+    groups.set(key,group);
+  }
+  const seasons = [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true }));
+  return {clubs,seasons,summary:[...groups.values()],unresolved};
 }
 
 export async function getAthleteLicenceEligibility(query: EligibilityQuery, scope: AccessScope, deps: Dependencies = defaults) {
   const data = await load(deps), maps = indexes(data);
   if (!maps.seasons.has(query.seasonId)) throw new LicenceError("SAISON_INTROUVABLE", "La saison sélectionnée n’existe pas.", 404, { id_saison: "Saison inconnue." });
-  const candidates = data.affiliations.filter((row) => query.mode === "ATHLETE" ? clean(row.id_athlete) === query.athleteId : clean(row.id_equipe) === query.teamId).map((affiliation) => {
+  const today = kinshasaDay();
+  const selected = data.affiliations.filter((row) => query.mode === "ATHLETE" ? clean(row.id_athlete) === query.athleteId : clean(row.id_equipe) === query.teamId);
+  const selectedAthletes = new Set(selected.map((row) => clean(row.id_athlete)));
+  const activeCounts = new Map<string, number>();
+  // Count all affiliations of these athletes, including those in other teams.
+  // Restricting this count to the selected team would hide duplicate actives.
+  for (const row of data.affiliations) {
+    const athleteId = clean(row.id_athlete);
+    if (selectedAthletes.has(athleteId) && activeAffiliation(row, today)) activeCounts.set(athleteId, (activeCounts.get(athleteId) || 0) + 1);
+  }
+  const candidates = selected.filter((row) => activeAffiliation(row, today) && activeCounts.get(clean(row.id_athlete)) === 1).map((affiliation) => {
     const athleteId = clean(affiliation.id_athlete), athlete = maps.athletes.get(athleteId), place = territory(affiliation, maps), existing = data.licences.find((row) => clean(row.id_athlete) === athleteId && clean(row.id_saison) === query.seasonId), previous = data.licences.filter((row) => clean(row.id_athlete) === athleteId && clean(row.numero_licence)).sort((a, b) => clean(b.date_delivrance).localeCompare(clean(a.date_delivrance)))[0];
-    return { affiliationId: clean(affiliation.id_affiliation_athlete), athleteId, athleteNom: clean(athlete?.nom_complet) || athleteId, sexId: clean(athlete?.id_sexe), sexe: maps.sexes.get(clean(athlete?.id_sexe)) || clean(athlete?.id_sexe), teamId: place.teamId, teamName: clean(place.team?.nom_equipe) || place.teamId, clubName: clean(place.club?.nom_club) || place.clubId, affiliationStatusId: clean(affiliation.id_statut_affiliation), alreadyLicensed: !!existing, existingLicence: existing ? view(existing, maps) : null, previousNumber: clean(previous?.numero_licence), previousSeason: maps.seasons.get(clean(previous?.id_saison)) || clean(previous?.id_saison), situation: existing ? "Déjà renouvelée" : previous ? "Renouvelable" : "Première licence requise", ententeId: place.ententeId, ligueId: place.ligueId };
+    return { affiliationId: clean(affiliation.id_affiliation_athlete), athleteId, athleteNom: clean(athlete?.nom_complet) || athleteId, sexId: clean(athlete?.id_sexe), sexe: maps.sexes.get(clean(athlete?.id_sexe)) || clean(athlete?.id_sexe), teamId: place.teamId, teamName: clean(place.team?.nom_equipe) || place.teamId, clubName: clean(place.club?.nom_club) || place.clubId, affiliationStatusId: clean(affiliation.id_statut_affiliation), alreadyLicensed: !!existing, existingLicence: existing ? view(existing, maps, today) : null, previousNumber: permanentNumber(data.licences, athleteId), previousSeason: maps.seasons.get(clean(previous?.id_saison)) || clean(previous?.id_saison), situation: existing ? "Déjà renouvelée" : previous ? "Renouvelable" : "Première licence requise", ententeId: place.ententeId, ligueId: place.ligueId };
   }).filter((item) => maps.athletes.has(item.athleteId) && maps.teams.has(item.teamId) && allowed(scope, item));
   return { candidates };
 }
@@ -78,7 +144,7 @@ export async function getAthleteLicenceEligibility(query: EligibilityQuery, scop
 function commandSource(body: unknown) { return body && typeof body === "object" ? body as Record<string, unknown> : {}; }
 function validateAdmin(input: Record<string, unknown>, data: Awaited<ReturnType<typeof load>>) {
   const date = clean(input.date_delivrance), status = clean(input.id_statut_licence), fields: Record<string, string> = {};
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("1900-")) fields.date_delivrance = "Date de délivrance invalide.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("1900-") || (() => { try { return formatDateForSheet(date) !== date } catch { return true } })()) fields.date_delivrance = "Date de délivrance invalide.";
   if (!data.statuses.some((row) => clean(row.id_statut_licence) === status)) fields.id_statut_licence = "Statut de licence inconnu.";
   if (status === "STL099" && !clean(input.observations)) fields.observations = "Une observation est obligatoire pour le statut AUTRE.";
   if (Object.keys(fields).length) throw new LicenceError("VALIDATION", "Veuillez corriger les champs indiqués.", 400, fields);
@@ -91,8 +157,8 @@ export const generateLicenceId: IdFactory = ({ seasonLabel, existing, offset }) 
   return `BKB-LIC-${year}-${String(highest + offset + 1).padStart(6, "0")}`;
 };
 
-export async function renewAthleteLicences(body: unknown, deps: Dependencies = defaults, makeId: IdFactory = generateLicenceId) {
-  const source = commandSource(body), input: Record<string, unknown> = { ...source, id_statut_licence: clean(source.id_statut_licence) || "STL001" }, mode = clean(input.mode), seasonId = clean(input.id_saison), data = await load(deps), maps = indexes(data);
+async function renewUnlocked(body: unknown, deps: Dependencies = defaults, makeId: IdFactory = generateLicenceId) {
+  const source = commandSource(body), input: Record<string, unknown> = { ...source, id_statut_licence: clean(source.id_statut_licence) || "STL001" }, mode = clean(input.mode), seasonId = clean(input.id_saison), data = await load(deps, true), maps = indexes(data);
   if (!maps.seasons.has(seasonId)) throw new LicenceError("SAISON_INTROUVABLE", "La saison sélectionnée n’existe pas.", 404, { id_saison: "Saison inconnue." });
   validateAdmin(input, data);
   const affiliationIds = mode === "ATHLETE" ? [clean(input.id_affiliation_athlete)] : Array.isArray(input.id_affiliations_athletes) ? [...new Set(input.id_affiliations_athletes.map(clean).filter(Boolean))] : [];
@@ -108,14 +174,18 @@ export async function renewAthleteLicences(body: unknown, deps: Dependencies = d
     if (data.licences.some((row) => clean(row.id_athlete) === athleteId && clean(row.id_saison) === seasonId)) {
       throw new LicenceError("LICENCE_EXISTANTE", "Cet athlète possède déjà une licence pour cette saison.", 409);
     }
+    if (!activeAffiliation(affiliation) || data.affiliations.filter(row => clean(row.id_athlete) === athleteId && activeAffiliation(row)).length !== 1) throw new LicenceError("AFFILIATION_INACTIVE", "Une affiliation active unique et en cours est requise.", 409);
+    if (clean(input.date_delivrance) < formatDateForSheet(clean(affiliation.date_debut)) || clean(input.date_delivrance) > kinshasaDay()) throw new LicenceError("DATE_HORS_AFFILIATION", "La délivrance doit se situer entre le début de l’affiliation active et aujourd’hui.", 400, { date_delivrance: "Date hors de la période admissible." });
     selectedAthletes.add(athleteId);
     selected.push(affiliation);
   }
-  if (mode === "ATHLETE" && !clean(input.numero_licence)) throw new LicenceError("NUMERO_REQUIS", "Le numéro officiel est obligatoire pour une première licence.", 400, { numero_licence: "Saisissez le numéro officiel." });
+  if (mode === "ATHLETE" && !permanentNumber(data.licences, clean(selected[0]?.id_athlete), clean(input.numero_licence))) throw new LicenceError("NUMERO_REQUIS", "Le numéro officiel est obligatoire pour une première licence.", 400, { numero_licence: "Saisissez le numéro officiel." });
   if (!selected.length) throw new LicenceError("AUCUNE_LICENCE_A_CREER", "Tous les athlètes sélectionnés possèdent déjà une licence pour cette saison.", 409);
-  const seasonLabel = maps.seasons.get(seasonId)!, values = selected.map((affiliation, offset) => { const athleteId = clean(affiliation.id_athlete), previous = data.licences.filter((row) => clean(row.id_athlete) === athleteId && clean(row.numero_licence)).sort((a, b) => clean(b.date_delivrance).localeCompare(clean(a.date_delivrance)))[0]; return { id_licence: makeId({ seasonLabel, existing: data.licences, offset }), id_athlete: athleteId, id_saison: seasonId, id_affiliation_athlete: clean(affiliation.id_affiliation_athlete), numero_licence: mode === "EQUIPE" ? clean(previous?.numero_licence) : clean(input.numero_licence), date_delivrance: clean(input.date_delivrance), id_statut_licence: "STL001", observations: clean(input.observations) }; });
+  const seasonLabel = maps.seasons.get(seasonId)!, values = selected.map((affiliation, offset) => { const athleteId = clean(affiliation.id_athlete), previous = data.licences.filter((row) => clean(row.id_athlete) === athleteId && clean(row.numero_licence)).sort((a, b) => clean(b.date_delivrance).localeCompare(clean(a.date_delivrance)))[0]; return { id_licence: makeId({ seasonLabel, existing: data.licences, offset }), id_athlete: athleteId, id_saison: seasonId, id_affiliation_athlete: clean(affiliation.id_affiliation_athlete), numero_licence: permanentNumber(data.licences, athleteId, mode === "ATHLETE" ? clean(input.numero_licence) : ""), date_delivrance: clean(input.date_delivrance), id_statut_licence: clean(input.id_statut_licence), observations: clean(input.observations) }; });
   if (mode === "EQUIPE" && values.some((row) => !row.numero_licence)) throw new LicenceError("PREMIERE_LICENCE_REQUISE", "Une première licence doit être enregistrée individuellement.", 409);
-  await deps.appendRows({ block: "licences", rows: values.map((row) => ({ sheet: "ATHLETE_LICENCES", values: row })) });
+  await deps.upsertRows({ block: "licences", rows: values.map((row) => ({ sheet: "ATHLETE_LICENCES", idHeader: "id_licence", expected: null, values: row })) });
+  const confirmed = await deps.readRows({block:"licences",sheet:"ATHLETE_LICENCES",range:"A:H",fresh:true});
+  if (!values.every(value => confirmed.filter(row => clean(row.id_athlete) === value.id_athlete && clean(row.id_saison) === value.id_saison).length === 1 && confirmed.some(row => Object.entries(value).every(([key,text])=>clean(row[key])===text)))) throw new LicenceError("CONFIRMATION_INDISPONIBLE", "Vérifiez l’historique avant de réessayer : la confirmation d’enregistrement est indisponible.", 503);
   return values;
 }
 
@@ -125,7 +195,15 @@ export async function updateAthleteLicence(id: string, body: unknown, deps: Depe
   const affiliation = maps.affiliations.get(clean(existing.id_affiliation_athlete));
   if (!affiliation || clean(affiliation.id_athlete) !== clean(existing.id_athlete)) throw new LicenceError("RELATION_INCOHERENTE", "La licence n’est plus liée à une affiliation cohérente.", 409);
   validateAdmin(input, data);
-  const values = { ...existing, id_licence: licenceId, id_athlete: clean(existing.id_athlete), id_saison: clean(existing.id_saison), id_affiliation_athlete: clean(existing.id_affiliation_athlete), numero_licence: clean(input.numero_licence), date_delivrance: clean(input.date_delivrance), id_statut_licence: clean(input.id_statut_licence), observations: clean(input.observations) };
+  if (clean(input.id_statut_licence) === "STL001" && clean(existing.id_statut_licence) !== "STL001" && !activeAffiliation(affiliation)) throw new LicenceError("AFFILIATION_INACTIVE", "Une affiliation active est requise pour réactiver la licence.", 409);
+  const values = { ...existing, id_licence: licenceId, id_athlete: clean(existing.id_athlete), id_saison: clean(existing.id_saison), id_affiliation_athlete: clean(existing.id_affiliation_athlete), numero_licence: permanentNumber(data.licences, clean(existing.id_athlete), clean(input.numero_licence)), date_delivrance: clean(input.date_delivrance), id_statut_licence: clean(input.id_statut_licence), observations: clean(input.observations) };
   await deps.upsertRows({ block: "licences", rows: [{ sheet: "ATHLETE_LICENCES", idHeader: "id_licence", values }] });
   return values;
+}
+
+let mutationQueue: Promise<unknown> = Promise.resolve();
+export function renewAthleteLicences(body: unknown, deps: Dependencies = defaults, makeId: IdFactory = generateLicenceId) {
+  const operation = mutationQueue.then(()=>renewUnlocked(body,deps,makeId));
+  mutationQueue = operation.catch(()=>undefined);
+  return operation;
 }

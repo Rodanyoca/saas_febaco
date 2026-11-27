@@ -1,0 +1,14 @@
+{
+  "passed": 7,
+  "results": [
+    "responsive-1440",
+    "responsive-768",
+    "responsive-390",
+    "responsive-320",
+    "chargement-clavier-erreur-conservation",
+    "requete-unique-source-partielle",
+    "erreur-initiale-reprise"
+  ],
+  "errors": [],
+  "scope": "Page FEBACO réelle avec API simulée ; composants analytiques FEVOCO réels sur composition de synthèse isolée, pas sa page complète ni une session réelle."
+}

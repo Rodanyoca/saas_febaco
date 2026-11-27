@@ -1,0 +1,2047 @@
+{
+  "metadata": {
+    "utc": "2026-11-27T21:45:08.394Z",
+    "node": "v24.16.0",
+    "icu": "78.3",
+    "os": {
+      "platform": "win32",
+      "release": "10.0.26200",
+      "arch": "x64",
+      "cpus": 12,
+      "totalMemory": 8216219648,
+      "freeMemory": 797949952,
+      "loadavg": [
+        0,
+        0,
+        0
+      ]
+    },
+    "warmups": 2,
+    "rounds": 9,
+    "clock": "fixed 0 milliseconds; no TTL expiration during timings",
+    "concurrency": "one diagnostic process; no build/browser running concurrently by this mission; other user processes uncontrolled",
+    "network": "in-memory mocked SDK; zero actual external calls",
+    "cpu": "process CPU, not active Vercel CPU",
+    "setup": "cell generation, module loading, transpilation, prewarming outside timer"
+  },
+  "results": [
+    {
+      "scenario": "cold-single-batch",
+      "rows": 100,
+      "variant": "before",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMs": {
+        "median": 0.738800000000083,
+        "p25": 0.7094999999999345,
+        "p75": 1.2305999999998676,
+        "min": 0.5769999999993161,
+        "max": 1.902299999999741
+      },
+      "mockedSdkCalls": 2,
+      "mockedRequestedRanges": 2,
+      "jsonBytes": 6018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.7762999999995372,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.2305999999998676,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.902299999999741,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.738800000000083,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.0169999999998254,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.7094999999999345,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5959000000002561,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5769999999993161,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.7382999999999811,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        }
+      ]
+    },
+    {
+      "scenario": "cold-single-batch",
+      "rows": 100,
+      "variant": "after",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 0.8442000000004555,
+        "p25": 0.7316000000000713,
+        "p75": 0.9859999999998763,
+        "min": 0.6671999999998661,
+        "max": 2.705500000000029
+      },
+      "mockedSdkCalls": 1,
+      "mockedRequestedRanges": 1,
+      "jsonBytes": 6018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.1702000000004773,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.705500000000029,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.74120000000039,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.6671999999998661,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.9859999999998763,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.8442000000004555,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.7316000000000713,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 0.7079000000003361,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.9547000000002299,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        }
+      ]
+    },
+    {
+      "scenario": "warm-single-batch",
+      "rows": 100,
+      "variant": "before",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMs": {
+        "median": 0.3546999999998661,
+        "p25": 0.32229999999981374,
+        "p75": 0.5009999999983847,
+        "min": 0.30050000000028376,
+        "max": 1.143000000000029
+      },
+      "mockedSdkCalls": 0,
+      "mockedRequestedRanges": 0,
+      "jsonBytes": 6018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.30050000000028376,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.143000000000029,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5009999999983847,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.3546999999998661,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.32229999999981374,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.30529999999998836,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5865000000012515,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.32699999999931606,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.46709999999984575,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        }
+      ]
+    },
+    {
+      "scenario": "warm-single-batch",
+      "rows": 100,
+      "variant": "after",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMs": {
+        "median": 0.31009999999878346,
+        "p25": 0.2930999999989581,
+        "p75": 0.42079999999987194,
+        "min": 0.2717000000011467,
+        "max": 11.00879999999961
+      },
+      "mockedSdkCalls": 0,
+      "mockedRequestedRanges": 0,
+      "jsonBytes": 6018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 11.00879999999961,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.30139999999846623,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5690000000013242,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.2717000000011467,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.3161000000000058,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.28950000000077125,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.2930999999989581,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.31009999999878346,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.42079999999987194,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        }
+      ]
+    },
+    {
+      "scenario": "fresh-single-batch",
+      "rows": 100,
+      "variant": "before",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMs": {
+        "median": 0.46199999999953434,
+        "p25": 0.3967000000011467,
+        "p75": 0.6945999999988999,
+        "min": 0.38439999999900465,
+        "max": 5.932099999998172
+      },
+      "mockedSdkCalls": 2,
+      "mockedRequestedRanges": 2,
+      "jsonBytes": 6018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.46199999999953434,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5385000000023865,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.38439999999900465,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 5.932099999998172,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.7695999999996275,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.38880000000062864,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.42779999999766005,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.3967000000011467,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.6945999999988999,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        }
+      ]
+    },
+    {
+      "scenario": "fresh-single-batch",
+      "rows": 100,
+      "variant": "after",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+      },
+      "elapsedMs": {
+        "median": 0.4717999999993481,
+        "p25": 0.40529999999853317,
+        "p75": 0.6152000000001863,
+        "min": 0.3537999999971362,
+        "max": 0.6855999999970663
+      },
+      "mockedSdkCalls": 1,
+      "mockedRequestedRanges": 1,
+      "jsonBytes": 6018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5931000000018685,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.6152000000001863,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.6855999999970663,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.3742999999994936,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.40529999999853317,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.4717999999993481,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.44549999999799184,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.621500000001106,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.3537999999971362,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        }
+      ]
+    },
+    {
+      "scenario": "different-widths",
+      "rows": 100,
+      "variant": "before",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 15,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 0.5953000000008615,
+        "p25": 0.551499999997759,
+        "p75": 0.6176000000014028,
+        "min": 0.5004000000008091,
+        "max": 0.9705999999969208
+      },
+      "mockedSdkCalls": 2,
+      "mockedRequestedRanges": 2,
+      "jsonBytes": 6018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5953000000008615,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.551499999997759,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.9705999999969208,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5280000000020664,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 0.5728999999992084,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.6169999999983702,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5004000000008091,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 0.7138000000013562,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 0.6176000000014028,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        }
+      ]
+    },
+    {
+      "scenario": "different-widths",
+      "rows": 100,
+      "variant": "after",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 15
+      },
+      "elapsedMs": {
+        "median": 0.5889999999999418,
+        "p25": 0.5739000000030501,
+        "p75": 0.6070999999974447,
+        "min": 0.5201999999990221,
+        "max": 0.7076999999990221
+      },
+      "mockedSdkCalls": 1,
+      "mockedRequestedRanges": 2,
+      "jsonBytes": 6018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.6070999999974447,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5937999999987369,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.625,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5889999999999418,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5289000000011583,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.5201999999990221,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 0.5828000000001339,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 0.7076999999990221,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 0.5739000000030501,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 6018
+        }
+      ]
+    },
+    {
+      "scenario": "cold-single-batch",
+      "rows": 1000,
+      "variant": "before",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 15,
+        "min": 0,
+        "max": 31
+      },
+      "elapsedMs": {
+        "median": 4.6965000000054715,
+        "p25": 4.204100000002654,
+        "p75": 6.463499999998021,
+        "min": 2.612200000003213,
+        "max": 9.394799999994575
+      },
+      "mockedSdkCalls": 2,
+      "mockedRequestedRanges": 2,
+      "jsonBytes": 60018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 4.6965000000054715,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 31,
+          "elapsedMs": 5.964500000001863,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 6.463499999998021,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 8.405399999996007,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 2.6843000000008033,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.336999999999534,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.612200000003213,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.204100000002654,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 9.394799999994575,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        }
+      ]
+    },
+    {
+      "scenario": "cold-single-batch",
+      "rows": 1000,
+      "variant": "after",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 31
+      },
+      "elapsedMs": {
+        "median": 2.690500000004249,
+        "p25": 2.515800000001036,
+        "p75": 7.444600000002538,
+        "min": 1.601699999999255,
+        "max": 103.44190000000526
+      },
+      "mockedSdkCalls": 1,
+      "mockedRequestedRanges": 1,
+      "jsonBytes": 60018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 2.515800000001036,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.665899999999965,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 31,
+          "elapsedMs": 103.44190000000526,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 23.77610000000277,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 7.444600000002538,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.690500000004249,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.280900000005204,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.283800000004703,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.601699999999255,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        }
+      ]
+    },
+    {
+      "scenario": "warm-single-batch",
+      "rows": 1000,
+      "variant": "before",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 1.6485000000029686,
+        "p25": 1.3883000000059837,
+        "p75": 2.0526000000027125,
+        "min": 1.3326000000015483,
+        "max": 5.893300000003364
+      },
+      "mockedSdkCalls": 0,
+      "mockedRequestedRanges": 0,
+      "jsonBytes": 60018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 5.893300000003364,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 1.6485000000029686,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.914200000006531,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 2.3430999999982305,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.0526000000027125,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.4395999999978812,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.345099999998638,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.3326000000015483,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.3883000000059837,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        }
+      ]
+    },
+    {
+      "scenario": "warm-single-batch",
+      "rows": 1000,
+      "variant": "after",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 1.4883000000045286,
+        "p25": 1.362700000005134,
+        "p75": 1.7453000000023167,
+        "min": 1.1716000000014901,
+        "max": 13.251799999998184
+      },
+      "mockedSdkCalls": 0,
+      "mockedRequestedRanges": 0,
+      "jsonBytes": 60018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 13.251799999998184,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 6.758200000003853,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.2789999999949941,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.1716000000014901,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 1.4883000000045286,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.6699999999982538,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.362700000005134,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 1.7453000000023167,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.3997000000017579,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 0,
+          "mockedRequestedRanges": 0,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        }
+      ]
+    },
+    {
+      "scenario": "fresh-single-batch",
+      "rows": 1000,
+      "variant": "before",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 15,
+        "min": 0,
+        "max": 16
+      },
+      "elapsedMs": {
+        "median": 1.6226999999998952,
+        "p25": 1.4593000000022585,
+        "p75": 1.7647999999971944,
+        "min": 1.3306000000011409,
+        "max": 1.9985999999989872
+      },
+      "mockedSdkCalls": 2,
+      "mockedRequestedRanges": 2,
+      "jsonBytes": 60018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.7468000000008033,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 1.3506999999954132,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.3306000000011409,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 1.9985999999989872,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 16,
+          "elapsedMs": 1.7647999999971944,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.5419000000038068,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.8539999999993597,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.4593000000022585,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.6226999999998952,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        }
+      ]
+    },
+    {
+      "scenario": "fresh-single-batch",
+      "rows": 1000,
+      "variant": "after",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 15
+      },
+      "elapsedMs": {
+        "median": 1.5113999999957741,
+        "p25": 1.481499999994412,
+        "p75": 1.6474999999991269,
+        "min": 1.2762999999977183,
+        "max": 5.898599999993166
+      },
+      "mockedSdkCalls": 1,
+      "mockedRequestedRanges": 1,
+      "jsonBytes": 60018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.481499999994412,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.2762999999977183,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.7604999999966822,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.3450000000011642,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.5555999999996857,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.5113999999957741,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.4970000000030268,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.6474999999991269,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 5.898599999993166,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 1,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        }
+      ]
+    },
+    {
+      "scenario": "different-widths",
+      "rows": 1000,
+      "variant": "before",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 16,
+        "min": 0,
+        "max": 32
+      },
+      "elapsedMs": {
+        "median": 4.977599999998347,
+        "p25": 2.498599999998987,
+        "p75": 9.896600000000035,
+        "min": 1.7030000000013388,
+        "max": 16.172399999995832
+      },
+      "mockedSdkCalls": 2,
+      "mockedRequestedRanges": 2,
+      "jsonBytes": 60018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 0,
+          "cpuMs": 32,
+          "elapsedMs": 11.040700000005018,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 1,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 9.896600000000035,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 2,
+          "order": 0,
+          "cpuMs": 31,
+          "elapsedMs": 4.977599999998347,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 3,
+          "order": 1,
+          "cpuMs": 16,
+          "elapsedMs": 1.7675000000017462,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 4,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.498599999998987,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 5,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 16.172399999995832,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 6,
+          "order": 0,
+          "cpuMs": 15,
+          "elapsedMs": 1.7030000000013388,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 7,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 8.12800000000425,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 8,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 3.0627999999996973,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 2,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        }
+      ]
+    },
+    {
+      "scenario": "different-widths",
+      "rows": 1000,
+      "variant": "after",
+      "cpuMs": {
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 15
+      },
+      "elapsedMs": {
+        "median": 2.717500000006112,
+        "p25": 1.8956000000034692,
+        "p75": 4.240200000000186,
+        "min": 1.8008000000045286,
+        "max": 5.371899999998277
+      },
+      "mockedSdkCalls": 1,
+      "mockedRequestedRanges": 2,
+      "jsonBytes": 60018,
+      "samples": [
+        {
+          "round": 0,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.240200000000186,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 1,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 5.371899999998277,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 2,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 2.717500000006112,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 3,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.8956000000034692,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 4,
+          "order": 1,
+          "cpuMs": 15,
+          "elapsedMs": 2.79490000000078,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 5,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 2.5292999999946915,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 6,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 4.931099999994331,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 7,
+          "order": 0,
+          "cpuMs": 0,
+          "elapsedMs": 1.8008000000045286,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        },
+        {
+          "round": 8,
+          "order": 1,
+          "cpuMs": 0,
+          "elapsedMs": 1.82039999999688,
+          "logicalCallerReads": 2,
+          "mockedSdkCalls": 1,
+          "mockedRequestedRanges": 2,
+          "actualExternalCalls": 0,
+          "jsonBytes": 60018
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "scenario": "cold-single-batch",
+      "rows": 100,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "warm-single-batch",
+      "rows": 100,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "fresh-single-batch",
+      "rows": 100,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "different-widths",
+      "rows": 100,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "cold-single-batch",
+      "rows": 1000,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "warm-single-batch",
+      "rows": 1000,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "fresh-single-batch",
+      "rows": 1000,
+      "equivalent": true,
+      "alternatingPairs": 9
+    },
+    {
+      "scenario": "different-widths",
+      "rows": 1000,
+      "equivalent": true,
+      "alternatingPairs": 9
+    }
+  ]
+}

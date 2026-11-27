@@ -1,0 +1,7 @@
+ components/dashboard/actor-editor.tsx |   26 ++++++++++++++++----------
+ app/api/acteurs/referentiels/route.ts |    6 ++++--
+ tests/actor-detail-licences.test.ts   |    2 +-
+ lib/actor-reference-sheets.ts         |    6 ++++++
+ tests/actor-reference-api.test.ts     |   23 +++++++++++++++++++++++
+ scripts/verify-actor-reference-ui.cjs |   31 +++++++++++++++++++++++++++++++
+ 6 files changed, 81 insertions(+), 13 deletions(-)

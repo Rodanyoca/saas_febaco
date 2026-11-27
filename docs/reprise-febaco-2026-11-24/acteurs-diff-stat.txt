@@ -1,0 +1,20 @@
+ components/dashboard/actor-editor.tsx      |   35 +++++++++++----
+ lib/actors.ts                              |   24 +++++++---
+ app/dashboard/athletes/page.tsx            |   42 +++++-------------
+ app/dashboard/athletes/[id]/page.tsx       |   42 ++++++++++++------
+ app/dashboard/coachs/page.tsx              |   31 +++++--------
+ app/dashboard/coachs/[id]/page.tsx         |   30 ++++++++-----
+ app/dashboard/officiels/page.tsx           |   25 ++++-------
+ app/dashboard/officiels/[id]/page.tsx      |   33 +++++++++-----
+ app/dashboard/arbitres/page.tsx            |   29 ++++--------
+ app/dashboard/arbitres/[id]/page.tsx       |   28 ++++++++----
+ app/dashboard/medecins/page.tsx            |   25 ++++-------
+ app/dashboard/medecins/[id]/page.tsx       |   26 +++++++----
+ app/dashboard/autres/page.tsx              |   22 ++++++++-
+ app/dashboard/autres/[id]/page.tsx         |   15 ++++--
+ scripts/verify-login-ui.cjs                |    4 +-
+ components/dashboard/actor-mobile-card.tsx |   28 ++++++++++++
+ lib/actor-presentation.ts                  |   22 +++++++++
+ tests/actor-harmonisation.test.ts          |   46 ++++++++++++++++++++
+ scripts/verify-actors-ui.cjs               |   65 ++++++++++++++++++++++++++++
+ 19 files changed, 390 insertions(+), 182 deletions(-)

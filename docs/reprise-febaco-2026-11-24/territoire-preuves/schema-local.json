@@ -1,0 +1,73 @@
+{
+  "status": "read-only-schema",
+  "environment": "local configured sources, production equivalence not verified",
+  "sheets": [
+    {
+      "name": "LIGUES",
+      "present": true,
+      "headers": [
+        "id_ligue",
+        "id_ligue_coc",
+        "id_province",
+        "nom_ligue",
+        "sigle_ligue",
+        "année_creation",
+        "date_affiliation_ligue",
+        "telephone",
+        "email",
+        "statut",
+        "observations"
+      ]
+    },
+    {
+      "name": "ENTENTES",
+      "present": true,
+      "headers": [
+        "id_entente",
+        "code_entente",
+        "id_entente_coc",
+        "nom_entente",
+        "sigle_entente",
+        "date_creation",
+        "date_reconnaissance",
+        "id_ligue",
+        "id_ville",
+        "email",
+        "telephone",
+        "observations",
+        "statut"
+      ]
+    },
+    {
+      "name": "CLUBS",
+      "present": true,
+      "headers": [
+        "id_club",
+        "nom_club",
+        "id_categorie_club",
+        "id_sexe",
+        "date_affiliation",
+        "id_ville",
+        "id_entente",
+        "id_ligue_historique",
+        "telephone",
+        "statut",
+        "observations",
+        "id_club_coc",
+        "sigle_club",
+        "id_niveau_competitif_club",
+        "date_creation",
+        "email",
+        "logo_drive_id",
+        "logo_drive_url"
+      ]
+    },
+    {
+      "name": "PERSONNES_CONTACT_ENTITES",
+      "present": false,
+      "headers": []
+    }
+  ],
+  "businessRowsRead": 0,
+  "businessWrites": 0
+}

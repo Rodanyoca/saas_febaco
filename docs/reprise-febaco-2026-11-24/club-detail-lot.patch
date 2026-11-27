@@ -1,0 +1,840 @@
+diff --git a/app/dashboard/clubs/[id]/page.tsx b/app/dashboard/clubs/[id]/page.tsx
+index a29715a..d6df494 100644
+--- a/app/dashboard/clubs/[id]/page.tsx
++++ b/app/dashboard/clubs/[id]/page.tsx
+@@ -1,516 +1,86 @@
+ "use client"
+-
+-import { useEffect, useMemo, useState } from "react"
+-import { StructureContacts } from "@/components/dashboard/structure-contacts"
+-import type { StructureContact } from "@/lib/territorial-profile"
++import { useEffect, useState } from "react"
+ import Link from "next/link"
+ import { useParams, useRouter } from "next/navigation"
+-import { ArrowLeft, Briefcase, CalendarDays, Layers, Pencil, Plus, Shield, Users } from "lucide-react"
+-
+-import { DataTable, type Column } from "@/components/dashboard/data-table"
+-import { DetailCard } from "@/components/dashboard/detail-card"
++import { Activity, ArrowLeft, CalendarDays, Pencil, Plus, Shield, UserCog, Users } from "lucide-react"
+ import { Header } from "@/components/dashboard/header"
+-import { EquipeFormModal } from "@/components/dashboard/equipe-form-modal"
++import { DetailCard } from "@/components/dashboard/detail-card"
++import { DataTable, type Column } from "@/components/dashboard/data-table"
+ import { StatusBadge } from "@/components/dashboard/status-badge"
++import { StructureContacts } from "@/components/dashboard/structure-contacts"
++import { EquipeFormModal } from "@/components/dashboard/equipe-form-modal"
+ import { Button } from "@/components/ui/button"
+ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+-import { Input } from "@/components/ui/input"
+-import {
+-  Select,
+-  SelectContent,
+-  SelectItem,
+-  SelectTrigger,
+-  SelectValue,
+-} from "@/components/ui/select"
+-import {
+-  Table,
+-  TableBody,
+-  TableCell,
+-  TableHead,
+-  TableHeader,
+-  TableRow,
+-} from "@/components/ui/table"
+-import type { Athlete, Club, Equipe } from "@/lib/models"
+-
+-type AthletePagination = {
+-  page: number
+-  pageSize: number
+-  total: number
+-  totalPages: number
+-}
+-
+-type StaffMember = {
+-  key: string
+-  type: string
+-  nom: string
+-  fonction: string
+-  telephone?: string
+-  email?: string
+-  statut: string
+-}
+-
+-function normalize(value: unknown): string {
+-  return String(value ?? "").trim().toLowerCase()
+-}
+-
+-function isSet(value: unknown): boolean {
+-  const normalized = normalize(value)
+-  return Boolean(normalized && normalized !== "-")
+-}
+-
+-function same(value: unknown, expected: unknown): boolean {
+-  return isSet(value) && isSet(expected) && normalize(value) === normalize(expected)
+-}
+-
+-function buildQuery(params: Record<string, string | number | undefined>): string {
+-  const query = new URLSearchParams()
+-  for (const [key, value] of Object.entries(params)) {
+-    if (value == null || String(value).trim() === "") continue
+-    query.set(key, String(value))
+-  }
+-  return query.toString()
+-}
+-
+-async function loadList<T>(url: string, key: string): Promise<T[]> {
+-    const res = await fetch(url, { cache: "no-store" })
+-    const json = await res.json()
+-    if (!res.ok) throw new Error("Lecture impossible.")
+-    return Array.isArray(json?.[key]) ? json[key] : []
+-}
+-
+-function clubInitials(name: string): string {
+-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "CL"
++import type { Club, Equipe } from "@/lib/models"
++import type { StructureContact } from "@/lib/territorial-profile"
++import type { ClubActor, ClubActors } from "@/lib/club-actors"
++
++type Profile = { club: Club; equipes: Equipe[]; contacts: StructureContact[]; contactsAvailable: boolean; canEdit: boolean; actors?: ClubActors }
++const teamColumns: Column<Equipe>[] = [{ key: "id", header: "ID équipe" }, { key: "nom", header: "Équipe" }, { key: "categorie", header: "Catégorie" }, { key: "genre", header: "Genre" }, { key: "statut", header: "Statut", render: row => <StatusBadge status={row.statut} /> }]
++function ActorTable({ title, rows, available, licence = false, fonction = false }: { title: string; rows: ClubActor[]; available: boolean; licence?: boolean; fonction?: boolean }) {
++  const columns: Column<ClubActor>[] = [
++    ...(licence ? [{ key: "licence", header: "Licence" }] : []), { key: "nom", header: "Nom complet", className: "font-medium" }, { key: "sexe", header: "Sexe" },
++    ...(fonction ? [{ key: "fonction", header: "Fonction", render: (row: ClubActor) => row.fonction || "Non renseigné" }] : []),
++    { key: "telephone", header: "Téléphone", render: row => row.telephone || "Non renseigné" }, { key: "email", header: "E-mail", className: "break-all", render: row => row.email || "Non renseigné" },
++    { key: "statut", header: "Statut acteur", render: row => <StatusBadge status={row.statut} /> },
++  ]
++  return <Card className="min-w-0" role="region" aria-label={title}><CardHeader><CardTitle>{title}</CardTitle>{available ? <p className="text-sm text-muted-foreground">{rows.length} personne{rows.length > 1 ? "s" : ""} rattachée{rows.length > 1 ? "s" : ""}</p> : null}</CardHeader><CardContent className="min-w-0">{available ? <DataTable data={rows} columns={columns} idKey="id" searchPlaceholder="Rechercher une personne…" /> : <p className="text-sm text-muted-foreground">Les rattachements sont temporairement indisponibles.</p>}</CardContent></Card>
+ }
+-
+-const equipeColumns: Column<Equipe>[] = [
+-  { key: "id", header: "ID équipe", className: "font-mono text-sm" },
+-  { key: "nom", header: "Équipe", className: "font-medium" },
+-  { key: "categorie", header: "Catégorie" },
+-  { key: "genre", header: "Genre" },
+-  { key: "statut", header: "Statut", render: (item) => <StatusBadge status={item.statut} /> },
+-]
+-
+-const staffColumns: Column<StaffMember>[] = [
+-  { key: "type", header: "Type" },
+-  { key: "nom", header: "Nom", className: "font-medium" },
+-  { key: "fonction", header: "Fonction" },
+-  { key: "telephone", header: "Téléphone", render: (item) => item.telephone || "-" },
+-  { key: "email", header: "Email", render: (item) => item.email || "-" },
+-  { key: "statut", header: "Statut", render: (item) => <StatusBadge status={item.statut} /> },
+-]
+-
+ export default function ClubDetailPage() {
+-  const params = useParams()
+-  const router = useRouter()
+-  const idParam = useMemo(() => {
+-    const raw = (params as { id?: string | string[] })?.id
+-    return Array.isArray(raw) ? raw[0] : raw
+-  }, [params])
+-
+-  const [clubs, setClubs] = useState<Club[]>([])
+-  const [equipes, setEquipes] = useState<Equipe[]>([])
+-  const [athletes, setAthletes] = useState<Athlete[]>([])
+-  const [affiliatedStaff, setAffiliatedStaff] = useState<StaffMember[]>([])
+-  const [athletePagination, setAthletePagination] = useState<AthletePagination>({
+-    page: 1,
+-    pageSize: 25,
+-    total: 0,
+-    totalPages: 1,
+-  })
+-  const [loading, setLoading] = useState(true)
+-  const [athletesLoading, setAthletesLoading] = useState(false)
+-  const [athleteSearch, setAthleteSearch] = useState("")
+-  const [athleteStatus, setAthleteStatus] = useState("all")
+-  const [athleteSexe, setAthleteSexe] = useState("all")
+-  const [athletePage, setAthletePage] = useState(1)
+-  const [canEdit, setCanEdit] = useState(false)
+-  const [equipeModalOpen, setEquipeModalOpen] = useState(false)
+-  const [editingEquipe, setEditingEquipe] = useState<Equipe | null>(null)
+-
+-  const [loadError, setLoadError] = useState("")
+-  const [relationsError, setRelationsError] = useState("")
+-  const [athletesError, setAthletesError] = useState("")
+-  const [contacts, setContacts] = useState<StructureContact[]>([])
+-  const [contactsAvailable, setContactsAvailable] = useState(false)
+-  const [loadAttempt, setLoadAttempt] = useState(0)
++  const params = useParams(), router = useRouter(), rawId = params?.id, id = Array.isArray(rawId) ? rawId[0] : rawId
++  const [data, setData] = useState<Profile | null>(null), [error, setError] = useState(""), [attempt, setAttempt] = useState(0)
++  const [modalOpen, setModalOpen] = useState(false), [editing, setEditing] = useState<Equipe | null>(null)
+   useEffect(() => {
+     const controller = new AbortController()
+-    setLoading(true); setLoadError(""); setClubs([]); setEquipes([])
+-    void fetch(`/api/clubs/${encodeURIComponent(idParam || "")}`, { cache: "no-store", signal: controller.signal }).then(async response => {
++    setData(null); setError("")
++    void fetch(`/api/clubs/${encodeURIComponent(id || "")}`, { signal: controller.signal, cache: "no-store" }).then(async response => {
+       const payload = await response.json()
+-      if (!response.ok) throw new Error(payload.error || "Lecture impossible.")
+-      if (controller.signal.aborted) return
+-      setClubs([payload.club]); setEquipes(payload.equipes || [])
+-      setContacts(payload.contacts || []); setContactsAvailable(Boolean(payload.contactsAvailable))
+-      setCanEdit(Boolean(payload.canEdit))
+-    }).catch(cause => { if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : "Lecture impossible.") })
+-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
++      if (!response.ok || !payload.club) throw Error("Lecture impossible")
++      if (!controller.signal.aborted) setData(payload)
++    }).catch(() => { if (!controller.signal.aborted) setError("Les données du club sont temporairement indisponibles ou hors de votre périmètre.") })
+     return () => controller.abort()
+-  }, [idParam, loadAttempt])
+-  const reloadEquipes = async () => {
+-    try { setEquipes(await loadList<Equipe>("/api/equipes?fresh=1", "equipes")) }
+-    catch { setRelationsError("L’équipe a été enregistrée mais la liste n’a pas pu être actualisée. Réessayez la lecture.") }
+-  }
+-
+-  const club = useMemo(() => {
+-    if (!idParam) return undefined
+-    return clubs.find((item) => same(item.id, idParam))
+-  }, [clubs, idParam])
+-
+-  const clubEquipes = useMemo(() => {
+-    if (!club) return []
+-    return equipes.filter((equipe) => {
+-      return same(equipe.clubId, club.id)
+-    })
+-  }, [club, equipes])
+-
+-  const equipeIds = useMemo(() => {
+-    return clubEquipes
+-      .map((equipe) => String(equipe.id ?? "").trim())
+-      .filter((id) => id && id !== "-")
+-  }, [clubEquipes])
+-
+-  const equipeIdsKey = equipeIds.join(",")
+-
+-  const linkedCoachs = useMemo(() => affiliatedStaff.filter(item => item.type === "Coach"), [affiliatedStaff])
+-  const linkedMedecins = useMemo(() => affiliatedStaff.filter(item => item.type === "Médecin"), [affiliatedStaff])
+-  const linkedOfficiels = useMemo(() => affiliatedStaff.filter(item => item.type === "Officiel"), [affiliatedStaff])
+-  useEffect(() => {
+-    setAthletePage(1)
+-  }, [athleteSearch, athleteSexe, athleteStatus, equipeIdsKey])
+-
+-  useEffect(() => {
+-    if (!club) return
+-    let canceled = false
+-    setRelationsError(""); setAffiliatedStaff([])
+-    const read = async (url: string) => { const response = await fetch(url, { cache: "no-store" }); const payload = await response.json(); if (!response.ok) throw new Error("Les affiliations du club sont temporairement indisponibles."); return payload }
+-    void Promise.all([read(`/api/affiliations/coach?clubId=${encodeURIComponent(club.id)}`), read(`/api/affiliations/medecin?clubId=${encodeURIComponent(club.id)}`), read(`/api/affiliations/officiel?typeEntiteId=STR003&entiteId=${encodeURIComponent(club.id)}`)])
+-      .then(([coaches, doctors, officials]) => {
+-        if (canceled) return
+-        const map = (rows: Record<string, string>[], type: string) => (rows || []).map((row) => ({ key: `${type}-${row.id}`, type, nom: row.nomActeur || "Référence inconnue", fonction: row.fonction || "-", statut: row.statut || "-" }))
+-        setAffiliatedStaff([...map(coaches.affiliations, "Coach"), ...map(doctors.affiliations, "Médecin"), ...map(officials.affiliations, "Officiel")])
+-      }).catch(() => { if (!canceled) setRelationsError("Les affiliations du club sont temporairement indisponibles.") })
+-    return () => { canceled = true }
+-  }, [club])
+-
+-  useEffect(() => {
+-  if (!club) {
+-      setAthletes([])
+-      setAthletePagination({ page: 1, pageSize: 25, total: 0, totalPages: 1 })
+-      return
+-    }
+-
+-    let canceled = false
+-    ;(async () => {
+-      setAthletesLoading(true)
+-      setAthletesError("")
+-      try {
+-        const query = buildQuery({
+-          clubId: club.id,
+-          equipeIds: equipeIdsKey,
+-          search: athleteSearch,
+-          statut: athleteStatus === "all" ? undefined : athleteStatus,
+-          sexe: athleteSexe === "all" ? undefined : athleteSexe,
+-          page: athletePage,
+-          pageSize: 25,
+-        })
+-        const res = await fetch(`/api/athlete-affiliations?${query}`, { cache: "no-store" })
+-        const json = await res.json()
+-        if (!res.ok) throw new Error("Les athlètes du club sont temporairement indisponibles.")
+-        if (!canceled) {
+-          setAthletes(Array.isArray(json?.athletes) ? json.athletes : [])
+-          setAthletePagination(
+-            json?.pagination ?? { page: athletePage, pageSize: 25, total: 0, totalPages: 1 }
+-          )
+-        }
+-      } catch {
+-        if (!canceled) {
+-          setAthletesError("Les athlètes du club sont temporairement indisponibles.")
+-          setAthletes([])
+-          setAthletePagination({ page: athletePage, pageSize: 25, total: 0, totalPages: 1 })
+-        }
+-      } finally {
+-        if (!canceled) setAthletesLoading(false)
+-      }
+-    })()
+-
+-    return () => {
+-      canceled = true
+-    }
+-  }, [athletePage, athleteSearch, athleteSexe, athleteStatus, club, equipeIdsKey])
+-
+-  if (loading) {
+-    return (
+-      <div className="flex flex-col">
+-        <Header title="Chargement..." />
+-        <div className="flex-1 p-6 text-muted-foreground">Chargement du club...</div>
+-      </div>
+-    )
+-  }
+-
+-  if (loadError) return <><Header title="Club indisponible" /><main className="space-y-4 p-6"><p role="alert" className="text-destructive">{loadError}</p><Button onClick={() => setLoadAttempt(value => value + 1)}>Réessayer</Button><Button variant="outline" onClick={() => router.back()}>Retour</Button></main></>
+-  if (!club) {
+-    return (
+-      <div className="flex flex-col">
+-        <Header title="Club non trouvé" />
+-        <div className="flex-1 p-6">
+-          <p className="text-muted-foreground">Le club demandé n'existe pas.</p>
+-          <Button onClick={() => router.back()} className="mt-4">
+-            <ArrowLeft className="mr-2 h-4 w-4" />
+-            Retour
+-          </Button>
+-        </div>
++  }, [id, attempt])
++  if (error) return <><Header title="Club indisponible" /><main className="space-y-4 p-6"><p role="alert">{error}</p><Button onClick={() => setAttempt(value => value + 1)}>Réessayer</Button><Button variant="outline" onClick={() => router.push("/dashboard/clubs")}>Retour à la liste</Button></main></>
++  if (!data) return <><Header title="Chargement…" /><p role="status" className="p-6 text-muted-foreground">Chargement du club…</p></>
++  const { club, actors, canEdit } = data, available = actors?.available === true
++  const metric = (value: number | undefined) => available && typeof value === "number" ? value.toLocaleString("fr-FR") : "Indisponible"
++  const teams = data.equipes.filter(team => team.clubId === club.id)
++  return <div className="flex min-w-0 flex-col">
++    <Header title={`Fiche Club : ${club.nom}`} subtitle={club.entente || club.ligue} />
++    <main className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
++      <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="outline" onClick={() => router.push("/dashboard/clubs")}><ArrowLeft />Retour à la liste</Button>{canEdit ? <Button asChild><Link href={`/dashboard/clubs?edit=${encodeURIComponent(club.id)}`}><Pencil />Modifier</Link></Button> : null}</div>
++      <Card><CardContent className="flex items-center gap-4 p-5"><Avatar className="size-20 shrink-0 rounded-xl border bg-background shadow-sm"><AvatarImage src={club.logoUrl || undefined} alt={`Logo de ${club.nom}`} className="object-contain p-2" /><AvatarFallback className="rounded-xl text-lg font-semibold">{club.nom.trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase() || "CL"}</AvatarFallback></Avatar><div className="min-w-0"><h2 className="truncate text-xl font-semibold">{club.nom}</h2><p className="mt-1 font-mono text-sm text-muted-foreground">{club.id}</p></div></CardContent></Card>
++      <div className="flex flex-wrap gap-4 text-sm">{club.ententeId ? <Link className="underline" href={`/dashboard/ententes/${encodeURIComponent(club.ententeId)}`}>Entente : {club.ententePseudo || club.entente}</Link> : <span>Entente introuvable</span>}{club.ligueId ? <Link className="underline" href={`/dashboard/ligues/${encodeURIComponent(club.ligueId)}`}>Ligue : {club.ligue}</Link> : <span>Ligue introuvable</span>}</div>
++      <div className="grid gap-6 lg:grid-cols-2">
++        <DetailCard title="Informations générales" icon={Shield} fields={[
++          { label: "ID Club", value: club.id }, { label: "Nom du club", value: club.nom }, { label: "Ligue", value: club.ligue }, { label: "Entente", value: club.ententePseudo || club.entente }, { label: "Ville", value: club.ville }, { label: "Statut", value: club.statut }, { label: "Observation", value: club.observation },
++        ]} />
++        <DetailCard title="Affiliation" icon={CalendarDays} fields={[
++          { label: "Catégorie", value: club.categorie }, { label: "Sexe", value: club.version }, { label: "Date de création", value: club.dateCreation }, { label: "Date d’affiliation", value: club.dateAffiliation },
++        ]} />
+       </div>
+-    )
+-  }
+-
+-  return (
+-    <div className="flex flex-col">
+-      <Header title={`Fiche Club: ${club.nom}`} subtitle={club.entente || club.ligue || ""} />
+-
+-      <div className="flex-1 space-y-6 p-4 sm:p-6">
+-        {relationsError || athletesError ? <div role="alert" className="rounded-xl border border-destructive/30 p-4"><p>{relationsError || athletesError}</p><Button variant="outline" onClick={() => setLoadAttempt(value => value + 1)}>Réessayer</Button></div> : null}
+-        <div className="flex items-center justify-between gap-3"><Button variant="outline" onClick={() => router.back()}>
+-          <ArrowLeft className="mr-2 h-4 w-4" />Retour à la liste
+-        </Button>{canEdit ? <Button asChild><Link href={`/dashboard/clubs?edit=${encodeURIComponent(club.id)}`}><Pencil />Modifier</Link></Button> : null}</div>
+-
+-        <Card>
+-          <CardContent className="flex items-center gap-4 p-5">
+-            <Avatar className="size-20 shrink-0 rounded-xl border bg-background shadow-sm">
+-              <AvatarImage src={club.logoUrl || undefined} alt={`Logo de ${club.nom}`} className="object-contain p-2" />
+-              <AvatarFallback className="rounded-xl text-lg font-semibold">{clubInitials(club.nom)}</AvatarFallback>
+-            </Avatar>
+-            <div className="min-w-0">
+-              <h2 className="truncate text-xl font-semibold">{club.nom}</h2>
+-              <p className="mt-1 font-mono text-sm text-muted-foreground">{club.id}</p>
+-            </div>
+-          </CardContent>
+-        </Card>
+-
+-        <div className="flex flex-wrap gap-4 text-sm">{club.ententeId ? <Link className="underline" href={`/dashboard/ententes/${encodeURIComponent(club.ententeId)}`}>Entente : {club.entente}</Link> : <span>Entente introuvable</span>}{club.ligueId ? <Link className="underline" href={`/dashboard/ligues/${encodeURIComponent(club.ligueId)}`}>Ligue : {club.ligue}</Link> : <span>Ligue introuvable</span>}</div>
+-        <div className="grid gap-6 lg:grid-cols-2">
+-          <DetailCard
+-            title="Informations générales"
+-            icon={Shield}
+-            fields={[
+-              { label: "ID Club", value: club.id },
+-              { label: "Nom du club", value: club.nom },
+-              { label: "Ligue", value: club.ligue },
+-              { label: "Entente", value: club.entente },
+-              { label: "Ville", value: club.ville },
+-              { label: "Statut", value: club.statut },
+-              { label: "Observation", value: club.observation || "-" },
+-            ]}
+-          />
+-
+-          <DetailCard
+-            title="Affiliation"
+-            icon={CalendarDays}
+-            fields={[
+-              { label: "Catégorie", value: club.categorie },
+-              { label: "Version", value: club.version },
+-              { label: "Date d'affiliation", value: club.dateAffiliation },
+-            ]}
+-          />
+-        </div>
+-
+-        <StructureContacts contacts={contacts} available={contactsAvailable} />
+-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+-          <StatTile icon={Layers} label="Équipes" value={clubEquipes.length} />
+-          <StatTile icon={Users} label="Athlètes" value={athletesError || athletesLoading ? "—" : athletePagination.total} />
+-          <StatTile icon={Briefcase} label="Coachs" value={relationsError ? "—" : linkedCoachs.length} />
+-          <StatTile icon={Shield} label="Médecins" value={relationsError ? "—" : linkedMedecins.length} />
+-        </div>
+-
+-        <Card>
+-          <CardHeader className="flex flex-row items-center justify-between gap-3">
+-            <CardTitle>Équipes du club</CardTitle>
+-            {canEdit ? <Button size="sm" onClick={() => { setEditingEquipe(null); setEquipeModalOpen(true) }}><Plus className="mr-2 h-4 w-4" />Créer une équipe</Button> : null}
+-          </CardHeader>
+-          <CardContent>
+-            <DataTable
+-              data={clubEquipes}
+-              columns={equipeColumns}
+-              searchPlaceholder="Rechercher une équipe..."
+-              idKey="__key"
+-              detailHref={(equipe) => `/dashboard/equipes/${encodeURIComponent(equipe.id)}`}
+-              renderActions={canEdit ? (equipe) => <Button variant="ghost" size="icon-sm" title="Modifier" aria-label={`Modifier ${equipe.nom}`} onClick={() => { setEditingEquipe(equipe); setEquipeModalOpen(true) }}><Pencil className="h-4 w-4" /></Button> : undefined}
+-            />
+-          </CardContent>
+-        </Card>
+-
+-        <EquipeFormModal open={equipeModalOpen} onOpenChange={setEquipeModalOpen} clubId={club.id} equipe={editingEquipe} onSaved={reloadEquipes} />
+-
+-        <Card>
+-          <CardHeader>
+-            <CardTitle>Athlètes du club</CardTitle>
+-          </CardHeader>
+-          <CardContent className="space-y-4">
+-            <div className="flex flex-wrap items-center gap-3">
+-              <Input
+-                type="search"
+-                placeholder="Rechercher un athlète..."
+-                value={athleteSearch}
+-                onChange={(event) => setAthleteSearch(event.target.value)}
+-                className="max-w-sm"
+-              />
+-              <Select value={athleteStatus} onValueChange={setAthleteStatus}>
+-                <SelectTrigger className="w-[170px]">
+-                  <SelectValue placeholder="Statut" />
+-                </SelectTrigger>
+-                <SelectContent>
+-                  <SelectItem value="all">Tous les statuts</SelectItem>
+-                  <SelectItem value="SAF001">Actif</SelectItem>
+-                  <SelectItem value="SAF002">Terminé</SelectItem>
+-                  <SelectItem value="SAF003">Suspendu</SelectItem>
+-                  <SelectItem value="SAF004">Annulé</SelectItem>
+-                </SelectContent>
+-              </Select>
+-              <Select value={athleteSexe} onValueChange={setAthleteSexe}>
+-                <SelectTrigger className="w-[170px]">
+-                  <SelectValue placeholder="Genre" />
+-                </SelectTrigger>
+-                <SelectContent>
+-                  <SelectItem value="all">Tous les genres</SelectItem>
+-                  <SelectItem value="masculin">Masculin</SelectItem>
+-                  <SelectItem value="féminin">Féminin</SelectItem>
+-                  <SelectItem value="feminin">Feminin</SelectItem>
+-                  <SelectItem value="m">M</SelectItem>
+-                  <SelectItem value="f">F</SelectItem>
+-                </SelectContent>
+-              </Select>
+-            </div>
+-
+-            <div className="rounded-lg border border-border">
+-              <Table>
+-                <TableHeader>
+-                  <TableRow>
+-                    <TableHead>ID athlète</TableHead>
+-                    <TableHead>Nom complet</TableHead>
+-                    <TableHead>Genre</TableHead>
+-                    <TableHead>Catégorie</TableHead>
+-                    <TableHead>Équipe</TableHead>
+-                    <TableHead>Statut</TableHead>
+-                  </TableRow>
+-                </TableHeader>
+-                <TableBody>
+-                  {athletesLoading ? (
+-                    <TableRow>
+-                      <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+-                        Chargement des athlètes...
+-                      </TableCell>
+-                    </TableRow>
+-                  ) : athletes.length === 0 ? (
+-                    <TableRow>
+-                      <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+-                        {athletesError ? "Athlètes temporairement indisponibles." : "Aucun athlète trouvé."}
+-                      </TableCell>
+-                    </TableRow>
+-                  ) : (
+-                    athletes.map((athlete) => (
+-                      <TableRow key={athlete.__key ?? athlete.id}>
+-                        <TableCell className="font-mono text-sm">{athlete.id}</TableCell>
+-                        <TableCell className="font-medium">
+-                          {athlete.prenom} {athlete.nom}
+-                        </TableCell>
+-                        <TableCell>{athlete.sexe}</TableCell>
+-                        <TableCell>{athlete.categorie || "Non définie"}</TableCell>
+-                        <TableCell>{athlete.equipe}</TableCell>
+-                        <TableCell>
+-                          <StatusBadge status={athlete.statut} />
+-                        </TableCell>
+-                      </TableRow>
+-                    ))
+-                  )}
+-                </TableBody>
+-              </Table>
+-            </div>
+-
+-            <div className="flex items-center justify-between text-sm text-muted-foreground">
+-              <span>
+-                {athletePagination.total} résultat{athletePagination.total > 1 ? "s" : ""}
+-              </span>
+-              <div className="flex items-center gap-2">
+-                <Button
+-                  variant="outline"
+-                  size="sm"
+-                  onClick={() => setAthletePage((page) => Math.max(1, page - 1))}
+-                  disabled={athletePage <= 1 || athletesLoading}
+-                >
+-                  Précédent
+-                </Button>
+-                <span>
+-                  Page {athletePagination.page} sur {athletePagination.totalPages || 1}
+-                </span>
+-                <Button
+-                  variant="outline"
+-                  size="sm"
+-                  onClick={() =>
+-                    setAthletePage((page) => Math.min(athletePagination.totalPages || 1, page + 1))
+-                  }
+-                  disabled={
+-                    athletesLoading || athletePagination.page >= (athletePagination.totalPages || 1)
+-                  }
+-                >
+-                  Suivant
+-                </Button>
+-              </div>
+-            </div>
+-          </CardContent>
+-        </Card>
+-
+-        <Card>
+-          <CardHeader>
+-            <CardTitle>Staff / entourage du club</CardTitle>
+-          </CardHeader>
+-          <CardContent>
+-            {affiliatedStaff.length === 0 ? (
+-              <p className="text-sm text-muted-foreground">Aucune affiliation de staff pour ce club.</p>
+-            ) : (
+-              <DataTable
+-                data={affiliatedStaff}
+-                columns={staffColumns}
+-                searchPlaceholder="Rechercher dans le staff..."
+-                idKey="key"
+-              />
+-            )}
+-          </CardContent>
+-        </Card>
+-
+-        <Card>
+-          <CardHeader>
+-            <CardTitle>Compétitions liées au club</CardTitle>
+-          </CardHeader>
+-          <CardContent>
+-            <p className="text-sm text-muted-foreground">
+-              En cours de synchronisation. Les compétitions seront rattachées via les équipes du club.
+-            </p>
+-          </CardContent>
+-        </Card>
++      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
++        <StatTile icon={Users} label="Acteurs rattachés" value={metric(actors?.kpis.total)} detail="Familles disposant d’affiliations FEBACO" />
++        <StatTile icon={Users} label="Athlètes" value={metric(actors?.kpis.athletes)} />
++        <StatTile icon={UserCog} label="Encadrement" value={metric(actors?.kpis.staff)} detail="Entraîneurs, médecins et officiels" />
++        <StatTile icon={Activity} label="Acteurs actifs" value={metric(actors?.kpis.active)} detail="Selon le statut de la fiche acteur" />
+       </div>
+-    </div>
+-  )
++      <p className="text-sm text-muted-foreground">Personnes liées au club par une affiliation active à la date du jour. Chaque personne est comptée une fois par famille, indépendamment du nombre d’affiliations.</p>
++      {!available ? <div role="alert" className="rounded-lg border p-4 text-sm">Les effectifs du club sont temporairement indisponibles.<Button variant="outline" className="ml-3" onClick={() => setAttempt(value => value + 1)}>Réessayer</Button></div> : null}
++      {actors?.ignored ? <p role="status" className="text-sm text-muted-foreground">Certaines affiliations invalides ou ambiguës sont exclues des effectifs.</p> : null}
++      {actors?.licencesAvailable === false ? <p role="status" className="text-sm text-muted-foreground">Les licences sont temporairement indisponibles. Les effectifs restent affichés.</p> : null}
++      <ActorTable title="Athlètes du club" licence rows={actors?.groups.athletes || []} available={available} />
++      <ActorTable title="Entraîneurs du club" licence rows={actors?.groups.coachs || []} available={available} />
++      <ActorTable title="Médecins du club" rows={actors?.groups.medecins || []} available={available} />
++      <ActorTable title="Officiels du club" fonction rows={actors?.groups.officiels || []} available={available} />
++      <StructureContacts contacts={data.contacts} available={data.contactsAvailable} />
++      <Card className="min-w-0"><CardHeader className="flex flex-wrap items-center justify-between gap-3"><CardTitle>Équipes du club</CardTitle>{canEdit ? <Button size="sm" onClick={() => { setEditing(null); setModalOpen(true) }}><Plus />Créer une équipe</Button> : null}</CardHeader><CardContent className="min-w-0"><DataTable data={teams} columns={teamColumns} idKey="id" searchPlaceholder="Rechercher une équipe…" detailHref={team => `/dashboard/equipes/${encodeURIComponent(team.id)}`} renderActions={canEdit ? team => <Button variant="ghost" size="icon-sm" aria-label={`Modifier ${team.nom}`} onClick={() => { setEditing(team); setModalOpen(true) }}><Pencil /></Button> : undefined} /></CardContent></Card>
++      {canEdit ? <EquipeFormModal open={modalOpen} onOpenChange={setModalOpen} clubId={club.id} equipe={editing} onSaved={() => setAttempt(value => value + 1)} /> : null}
++      <Card><CardHeader><CardTitle>Compétitions liées au club</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">Bientôt disponible</CardContent></Card>
++    </main>
++  </div>
+ }
+-
+-function StatTile({
+-  icon: Icon,
+-  label,
+-  value,
+-}: {
+-  icon: React.ComponentType<{ className?: string }>
+-  label: string
+-  value: number | string
+-}) {
+-  return (
+-    <Card>
+-      <CardContent className="flex items-center justify-between gap-3 p-5">
+-        <div>
+-          <p className="text-sm text-muted-foreground">{label}</p>
+-          <p className="text-2xl font-bold">{value}</p>
+-        </div>
+-        <Icon className="h-6 w-6 text-primary" />
+-      </CardContent>
+-    </Card>
+-  )
++function StatTile({ icon: Icon, label, value, detail }: { icon: React.ComponentType<{className?: string}>; label: string; value: string; detail?: string }) {
++  return <Card><CardContent className="flex items-center justify-between gap-3 p-5"><div className="min-w-0"><p className="truncate text-sm text-muted-foreground">{label}</p><p className="mt-1 truncate text-2xl font-bold">{value}</p>{detail ? <p className="mt-1 text-xs text-muted-foreground">{detail}</p> : null}</div><Icon className="h-6 w-6 shrink-0 text-primary" /></CardContent></Card>
+ }
+diff --git a/app/api/_territorial-read.ts b/app/api/_territorial-read.ts
+index cf6d452..f4fd465 100644
+--- a/app/api/_territorial-read.ts
++++ b/app/api/_territorial-read.ts
+@@ -2,13 +2,15 @@ import { NextResponse } from "next/server"
+ import { getSessionUser } from "@/lib/auth-session"
+ import { loadTerritorialProfile, type ProfileKind } from "@/lib/territorial-profile"
+ import { TerritorialError } from "@/lib/territorial"
++import { loadClubActors } from "@/lib/club-actors"
+ 
+ export async function handleTerritorialRead(kind: ProfileKind, id: string) {
+   const user = await getSessionUser()
+   if (!user) return NextResponse.json({ error: "Authentification requise." }, { status: 401 })
+   try {
+     const profile = await loadTerritorialProfile(kind, id)
+-    return NextResponse.json({ ...profile, [kind === "ligues" ? "ligue" : kind === "ententes" ? "entente" : "club"]: profile.entity, canEdit: user.role === "federal" && (user.typeUser === "ADMIN" || user.estSuperAdmin === true) })
++    const actors = kind === "clubs" ? await loadClubActors(profile.entity.id, profile.equipes) : undefined
++    return NextResponse.json({ ...profile, ...(actors ? { actors } : {}), [kind === "ligues" ? "ligue" : kind === "ententes" ? "entente" : "club"]: profile.entity, canEdit: user.role === "federal" && (user.typeUser === "ADMIN" || user.estSuperAdmin === true) })
+   } catch (error) {
+     return NextResponse.json({ error: error instanceof TerritorialError ? error.message : "Les données territoriales sont temporairement indisponibles." }, { status: error instanceof TerritorialError ? error.status : 503 })
+   }
+diff --git a/lib/territorial-profile.ts b/lib/territorial-profile.ts
+index 6826ecf..7668093 100644
+--- a/lib/territorial-profile.ts
++++ b/lib/territorial-profile.ts
+@@ -64,7 +64,7 @@ export function buildTerritorialProfile(kind: ProfileKind, id: string, data: Rec
+   const agreement = (row: SheetRow): TerritorialRecord => ({ ...row, id: row.id_entente, nom: row.nom_entente || "Non renseigné", statut: row.statut || "Non renseigné", ligueId: row.id_ligue, ligue: ligues.get(row.id_ligue)?.nom_ligue || `Ligue introuvable (${row.id_ligue || "sans référence"})`, ville: villes.get(row.id_ville) || row.id_ville || "Non renseigné", sigle: row.sigle_entente || row.pseudo_entente || "" })
+   const club = (row: SheetRow): TerritorialRecord => {
+     const parent = ententes.get(row.id_entente), ligue = parent ? ligues.get(parent.id_ligue) : undefined
+-    return { ...row, id: row.id_club, nom: row.nom_club || "Non renseigné", statut: row.statut || "Non renseigné", ententeId: row.id_entente, ligueId: parent?.id_ligue || "", entente: parent?.nom_entente || `Entente introuvable (${row.id_entente || "sans référence"})`, ligue: ligue?.nom_ligue || "Ligue introuvable", categorie: categories.get(row.id_categorie_club) || row.id_categorie_club || "Non renseigné", ville: villes.get(row.id_ville) || row.id_ville || "Non renseigné", version: sexes.get(row.id_sexe) || row.id_sexe || "Non renseigné", dateAffiliation: row.date_affiliation || row.date_affiliation_club || "", logoUrl: row.logo_drive_id ? buildDrivePublicUrl(row.logo_drive_id) : row.logo_drive_url || "" }
++    return { ...row, id: row.id_club, nom: row.nom_club || "Non renseigné", statut: row.statut || "Non renseigné", ententeId: row.id_entente, ligueId: parent?.id_ligue || "", ententePseudo: parent?.pseudo_entente || parent?.sigle_entente || (parent ? "Pseudo non renseigné" : "Entente introuvable"), dateCreation: row.date_creation || "", observation: row.observations || row.observation || "", entente: parent?.nom_entente || `Entente introuvable (${row.id_entente || "sans référence"})`, ligue: ligue?.nom_ligue || "Ligue introuvable", categorie: categories.get(row.id_categorie_club) || row.id_categorie_club || "Non renseigné", ville: villes.get(row.id_ville) || row.id_ville || "Non renseigné", version: sexes.get(row.id_sexe) || row.id_sexe || "Non renseigné", dateAffiliation: row.date_affiliation || row.date_affiliation_club || "", logoUrl: row.logo_drive_id ? buildDrivePublicUrl(row.logo_drive_id) : row.logo_drive_url || "" }
+   }
+   const raw = (kind === "ligues" ? ligues : kind === "ententes" ? ententes : clubs).get(id)
+   if (!raw) throw new TerritorialError("INTROUVABLE", "Structure introuvable ou hors de votre périmètre.", 404)
+diff --git a/lib/models.ts b/lib/models.ts
+index 4d0b5d9..e948e3b 100644
+--- a/lib/models.ts
++++ b/lib/models.ts
+@@ -35,6 +35,8 @@ export interface Entente {
+ }
+ 
+ export interface Club {
++  ententePseudo?: string
++  dateCreation?: string
+   id: string
+   villeId?: string
+   ville?: string
+diff --git a/tests/club-detail-location-version.test.ts b/tests/club-detail-location-version.test.ts
+index 5f14eb6..3088900 100644
+--- a/tests/club-detail-location-version.test.ts
++++ b/tests/club-detail-location-version.test.ts
+@@ -11,5 +11,5 @@ test("la fiche Club affiche la ville et calcule la version depuis id_sexe", asyn
+   assert.match(api, /version: sexes\.get\(sexeId\)/)
+   assert.doesNotMatch(api, /pickFirst\(row, \["version"\]\)/)
+   assert.match(page, /label: "Ville", value: club\.ville/)
+-  assert.match(page, /label: "Version", value: club\.version/)
++  assert.match(page, /label: "Sexe", value: club\.version/)
+ })
+diff --git a/tests/territorial-read-api.test.ts b/tests/territorial-read-api.test.ts
+index 59f465d..1283136 100644
+--- a/tests/territorial-read-api.test.ts
++++ b/tests/territorial-read-api.test.ts
+@@ -14,7 +14,7 @@ test("API de fiche réelle : session absente, périmètre, droits UI et erreurs
+     b.onResolve({ filter: /^@\/lib\/(auth-session|google-sheets)$/ }, args => ({ path: args.path, namespace: "fixture" }))
+     b.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ loader: "ts", resolveDir: process.cwd(), contents: args.path.endsWith("auth-session")
+       ? `export async function getSessionUser(){return globalThis.__territorialRead.user}`
+-      : `import {scopeReadRows} from ${JSON.stringify(resolve("lib/auth/data-context.ts"))};export async function readSheetRowsBatch({block,sheets}){const s=globalThis.__territorialRead;if(s.fail)throw Error('PRIVATE_INTERNAL_ERROR');return Object.fromEntries(sheets.map(name=>[name,scopeReadRows(name,s.data[name]||[])]))};export async function readSheetRows(){return []};export async function readSheet(){globalThis.__territorialRead.contacts++;throw Error('missing contacts')};export function sheetValuesToRows(){return []};export function writeSheetRowByHeaders(){throw Error('No writes permitted')}` }))
++      : `import {scopeReadRows} from ${JSON.stringify(resolve("lib/auth/data-context.ts"))};export async function readSheetRowsBatch({block,sheets}){const s=globalThis.__territorialRead;if(s.fail)throw Error('PRIVATE_INTERNAL_ERROR');return Object.fromEntries(sheets.map(name=>[name,scopeReadRows(name,s.data[name]||[])]))};export async function readSheetRows(){return []};export async function readSheet(){globalThis.__territorialRead.contacts++;throw Error('missing contacts')};export function sheetValuesToRows(){return []};export function appendSheetRowsAtomically(){throw Error('No writes permitted')};export function upsertSheetRowsAtomically(){throw Error('No writes permitted')};export function writeSheetRowByHeaders(){throw Error('No writes permitted')}` }))
+   } }] })
+   const mod = { exports: {} as { handleTerritorialRead: (kind: string, id: string) => Promise<Response>; withDataScope: <T>(scope: unknown, work: () => T) => T } }
+   new Function("require", "module", "exports", result.outputFiles[0].text)(createRequire(resolve("package.json")), mod, mod.exports)
+diff --git a/lib/club-actors.ts b/lib/club-actors.ts
+new file mode 100644
+index 0000000..5ffd1b7 100644
+--- /dev/null
++++ b/lib/club-actors.ts
+@@ -0,0 +1,80 @@
++import { readSheetRowsBatch, type SheetRow } from "@/lib/google-sheets"
++import { formatDateForSheet } from "./compact-date"
++import { kinshasaCalendarDate } from "./auth/authorization"
++import { loadSeasonSettings } from "./current-season"
++import { currentSeasonLicenceIndex } from "./current-season-domain"
++import { coachLicenceIndex } from "./coach-licence-index"
++
++export type ClubActor = { id: string; nom: string; sexe: string; telephone: string; email: string; statut: string; fonction: string; licence: string }
++export type ClubActorGroups = Record<"athletes" | "coachs" | "medecins" | "officiels", ClubActor[]>
++export type ClubActors = { groups: ClubActorGroups; available: boolean; ignored: number; licencesAvailable: boolean; kpis: { total: number; athletes: number; staff: number; active: number } }
++const definitions = [
++  ["athletes", "ATHLETES", "id_athlete", "ATHLETE_AFFILIATIONS"],
++  ["coachs", "COACHS", "id_coach", "COACH_AFFILIATIONS"],
++  ["medecins", "MEDECINS", "id_medecin", "MEDECINS_AFFILIATIONS"],
++  ["officiels", "OFFICIELS", "id_officiel", "OFFICIELS_AFFILIATIONS"],
++] as const
++const text = (value: unknown) => String(value ?? "").trim()
++const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true })
++export function emptyClubActors(available = false): ClubActors {
++  return { groups: { athletes: [], coachs: [], medecins: [], officiels: [] }, available, ignored: 0, licencesAvailable: true, kpis: { total: 0, athletes: 0, staff: 0, active: 0 } }
++}
++
++export function buildClubActors(clubId: string, teamIds: ReadonlySet<string>, affiliations: Record<string, SheetRow[]>, actors: Record<string, SheetRow[]>, refs: Record<string, SheetRow[]>, today: string): ClubActors {
++  const result = emptyClubActors(true)
++  const functions = new Map((refs.FONCTIONS || []).map(row => [text(row.id_fonction), text(row.nom_fonction)]))
++  for (const [kind, sheet, key, relations] of definitions) {
++    const identities = new Map<string, SheetRow>(), ambiguous = new Set<string>()
++    const selectedIds = new Set((affiliations[relations] || []).map(row => text(row[key])))
++    for (const actor of actors[sheet] || []) { const id = text(actor[key]); if (!id || !selectedIds.has(id)) continue; if (identities.has(id)) ambiguous.add(id); identities.set(id, actor) }
++    const members = new Map<string, ClubActor>()
++    for (const row of affiliations[relations] || []) {
++      // FEBACO: athletes, coaches and doctors join a club through its real teams.
++      if (kind === "officiels" ? row.id_type_entite !== "STR003" || row.id_entite !== clubId : !teamIds.has(row.id_equipe)) continue
++      if (row.id_statut_affiliation !== "SAF001") continue
++      let start: string, end: string
++      try { start = formatDateForSheet(text(row.date_debut)); end = formatDateForSheet(text(row.date_fin)); if (!start || (end && end < start)) throw Error("PERIODE_INVALIDE") } catch { result.ignored++; continue }
++      if (start > today || (end && end < today)) continue
++      const id = text(row[key]), actor = identities.get(id)
++      if (!actor || ambiguous.has(id) || !text(actor.nom_complet)) { result.ignored++; continue }
++      const fonction = functions.get(text(row.id_fonction)) || ""
++      const previous = members.get(id)
++      if (previous) { if (fonction && !previous.fonction.split(" · ").includes(fonction)) previous.fonction = [previous.fonction, fonction].filter(Boolean).join(" · "); continue }
++      members.set(id, { id, nom: text(actor.nom_complet), sexe: rowSex(actor.id_sexe), telephone: text(actor.telephone), email: text(actor.email), statut: text(actor.statut), fonction, licence: "—" })
++    }
++    result.groups[kind] = [...members.values()].sort((a,b) => collator.compare(a.nom,b.nom))
++  }
++  const all = Object.values(result.groups).flat()
++  result.kpis = { total: all.length, athletes: result.groups.athletes.length, staff: all.length - result.groups.athletes.length, active: all.filter(row => ["ACTIF", "ACTIVE"].includes(row.statut.toUpperCase())).length }
++  return result
++}
++function rowSex(id: string) { return id === "SEX001" ? "Masculin" : id === "SEX002" ? "Féminin" : id === "SEX099" ? "Autre" : "Non renseigné" }
++
++type Sources = { batch: typeof readSheetRowsBatch; season: typeof loadSeasonSettings }
++export async function loadClubActors(clubId: string, teams: { id: string }[], source: Sources = { batch: readSheetRowsBatch, season: loadSeasonSettings }): Promise<ClubActors> {
++  try {
++    const affiliations = await source.batch({ block: "affiliations", sheets: definitions.map(def => def[3]) })
++    const teamIds = new Set(teams.map(team => team.id))
++    // Filter before loading identities or licences; no per-person Google call.
++    const selected = Object.fromEntries(definitions.map(([kind,,,sheet]) => [sheet, (affiliations[sheet] || []).filter(row => kind === "officiels" ? row.id_type_entite === "STR003" && row.id_entite === clubId : teamIds.has(row.id_equipe))]))
++    const sheets = definitions.filter(([, , , sheet]) => selected[sheet].length).map(def => def[1])
++    if (!sheets.length) return emptyClubActors(true)
++    const [actors, refs] = await Promise.all([source.batch({ block: "acteurs", sheets }), source.batch({ block: "referentiel", sheets: ["FONCTIONS"] })])
++    const today = kinshasaCalendarDate(), result = buildClubActors(clubId,teamIds,selected,actors,refs,today)
++    if (result.groups.athletes.length || result.groups.coachs.length) {
++      try {
++        const sheets = [...(result.groups.athletes.length ? ["ATHLETE_LICENCES"] : []), ...(result.groups.coachs.length ? ["ACTEURS_LICENCES"] : [])]
++        const [licences, statuses, season] = await Promise.all([
++          source.batch({ block: "licences", sheets }),
++          result.groups.coachs.length ? source.batch({ block: "referentiel", sheets: ["STATUT_LICENCE"] }) : Promise.resolve({ STATUT_LICENCE: [] }),
++          result.groups.athletes.length ? source.season() : Promise.resolve(null),
++        ])
++        const athleteIndex = currentSeasonLicenceIndex(licences.ATHLETE_LICENCES || [], season?.currentSeasonId || "")
++        const coachIndex = coachLicenceIndex(licences.ACTEURS_LICENCES || [], statuses.STATUT_LICENCE || [], today)
++        for (const actor of result.groups.athletes) actor.licence = athleteIndex.get(actor.id)?.licenceDisplay || "—"
++        for (const actor of result.groups.coachs) { const licence = coachIndex.get(actor.id); actor.licence = licence?.licenceAmbiguous ? "Licence ambiguë" : licence?.licenceDisplay || "—" }
++      } catch { result.licencesAvailable = false; for (const actor of [...result.groups.athletes,...result.groups.coachs]) actor.licence = "Indisponible" }
++    }
++    return result
++  } catch { return emptyClubActors(false) }
++}
+diff --git a/tests/club-actors.test.ts b/tests/club-actors.test.ts
+new file mode 100644
+index 0000000..8812366 100644
+--- /dev/null
++++ b/tests/club-actors.test.ts
+@@ -0,0 +1,45 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { buildClubActors, loadClubActors } from "../lib/club-actors"
++import { buildTerritorialProfile } from "../lib/territorial-profile"
++import type { SheetRow } from "../lib/google-sheets"
++const relation = { id_athlete: "0001", id_equipe: "00101", id_statut_affiliation: "SAF001", date_debut: "2026-01-01", date_fin: "" }
++const identity = { id_athlete: "0001", nom_complet: "Personne synthétique", id_sexe: "SEX002", statut: "ACTIF", telephone: "", email: "", numero_passeport: "SECRET-FIXTURE" }
++test("effectifs : équipes réelles, personnes uniques, périodes et projection privée", () => {
++  const rows = [relation, {...relation}, {...relation,id_equipe:"OTHER"}, {...relation,id_athlete:"absent"}, {...relation,date_debut:"2027-01-01"}, {...relation,date_fin:"2025-01-01"}, {...relation,date_debut:""}, {...relation,id_statut_affiliation:"SAF002"}]
++  const result = buildClubActors("001",new Set(["00101"]),{ATHLETE_AFFILIATIONS:rows},{ATHLETES:[identity]}, {}, "2026-11-25")
++  assert.equal(result.groups.athletes.length,1);assert.equal(result.groups.athletes[0].id,"0001");assert.equal(result.groups.athletes[0].sexe,"Féminin")
++  assert.equal(result.ignored,3);assert.deepEqual(result.kpis,{total:1,athletes:1,staff:0,active:1});assert.ok(!JSON.stringify(result).includes("SECRET-FIXTURE"))
++  for (const [id_sexe, expected] of [["SEX099","Autre"],["","Non renseigné"]]) {
++    const sex = buildClubActors("001",new Set(["00101"]),{ATHLETE_AFFILIATIONS:[relation]},{ATHLETES:[{...identity,id_sexe}]},{},"2026-11-25")
++    assert.equal(sex.groups.athletes[0].sexe,expected)
++  }
++})
++test("officiels : clé composée, fonctions multiples, statut acteur distinct et doublons ambigus", () => {
++  const base={id_officiel:"0001",id_type_entite:"STR003",id_entite:"001",id_statut_affiliation:"SAF001",date_debut:"2020-01-01"}
++  const result=buildClubActors("001",new Set(),{OFFICIELS_AFFILIATIONS:[{...base,id_fonction:"F1"},{...base,id_fonction:"F2"},{...base,id_type_entite:"STR001"},{...base,id_entite:"OTHER"}]},{OFFICIELS:[{id_officiel:"0001",nom_complet:"Officiel test",statut:"INACTIF"}]},{FONCTIONS:[{id_fonction:"F1",nom_fonction:"Rôle A"},{id_fonction:"F2",nom_fonction:"Rôle B"}]},"2026-11-25")
++  assert.equal(result.groups.officiels.length,1);assert.equal(result.groups.officiels[0].fonction,"Rôle A · Rôle B");assert.equal(result.kpis.active,0)
++  const ambiguous=buildClubActors("001",new Set(["00101"]),{ATHLETE_AFFILIATIONS:[relation]},{ATHLETES:[identity,identity]}, {},"2026-11-25")
++  assert.equal(ambiguous.groups.athletes.length,0);assert.equal(ambiguous.ignored,1)
++})
++test("chargeur : groupes vides sans préchargement, erreur distincte du zéro", async()=>{
++  const calls:string[]=[]
++  const source={batch:async({block}:{block:string})=>{calls.push(block);return {}},season:async()=>{throw Error("not expected")}}
++  const empty=await loadClubActors("001",[],source as never)
++  assert.equal(empty.available,true);assert.equal(empty.kpis.total,0);assert.deepEqual(calls,["affiliations"])
++  const failed=await loadClubActors("001",[],{...source,batch:async()=>{throw Error("PRIVATE_PROVIDER_ERROR")}} as never)
++  assert.equal(failed.available,false);assert.ok(!JSON.stringify(failed).includes("PRIVATE_PROVIDER_ERROR"))
++})
++test("licences : saison FEBACO, échec indépendant des effectifs, une lecture par lot",async()=>{
++  const calls:string[]=[]
++  const source={batch:async({block}:{block:string})=>{calls.push(block);return block==="affiliations"?{ATHLETE_AFFILIATIONS:[relation]}:block==="acteurs"?{ATHLETES:[identity]}:block==="licences"?{ATHLETE_LICENCES:[{id_athlete:"0001",id_saison:"S1",numero_licence:"00077",id_statut_licence:"STL001"}]}:{}},season:async()=>({currentSeasonId:"S1"})}
++  const result=await loadClubActors("001",[{id:"00101"}],source as never)
++  assert.equal(result.available,true);assert.equal(result.groups.athletes[0].licence,"00077");assert.deepEqual(calls,["affiliations","acteurs","referentiel","licences"])
++  const failed=await loadClubActors("001",[{id:"00101"}],{...source,season:async()=>{throw Error("NO_SEASON")}} as never)
++  assert.equal(failed.available,true);assert.equal(failed.licencesAvailable,false);assert.equal(failed.groups.athletes[0].licence,"Indisponible")
++})
++test("mapping Club : pseudo Entente, observations et date réelle, parents exacts",()=>{
++  const data:Record<string,SheetRow[]>={LIGUES:[{id_ligue:"01",nom_ligue:"Ligue A"}],ENTENTES:[{id_entente:"0101",id_ligue:"01",nom_entente:"Entente A",pseudo_entente:"EA"}],CLUBS:[{id_club:"001",id_entente:"0101",nom_club:"Club test",observations:"Observation test",date_creation:"2001-01-01"}],EQUIPES:[]}
++  const result=buildTerritorialProfile("clubs","001",data,{})
++  assert.equal(result.entity.ententePseudo,"EA");assert.equal(result.entity.observation,"Observation test");assert.equal(result.entity.dateCreation,"2001-01-01");assert.equal(result.entity.ligueId,"01")
++})
+diff --git a/scripts/verify-club-detail-ui.cjs b/scripts/verify-club-detail-ui.cjs
+new file mode 100644
+index 0000000..e1d1e3d 100644
+--- /dev/null
++++ b/scripts/verify-club-detail-ui.cjs
+@@ -0,0 +1,37 @@
++const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict')
++const root=path.resolve(__dirname,'..'),reference=path.resolve(root,'../fevoco-managment')
++const {webpack}=require('next/dist/compiled/webpack/webpack'),{chromium}=require(path.join(reference,'node_modules/@playwright/test'))
++const out=path.join(root,'.next/cache/club-detail-ui'),evidence=path.join(root,'docs/reprise-febaco-2026-11-24/club-detail-preuves')
++async function bundle(name, sourceRoot, entry) {
++  const dir = path.join(out, name); await fs.mkdir(dir, { recursive: true })
++  await fs.writeFile(path.join(dir, 'loader.cjs'), `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=function(s){return ts.transpileModule(s,{fileName:this.resourcePath,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText}`)
++  await fs.writeFile(path.join(dir, 'navigation.ts'), `export const useRouter=()=>({push:(p:string)=>location.href=p,back:()=>history.back(),refresh(){}});export const useParams=()=>({id:'01'});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`)
++  await fs.writeFile(path.join(dir, 'link.tsx'), `import React from 'react';export default function Link(p:any){return <a {...p}/>} `)
++  await fs.writeFile(path.join(dir, 'image.tsx'), 'import React from "react";export default function Image({priority,fill,...p}:any){return <img {...p}/>}');await fs.writeFile(path.join(dir, 'entry.tsx'), entry)
++  await new Promise((resolve, reject) => {
++    const compiler = webpack({ mode: 'development', devtool: false, entry: path.join(dir, 'entry.tsx'), output: { path: dir, filename: 'bundle.js' }, resolve: { alias: { '@': sourceRoot, 'react': path.join(root, 'node_modules/react'), 'react-dom': path.join(root, 'node_modules/react-dom'), 'next/image': path.join(dir, 'image.tsx'), 'next/navigation': path.join(dir, 'navigation.ts'), 'next/link': path.join(dir, 'link.tsx') }, extensions: ['.tsx', '.ts', '.js'] }, module: { rules: [{ test: /\.tsx?$/, use: path.join(dir, 'loader.cjs') }] } })
++    compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || new Error(stats.toString({ all: false, errors: true }))) : resolve()))
++  })
++  return fs.readFile(path.join(dir, 'bundle.js'))
++}
++async function main(){
++  await fs.mkdir(evidence,{recursive:true})
++  const actor={id:'0001',nom:'Personne synthétique',sexe:'Féminin',telephone:'',email:'',statut:'ACTIF',fonction:'Fonction test',licence:'00077'}
++  const groups={athletes:Array.from({length:26},(_,i)=>({...actor,id:String(i).padStart(4,'0'),nom:`Athlète test ${String(i).padStart(2,'0')}`})),coachs:[actor],medecins:[{...actor,id:'M1'}],officiels:[{...actor,id:'O1'}]}
++  const fixture={club:{id:'01',nom:'Club test',ententeId:'0101',entente:'Entente complète',ententePseudo:'EA',ligueId:'01',ligue:'Ligue test',ville:'Ville test',version:'Féminin',categorie:'Senior',statut:'ACTIF',dateCreation:'2001-01-01',dateAffiliation:'2020-01-01',observation:'Observation test'},equipes:[{id:'0101',clubId:'01',nom:'Équipe test',statut:'ACTIF',categorie:'Senior',genre:'Féminin'},{id:'X',clubId:'OTHER',nom:'Équipe étrangère'}],contacts:[],contactsAvailable:true,canEdit:true,actors:{groups,available:true,ignored:0,licencesAvailable:true,kpis:{total:29,athletes:26,staff:3,active:29}}}
++  const target=await bundle('target',root,`import React from'react';import{createRoot}from'react-dom/client';import Page from '@/app/dashboard/clubs/[id]/page';createRoot(document.getElementById('root')!).render(<Page/>);`)
++  const refActors=Object.fromEntries(Object.entries(groups).map(([kind,rows])=>[kind,rows.map(row=>({...row,nomComplet:row.nom,numeroLicence:row.licence}))]));refActors.autres=[]
++  const ref=await bundle('reference',reference,`import React from'react';import{createRoot}from'react-dom/client';import{ClubDetail}from'@/components/clubs/club-detail';const c=${JSON.stringify(fixture.club)};createRoot(document.getElementById('root')!).render(<main className="min-w-0 p-4 sm:p-6"><ClubDetail club={{idClub:c.id,nomClub:c.nom,nomLigue:c.ligue,pseudoEntente:c.ententePseudo,idVille:c.ville,statut:c.statut,observations:c.observation,categorie:c.categorie,version:c.version,dateCreation:c.dateCreation,dateAffiliationClub:c.dateAffiliation} as any} actors={${JSON.stringify(refActors)} as any} actorsAvailable ignoredRelations={0} ententes={[]} categories={[]} sexes={[]} onBack={()=>{}} onUpdated={()=>{}}/></main>);`)
++  const css=(await require('postcss')([require('@tailwindcss/postcss')({base:root})]).process(await fs.readFile(path.join(root,'app/globals.css'),'utf8'),{from:path.join(root,'app/globals.css')})).css
++  const font=await fs.readFile(path.join(root,'app/login/fonts/geist-latin.woff2'),'base64')
++  const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url.endsWith('.js')?'text/javascript':'text/html; charset=utf-8');if(req.url.endsWith('.js'))return res.end(req.url==='/reference.js'?ref:target);res.end(`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}@font-face{font-family:UiFixture;src:url(data:font/woff2;base64,${font})}body{--font-geist-sans:UiFixture;--font-sans:UiFixture;font-family:UiFixture,sans-serif}.text-brand-gold{color:var(--primary)}.bg-brand-gold{background:var(--primary)}</style></head><body><div id="root"></div><script src="${req.url==='/reference'?'/reference.js':'/bundle.js'}"></script></body></html>`)})
++  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true}),errors=[],results=[]
++  async function open(width=1440,mode='ok'){const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),calls=[];page.on('pageerror',e=>errors.push(e.message));let currentMode=mode;await page.route('**/api/**',async route=>{const url=new URL(route.request().url());calls.push(url.pathname);assert.equal(route.request().method(),'GET');assert.equal(url.pathname,'/api/clubs/01');if(currentMode==='error')return route.fulfill({status:503,json:{error:'Indisponible'}});const payload=structuredClone(fixture);if(currentMode==='viewer')payload.canEdit=false;if(currentMode==='partial')payload.actors.available=false;if(currentMode==='licences')payload.actors.licencesAvailable=false;return route.fulfill({json:payload})});await page.goto(origin+'/');return{page,calls,setMode(m){currentMode=m}}}
++  try{
++    for(const width of [1440,768,390]){const f=await open(width);await f.page.getByRole('heading',{name:'Club test',exact:true}).waitFor();assert(await f.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(f.calls.length,1);for(const title of ['Informations générales','Affiliation','Athlètes du club','Entraîneurs du club','Médecins du club','Officiels du club','Équipes du club'])await f.page.getByText(title,{exact:true}).waitFor();assert.equal(await f.page.getByText('Équipe étrangère',{exact:true}).count(),0);await f.page.getByText('Date de création',{exact:true}).waitFor();await f.page.screenshot({path:path.join(evidence,`club-${width}.png`),fullPage:true});const table=f.page.getByRole('region',{name:'Athlètes du club',exact:true});await table.getByPlaceholder('Rechercher une personne…').fill('test 25');await table.getByText('Athlète test 25',{exact:true}).filter({visible:true}).waitFor();assert.equal(f.calls.length,1);await table.getByPlaceholder('Rechercher une personne…').fill('aucune correspondance');await table.getByText(/Aucun résultat|Aucune donnée/).filter({visible:true}).first().waitFor();assert.equal(f.calls.length,1);await f.page.close();results.push('responsive-recherche-'+width);const r=await browser.newPage({viewport:{width,height:1000}});r.on('pageerror',e=>errors.push(e.message));await r.goto(origin+'/reference');await r.getByRole('heading',{name:'Club test',exact:true}).waitFor();await r.screenshot({path:path.join(evidence,`reference-club-${width}.png`),fullPage:true});await r.close()}
++    for(const mode of ['viewer','partial','licences']){const f=await open(390,mode);await f.page.getByRole('heading',{name:'Club test',exact:true}).waitFor();if(mode==='viewer'){assert.equal(await f.page.getByRole('link',{name:'Modifier',exact:true}).count(),0);assert.equal(await f.page.getByRole('button',{name:'Créer une équipe'}).count(),0)}if(mode==='partial'){await f.page.getByRole('alert').waitFor();assert.equal(await f.page.getByText('Indisponible',{exact:true}).count(),4)}if(mode==='licences')await f.page.getByText('Les licences sont temporairement indisponibles. Les effectifs restent affichés.',{exact:true}).waitFor();await f.page.close();results.push(mode)}
++    const failed=await open(390,'error');await failed.page.getByRole('alert').waitFor();failed.setMode('ok');await failed.page.getByRole('button',{name:'Réessayer',exact:true}).focus();await failed.page.keyboard.press('Enter');await failed.page.getByRole('heading',{name:'Club test',exact:true}).waitFor();assert.equal(failed.calls.length,2);await failed.page.close();results.push('erreur-reprise-clavier');assert.deepEqual(errors,[]);await fs.writeFile(path.join(evidence,'resultats.json'),JSON.stringify({passed:results.length,results,errors,scope:'Pages/composants réels FEBACO et FEVOCO, fixtures synthétiques ; toutes les API FEBACO interceptées, aucune mutation ni session réelle.'},null,2));console.log(JSON.stringify({passed:results.length,errors}))
++  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
++}
++main().catch(e=>{console.error(e);process.exitCode=1})
++

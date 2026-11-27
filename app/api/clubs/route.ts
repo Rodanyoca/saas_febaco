@@ -27,7 +27,7 @@ async function GETHandler() {
         ? rows
         : rows.filter((row) => {
             if (scope.role === "ligue") {
-              const ligueId = pickFirst(row, ["id_ligue"])
+              const ligueId = ententes.get(pickFirst(row, ["id_entente"]))?.id_ligue
               return String(ligueId ?? "") === scope.ligueId
             }
             const ententeId = pickFirst(row, ["id_entente"])
@@ -43,10 +43,12 @@ async function GETHandler() {
       const dateAffiliation = pickFirst(row, ["date_affiliation", "date_affiliation_club"])
       const ententeId = pickFirst(row, ["id_entente"])
       const ententeRow=ententes.get(ententeId)
-      const entente = pickFirst(row, ["sigle_entente", "pseudo_entente"]) || pickFirst(ententeRow || {}, ["sigle_entente", "pseudo_entente"]) || ententeId
+      const entente = pickFirst(ententeRow || {}, ["nom_entente", "sigle_entente", "pseudo_entente"]) || `Entente introuvable (${ententeId || "sans référence"})`
+      const ententePseudo = pickFirst(ententeRow || {}, ["pseudo_entente", "sigle_entente"]) || (ententeRow ? "Pseudo non renseigné" : entente)
       const ligueId = ententeRow?.id_ligue || ""
       const ligueRow = ligues.get(ligueId)
-      const ligue = pickFirst(row, ["sigle_ligue", "pseudo_ligue"]) || pickFirst(ligueRow || {}, ["sigle_ligue", "pseudo_ligue"]) || ligueId
+      const ligue = pickFirst(ligueRow || {}, ["nom_ligue", "sigle_ligue", "pseudo_ligue"]) || "Ligue introuvable"
+      const liguePseudo = pickFirst(ligueRow || {}, ["pseudo_ligue", "sigle_ligue"]) || (ligueRow ? "Pseudo non renseigné" : ligue)
       const statut = pickFirst(row, ["statut"])
       const observation = pickFirst(row, ["observations"])
       const logoDriveId = pickFirst(row, ["logo_drive_id"])
@@ -72,7 +74,9 @@ async function GETHandler() {
         version: sexes.get(sexeId) || sexeId || "-",
         dateAffiliation: dateAffiliation || "-",
         entente: entente || "-",
+        ententePseudo,
         ligue: ligue || "-",
+        liguePseudo,
         observation: observation || "",
         logo_drive_id: logoDriveId,
         logo_drive_url: logoDriveUrl,

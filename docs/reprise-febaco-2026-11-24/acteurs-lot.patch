@@ -1,0 +1,1310 @@
+diff --git a/components/dashboard/actor-editor.tsx b/components/dashboard/actor-editor.tsx
+index ad005ff..c58a172 100644
+--- a/components/dashboard/actor-editor.tsx
++++ b/components/dashboard/actor-editor.tsx
+@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
+ import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select"
+ import { Sheet,SheetContent,SheetDescription,SheetFooter,SheetHeader,SheetTitle } from "@/components/ui/sheet"
+ import { useToast } from "@/hooks/use-toast"
++import { formatCompactDateInput, formatDateForDisplay } from "@/lib/compact-date"
+ import type { ActorKind } from "@/lib/actors"
+ 
+ export type ActorRecord=Record<string,string>
+@@ -21,26 +22,42 @@ const fields=[
+   ["entite","Entité","text","Complément"],
+   ["role","Rôle","text","Identification"],
+ ] as const
+-const initial=(actor?:ActorRecord)=>Object.fromEntries(fields.map(([key])=>[key,actor?.[key]??""]).concat([["id_specialite_sante",actor?.id_specialite_sante??""],["id_type_autre_acteur",actor?.id_type_autre_acteur??""],["id_grade_arbitre",actor?.id_grade_arbitre??""]]))
++const initial=(actor?:ActorRecord)=>Object.fromEntries(fields.map(([key,,type])=>[key,type==="date"?formatDateForDisplay(actor?.[key]??""):actor?.[key]??""]).concat([["id_specialite_sante",actor?.id_specialite_sante??""],["id_type_autre_acteur",actor?.id_type_autre_acteur??""],["id_grade_arbitre",actor?.id_grade_arbitre??""]]))
+ 
+ export function ActorEditor({kind,actor,onSaved,buttonLabel,formExtra,iconOnly=false,canEdit}:{kind:ActorKind;actor?:ActorRecord;onSaved?:(actor:ActorRecord)=>void;buttonLabel?:string;formExtra?:ReactNode;iconOnly?:boolean;canEdit?:boolean}){
+-  const {toast}=useToast(), submitting=useRef(false)
++  const {toast}=useToast(), submitting=useRef(false), referenceRequest=useRef<AbortController | null>(null), triggerRef=useRef<HTMLButtonElement | null>(null)
++  const [refsLoading,setRefsLoading]=useState(false),[refsError,setRefsError]=useState("")
+   const [federal,setFederal]=useState(false),[open,setOpen]=useState(false),[saving,setSaving]=useState(false),[values,setValues]=useState<Record<string,string>>(()=>initial(actor)),[errors,setErrors]=useState<Record<string,string>>({}),[refs,setRefs]=useState<Record<string,{id:string;label:string}[]>>({})
+-  useEffect(()=>{if(canEdit!==undefined){setFederal(canEdit);return}void fetch("/api/auth/me").then(r=>r.json()).then(j=>setFederal(j?.user?.role==="federal")).catch(()=>setFederal(false))},[canEdit])
++  useEffect(()=>{if(canEdit!==undefined){setFederal(canEdit);return}void fetch("/api/auth/me").then(r=>r.json()).then(j=>setFederal(j?.user?.role==="federal"&&j?.user?.typeUser==="ADMIN")).catch(()=>setFederal(false))},[canEdit])
++  useEffect(()=>()=>referenceRequest.current?.abort(),[])
++  useEffect(()=>{if(open&&Object.keys(errors).length)document.getElementById(`actor-${kind}-${Object.keys(errors).find(key=>key!=="_form")}`)?.focus()},[errors,open,kind])
+   if(!federal)return null
+   const set=(key:string,value:string)=>setValues(v=>({...v,[key]:value}))
+-  const start=async()=>{setValues(initial(actor));setErrors({});setOpen(true);try{const r=await fetch("/api/acteurs/referentiels",{cache:"no-store"}),j=await r.json();if(!r.ok)throw new Error(j.error||"Référentiels indisponibles.");setRefs(j.referentiels||{});if(kind==="medecins"&&!j.referentiels?.SPECIALITES_MEDECINS?.length)setErrors({_form:"Anomalie : le référentiel SPECIALITES_MEDECINS est vide."})}catch(e){setErrors({_form:e instanceof Error?e.message:"Référentiels indisponibles."})}}
+-  const submit=async(e:React.FormEvent)=>{e.preventDefault();if(submitting.current)return;submitting.current=true;setSaving(true);setErrors({});try{const endpoint=`/api/${kind}${actor?`/${encodeURIComponent(actor.id)}`:""}`,r=await fetch(endpoint,{method:actor?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)}),j=await r.json();if(!r.ok){setErrors({...j?.error?.fields,_form:j?.error?.message||"Enregistrement impossible."});return}onSaved?.(j.actor);setOpen(false);toast({title:actor?"Modification enregistrée":"Création enregistrée",description:`La fiche ${labels[kind]} a été enregistrée.`})}catch{setErrors({_form:"Service temporairement indisponible."})}finally{submitting.current=false;setSaving(false)}}
++  const loadReferences=async()=>{
++    referenceRequest.current?.abort()
++    const controller=new AbortController();referenceRequest.current=controller
++    setRefsLoading(true);setRefsError("");setRefs({})
++    try{
++      const r=await fetch("/api/acteurs/referentiels",{cache:"no-store",signal:controller.signal}),j=await r.json()
++      if(!r.ok)throw new Error("Référentiels temporairement indisponibles.")
++      const required=["SEXES",...(kind==="medecins"?["SPECIALITES_MEDECINS"]:kind==="autres"?["TYPES_AUTRES_ACTEURS"]:[])]
++      if(required.some(key=>!Array.isArray(j.referentiels?.[key])||!j.referentiels[key].length))throw new Error("Une liste obligatoire est indisponible. Contactez l’administration.")
++      if(!controller.signal.aborted)setRefs(j.referentiels)
++    }catch{if(!controller.signal.aborted)setRefsError("Les listes de référence sont indisponibles. Réessayez avant d’enregistrer.")}
++    finally{if(!controller.signal.aborted)setRefsLoading(false)}
++  }
++  const start=()=>{setValues(initial(actor));setErrors({});setOpen(true);void loadReferences()}
++  const submit=async(e:React.FormEvent)=>{e.preventDefault();if(submitting.current||refsLoading||refsError)return;submitting.current=true;setSaving(true);setErrors({});try{const endpoint=`/api/${kind}${actor?`/${encodeURIComponent(actor.id)}`:""}`,r=await fetch(endpoint,{method:actor?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)}),j=await r.json();if(!r.ok){setErrors({...j?.error?.fields,_form:j?.error?.message||"Enregistrement impossible."});return}if(!j.actor?.id)throw new Error("Réponse incomplète");onSaved?.(j.actor);setOpen(false);toast({title:actor?"Modification enregistrée":"Création enregistrée",description:`La fiche ${labels[kind]} a été enregistrée.`})}catch{setErrors({_form:"Service temporairement indisponible."})}finally{submitting.current=false;setSaving(false)}}
+   const renderField=([key,label,type]:typeof fields[number])=>{
+     const otherFields=["nom_complet","id_sexe","date_de_naissance","nationalite","telephone","email","entite","role","statut","observations"]
+     if((kind==="autres"&&!otherFields.includes(key))||(kind!=="autres"&&(key==="entite"||key==="role")))return null
+-    const id=`actor-${kind}-${key}`,error=errors[key]
++    const id=`actor-${kind}-${key}`,error=errors[key],errorId=`${id}-error`
+     if(type==="sex"||type==="status"){
+       const options=type==="sex"?(refs.SEXES||[]):[{id:"ACTIF",label:"Actif"},{id:"INACTIF",label:"Inactif"}]
+-      return <div key={key} className="space-y-2"><Label htmlFor={id}>{label} *</Label><Select value={values[key]} onValueChange={v=>set(key,v)} disabled={saving}><SelectTrigger id={id} aria-invalid={!!error}><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{options.map(o=><SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>{error?<p className="text-sm text-destructive">{error}</p>:null}</div>
++      return <div key={key} className="space-y-2"><Label htmlFor={id}>{label} *</Label><Select value={values[key]} onValueChange={v=>set(key,v)} disabled={saving||refsLoading||!!refsError}><SelectTrigger id={id} aria-invalid={!!error} aria-describedby={error?errorId:undefined}><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{options.map(o=><SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>{error?<p id={errorId} className="text-sm text-destructive">{error}</p>:null}</div>
+     }
+-    return <div key={key} className={type==="textarea"?"space-y-2 md:col-span-2":"space-y-2"}><Label htmlFor={id}>{label}{key==="nom_complet"?" *":""}</Label>{type==="textarea"?<Textarea id={id} value={values[key]} onChange={e=>set(key,e.target.value)} disabled={saving}/>:<Input id={id} type={type} value={values[key]} onChange={e=>set(key,e.target.value)} disabled={saving} aria-invalid={!!error}/>} {error?<p className="text-sm text-destructive">{error}</p>:null}</div>
++    return <div key={key} className={type==="textarea"?"space-y-2 md:col-span-2":"space-y-2"}><Label htmlFor={id}>{label}{key==="nom_complet"?" *":""}</Label>{type==="textarea"?<Textarea id={id} value={values[key]} onChange={e=>set(key,e.target.value)} disabled={saving} aria-invalid={!!error} aria-describedby={error?errorId:undefined}/>:<Input id={id} type={type==="date"?"text":type} inputMode={type==="date"?"numeric":undefined} maxLength={type==="date"?10:undefined} placeholder={type==="date"?"JJ/MM/AAAA":undefined} required={key==="nom_complet"} value={values[key]} onChange={e=>set(key,type==="date"?formatCompactDateInput(e.target.value):e.target.value)} disabled={saving} aria-invalid={!!error} aria-describedby={error?errorId:undefined}/>} {error?<p id={errorId} className="text-sm text-destructive">{error}</p>:null}</div>
+   }
+   const extra=kind==="medecins"?["id_specialite_sante","Spécialité","SPECIALITES_MEDECINS"]:kind==="autres"?["id_type_autre_acteur","Type d’autre acteur","TYPES_AUTRES_ACTEURS"]:kind==="arbitres"?["id_grade_arbitre","Grade","GRADES_ARBITRES"]:null
+-  return <><Button type="button" variant={iconOnly?"ghost":actor?"outline":"default"} size={iconOnly?"icon-sm":"default"} aria-label={iconOnly?`Modifier ${actor?.nom_complet || labels[kind]}`:undefined} title={iconOnly?"Modifier":undefined} onClick={()=>void start()}>{actor?<Pencil/>:<Plus/>}{iconOnly?null:buttonLabel??(actor?"Modifier":`Ajouter un ${labels[kind]}`)}</Button><Sheet open={open} onOpenChange={v=>{if(!saving)setOpen(v)}}><SheetContent className="w-full overflow-y-auto sm:max-w-2xl"><SheetHeader><SheetTitle>{actor?"Modifier": "Ajouter"} {labels[kind]}</SheetTitle><SheetDescription>Identité et informations stables uniquement. L’identifiant principal est généré par le serveur.</SheetDescription></SheetHeader><form onSubmit={submit} className="space-y-6 px-4 pb-6">{formExtra}<div className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Identifiant principal : </span>{actor?.id||"Attribué à la création"}</div>{["Identification","Coordonnées","Passeport","Complément"].map(section=><fieldset key={section} className="grid gap-4 md:grid-cols-2"><legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground md:col-span-2">{section}</legend>{fields.filter(f=>f[3]===section).map(renderField)}{section==="Complément"&&extra?<div className="space-y-2"><Label>{extra[1]}</Label><Select value={values[extra[0]]} onValueChange={v=>set(extra[0],v)} disabled={saving}><SelectTrigger aria-invalid={!!errors[extra[0]]}><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs[extra[2]]||[]).map(o=><SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>{errors[extra[0]]?<p className="text-sm text-destructive">{errors[extra[0]]}</p>:null}</div>:null}</fieldset>)}{errors._form?<p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{errors._form}</p>:null}<SheetFooter><Button type="button" variant="outline" onClick={()=>setOpen(false)} disabled={saving}>Annuler</Button><Button type="submit" disabled={saving}>{saving?<><Loader2 className="animate-spin"/>Enregistrement…</>:"Enregistrer"}</Button></SheetFooter></form></SheetContent></Sheet></>
++  return <><Button ref={triggerRef} type="button" variant={iconOnly?"ghost":actor?"outline":"default"} size={iconOnly?"icon-sm":"default"} aria-label={iconOnly?`Modifier ${actor?.nom_complet || labels[kind]}`:undefined} title={iconOnly?"Modifier":undefined} onClick={start}>{actor?<Pencil/>:<Plus/>}{iconOnly?null:buttonLabel??(actor?"Modifier":`Ajouter un ${labels[kind]}`)}</Button><Sheet open={open} onOpenChange={v=>{if(!saving){setOpen(v);if(!v)referenceRequest.current?.abort()}}}><SheetContent onCloseAutoFocus={event=>{event.preventDefault();triggerRef.current?.focus()}} className="w-full overflow-y-auto sm:max-w-2xl"><SheetHeader><SheetTitle>{actor?"Modifier": "Ajouter"} {labels[kind]}</SheetTitle><SheetDescription>Identité et informations stables uniquement. L’identifiant principal est généré par le serveur.</SheetDescription></SheetHeader><form onSubmit={submit} aria-busy={saving||refsLoading} className="space-y-6 px-4 pb-6">{refsLoading?<p role="status" className="text-sm text-muted-foreground">Chargement des listes de référence…</p>:null}{refsError?<div role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm"><p>{refsError}</p><Button type="button" variant="outline" onClick={()=>void loadReferences()}>Réessayer</Button></div>:null}{formExtra}<div className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Identifiant principal : </span>{actor?.id||"Attribué à la création"}</div>{["Identification","Coordonnées","Passeport","Complément"].filter(section=>kind!=="autres"||section!=="Passeport").map(section=><fieldset key={section} className="grid gap-4 md:grid-cols-2"><legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground md:col-span-2">{section}</legend>{fields.filter(f=>f[3]===section).map(renderField)}{section==="Complément"&&extra?<div className="space-y-2"><Label htmlFor={`actor-${kind}-extra`}>{extra[1]}</Label><Select value={values[extra[0]]} onValueChange={v=>set(extra[0],v)} disabled={saving||refsLoading||!!refsError}><SelectTrigger id={`actor-${kind}-extra`} aria-describedby={errors[extra[0]]?`actor-${kind}-extra-error`:undefined} aria-invalid={!!errors[extra[0]]}><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs[extra[2]]||[]).map(o=><SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>{errors[extra[0]]?<p id={`actor-${kind}-extra-error`} className="text-sm text-destructive">{errors[extra[0]]}</p>:null}</div>:null}</fieldset>)}{errors._form?<p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{errors._form}</p>:null}<SheetFooter><Button type="button" variant="outline" onClick={()=>{referenceRequest.current?.abort();setOpen(false)}} disabled={saving}>Annuler</Button><Button type="submit" disabled={saving||refsLoading||!!refsError}>{saving?<><Loader2 className="animate-spin"/>Enregistrement…</>:"Enregistrer"}</Button></SheetFooter></form></SheetContent></Sheet></>
+ }
+diff --git a/lib/actors.ts b/lib/actors.ts
+index a81e592..25df479 100644
+--- a/lib/actors.ts
++++ b/lib/actors.ts
+@@ -1,5 +1,7 @@
+ import { pickFirst, readSheetRows, writeSheetRowByHeaders, type SheetRow } from "@/lib/google-sheets"
+ import { sortAthletesAlphabetically } from "@/lib/athlete-sort"
++import { formatDateForSheet } from "@/lib/compact-date"
++import { actorNameCollator } from "@/lib/actor-presentation"
+ 
+ export type ActorKind = "athletes" | "coachs" | "officiels" | "arbitres" | "medecins" | "autres"
+ export type ActorFieldErrors = Record<string, string>
+@@ -23,6 +25,7 @@ const physicalAliases: Record<string,string[]> = {
+   id_international:["id_international","id_fiba","id_fifa","id_bwf"],
+   date_de_naissance:["date_de_naissance","date_naissance"],
+   lieu_de_naissance:["lieu_de_naissance","lieu_naissance"],
++  date_de_delivrance_passeport:["date_de_delivrance_passeport","date_delivrance_passeport"],
+   id_specialite_sante:["id_specialite_sante","id_specialite"],
+   id_type_autre_acteur:["id_type_autre_acteur","type_autre_acteur"],
+   id_grade_arbitre:["id_grade_arbitre","grade"],
+@@ -58,8 +61,13 @@ export function validateActorInput(kind:ActorKind, body:unknown, today=new Date(
+   if(values.id_sexe&&!['SEX001','SEX002','SEX099'].includes(values.id_sexe)) errors.id_sexe="Sexe invalide."
+   if(values.statut&&!['ACTIF','INACTIF'].includes(values.statut)) errors.statut="Statut invalide."
+   if(values.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email="Adresse e-mail invalide."
+-  if(values.date_de_naissance&&values.date_de_naissance>today) errors.date_de_naissance="La date de naissance ne peut pas être future."
+-  if(values.date_de_delivrance_passeport&&values.date_expiration_passeport&&values.date_expiration_passeport<values.date_de_delivrance_passeport) errors.date_expiration_passeport="L’expiration ne peut pas précéder la délivrance."
++  for (const field of ["date_de_naissance", "date_de_delivrance_passeport", "date_expiration_passeport"]) {
++    if (!values[field]) continue
++    try { values[field] = formatDateForSheet(values[field]) }
++    catch { errors[field] = "Date invalide. Utilisez JJ/MM/AAAA." }
++  }
++  if(values.date_de_naissance&&!errors.date_de_naissance&&values.date_de_naissance>today) errors.date_de_naissance="La date de naissance ne peut pas être future."
++  if(values.date_de_delivrance_passeport&&values.date_expiration_passeport&&!errors.date_de_delivrance_passeport&&!errors.date_expiration_passeport&&values.date_expiration_passeport<values.date_de_delivrance_passeport) errors.date_expiration_passeport="L’expiration ne peut pas précéder la délivrance."
+   return {values,errors}
+ }
+ 
+@@ -87,7 +95,7 @@ export function normalizeActor(kind:ActorKind,row:SheetRow,references:{coachLeve
+   result.idNational=result.id_national; result.idInternational=result.id_international; result.idFiba=result.id_international
+   result.nomComplet=result.nom_complet; result.dateNaissance=result.date_de_naissance; result.lieuNaissance=result.lieu_de_naissance
+   const parts=result.nom_complet.split(/\s+/).filter(Boolean); result.prenom=parts.length>1?parts[0]:""; result.nom=parts.length>1?parts.slice(1).join(" "):parts[0]??""
+-  result.sexe=result.id_sexe==="SEX001"?"M":result.id_sexe==="SEX002"?"F":"Autre"
++  result.sexe=result.id_sexe==="SEX001"?"M":result.id_sexe==="SEX002"?"F":result.id_sexe==="SEX099"?"Autre":result.id_sexe
+   result.observation=result.observations
+   // Valeurs historiques exposées en lecture seule pour les écrans existants.
+   result.id_niveau=pickFirst(row,["id_niveau_coach_historique","id_niveau","id_niveau_coach"])
+@@ -116,6 +124,7 @@ export async function mutateActor(kind:ActorKind,mode:"create"|"update",body:unk
+   const config=actorConfig[kind]
+   const rows=await deps.readRows({block:"acteurs",sheet:config.sheet,range:"A:ZZ"})
+   const requestedId=clean(id)
++  if(mode==="update"&&rows.filter(r=>clean(r[config.id])===requestedId).length>1) throw new ActorError("IDENTIFIANT_AMBIGU","Plusieurs fiches portent cet identifiant. Une vérification administrative est nécessaire.",409)
+   const current=mode==="update"?rows.find(r=>clean(r[config.id])===requestedId):undefined
+   if(mode==="update"&&!current) throw new ActorError("INTROUVABLE","L’acteur demandé n’existe pas.",404)
+   const source=body&&typeof body==="object"?body as Record<string,unknown>:{}
+@@ -139,10 +148,9 @@ export async function mutateActor(kind:ActorKind,mode:"create"|"update",body:unk
+     else if(value) throw new ActorError("SCHEMA_INCOMPATIBLE",`La colonne ${field} est absente de la feuille ${config.sheet}.`,503,{[field]:"Colonne non configurée dans Google Sheets."})
+   }
+   try{
+-    await deps.writeRow({block:"acteurs",sheet:config.sheet,idHeader:config.id,id:entityId,values:physical,mode})
+-    const reread=await deps.readRows({block:"acteurs",sheet:config.sheet,range:"A:ZZ"})
+-    const written=reread.find(r=>clean(r[config.id])===entityId)
+-    if(!written) throw new Error("RELECTURE_ECHOUEE")
++    // L'adaptateur retourne la ligne réellement confirmée par values.update.
++    // Une relecture en panne ne doit pas faire passer une création réussie pour un échec.
++    const written=await deps.writeRow({block:"acteurs",sheet:config.sheet,idHeader:config.id,id:entityId,values:physical,mode})
+     return normalizeActor(kind,written)
+   }catch(error){
+     if(error instanceof ActorError)throw error
+@@ -155,7 +163,7 @@ export async function mutateActor(kind:ActorKind,mode:"create"|"update",body:unk
+ }
+ 
+ export function sortActorsAlphabetically<T extends Record<string,string>>(actors:T[]):T[]{
+-  return [...actors].sort((a,b)=>a.nom_complet.localeCompare(b.nom_complet,"fr",{sensitivity:"base",ignorePunctuation:true}))
++  return [...actors].sort((a,b)=>actorNameCollator.compare(a.nom_complet,b.nom_complet))
+ }
+ 
+ export function athletesById(rows:SheetRow[],id:string){
+diff --git a/app/dashboard/athletes/page.tsx b/app/dashboard/athletes/page.tsx
+index ab83368..344e5d8 100644
+--- a/app/dashboard/athletes/page.tsx
++++ b/app/dashboard/athletes/page.tsx
+@@ -1,6 +1,9 @@
+ "use client"
+ 
+ import { useEffect, useMemo, useState } from "react"
++import { actorAge as calcAge, actorNameCollator, actorSexLabel } from "@/lib/actor-presentation"
++import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
++import { Button } from "@/components/ui/button"
+ import { Header } from "@/components/dashboard/header"
+ import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
+ import { Athlete, getFilterOptions } from "@/lib/models"
+@@ -19,16 +22,7 @@ function initials(prenom?: string, nom?: string): string {
+   return v || "AT"
+ }
+ 
+-function calcAge(dateNaissance?: string): number | null {
+-  if (!dateNaissance) return null
+-  const d = new Date(dateNaissance)
+-  if (Number.isNaN(d.getTime())) return null
+-  const now = new Date()
+-  let age = now.getFullYear() - d.getFullYear()
+-  const m = now.getMonth() - d.getMonth()
+-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1
+-  return age >= 0 ? age : null
+-}
++
+ 
+ const columns: Column<Athlete>[] = [
+   {
+@@ -66,7 +60,7 @@ const columns: Column<Athlete>[] = [
+     className: "w-[8%] text-center",
+     render: (item) => {
+       const age = calcAge(item.dateNaissance)
+-      const sexe = item.sexe === "F" ? "F" : "M"
++      const sexe = actorSexLabel(item.sexe) || "—"
+       return (
+         <div className="flex flex-col items-center leading-tight">
+           <span className="text-sm font-semibold">{sexe}</span>
+@@ -115,11 +109,7 @@ export default function AthletesPage() {
+ 
+         if (!canceled) {
+           const normalize = (value: unknown) => String(value ?? "").trim()
+-          const normalizeSexe = (value: unknown) => {
+-            const v = normalize(value).toLowerCase()
+-            if (v === "f" || v.startsWith("f")) return "F"
+-            return "M"
+-          }
++          const normalizeSexe = actorSexLabel
+ 
+           const raw = Array.isArray(json?.athletes) ? (json.athletes as Athlete[]) : []
+           const cleaned = raw.map((a) => {
+@@ -155,7 +145,7 @@ export default function AthletesPage() {
+   }, [])
+ 
+   const sortedAthletes = useMemo(() => [...athletes].sort((a, b) => sort === "name"
+-    ? String(a.nomComplet ?? "").localeCompare(String(b.nomComplet ?? ""), "fr", { sensitivity: "base" })
++    ? actorNameCollator.compare(a.nomComplet || "", b.nomComplet || "")
+     : compareLicenceNumbers(a, b, sort === "licence-desc" ? "desc" : "asc")), [athletes, sort])
+ 
+   const filters: Filter[] = useMemo(() => {
+@@ -180,14 +170,14 @@ export default function AthletesPage() {
+     <div className="flex flex-col">
+       <Header title="Athlètes" subtitle={season ? `Licence de la saison courante : ${season.label}` : "Liste des athlètes FEBACO"} />
+ 
+-      <div className="flex-1 p-6">
++      <div className="min-w-0 flex-1 p-4 sm:p-6">
+         {!loading && !error && !season ? <div role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">Aucune saison courante n’est définie. Demandez à un administrateur autorisé de la configurer dans Paramètres. Les cellules Licence restent vides.</div> : null}
+-        {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
++        {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
+         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des athlètes et des licences…</p> : null}
+         <div className="mb-4 flex justify-end">
+           <ActorEditor kind="athletes" onSaved={() => setRevision(value => value + 1)} />
+         </div>
+-        <DataTable
++        <div hidden={loading||!!error}><DataTable
+           data={sortedAthletes}
+           showFilterLabels
+           toolbarControls={<div className="space-y-1.5"><label htmlFor="athlete-sort" className="text-sm font-medium">Trier par</label><Select value={sort} onValueChange={setSort}><SelectTrigger id="athlete-sort" aria-label="Trier les athlètes" className="w-[240px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="name">Nom complet</SelectItem><SelectItem value="licence-asc">Licence : ordre croissant</SelectItem><SelectItem value="licence-desc">Licence : ordre décroissant</SelectItem></SelectContent></Select></div>}
+@@ -200,16 +190,8 @@ export default function AthletesPage() {
+           searchableKeys={["id", "licenceDisplay", "nomComplet", "sexe", "dateNaissance", "idNational", "idFiba", "statut"]}
+           detailHref={(item) => `/dashboard/athletes/${encodeURIComponent(item.id || item.__key || "")}`}
+           idKey="__key"
+-          renderMobileCard={item => <div className="rounded-xl border bg-card p-4">
+-            <div className="flex items-start gap-3">
+-              <Avatar className="size-10"><AvatarImage src={item.avatarUrl || undefined} alt="" /><AvatarFallback>{initials(item.prenom, item.nom)}</AvatarFallback></Avatar>
+-              <div className="min-w-0 flex-1"><p className="break-words font-semibold">{item.nomComplet || `${item.prenom} ${item.nom}`}</p><p className="mt-1 break-words text-sm"><span className="text-muted-foreground">Licence : </span>{item.licenceDisplay || ""}</p></div>
+-              <StatusBadge status={item.statut} />
+-            </div>
+-            <div className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><p className="text-muted-foreground">Sexe / âge</p><p>{item.sexe} · {calcAge(item.dateNaissance) ?? "—"} ans</p></div><div><p className="text-muted-foreground">ID national</p><p className="break-all">{item.idNational || "Non renseigné"}</p></div><div><p className="text-muted-foreground">ID FIBA</p><p className="break-all">{item.idFiba || "Non renseigné"}</p></div></div>
+-            <a className="mt-4 block rounded-md border px-3 py-2 text-center text-sm font-medium hover:bg-accent" href={`/dashboard/athletes/${encodeURIComponent(item.id)}`}>Voir la fiche</a>
+-          </div>}
+-        />
++          renderMobileCard={item => <ActorMobileCard actor={item} kind="athletes" />}
++        /></div>
+       </div>
+     </div>
+   )
+diff --git a/app/dashboard/athletes/[id]/page.tsx b/app/dashboard/athletes/[id]/page.tsx
+index 8161d77..c9ea321 100644
+--- a/app/dashboard/athletes/[id]/page.tsx
++++ b/app/dashboard/athletes/[id]/page.tsx
+@@ -49,7 +49,10 @@ export default function AthleteDetailPage() {
+   const [athletes, setAthletes] = useState<Athlete[]>([])
+   const [licences, setLicences] = useState<AthleteLicence[]>([])
+   const [licencesLoading, setLicencesLoading] = useState(false)
++  const [licencesError, setLicencesError] = useState(false), [licencesRevision, setLicencesRevision] = useState(0)
++  const [activeTab, setActiveTab] = useState("general")
+   const [loading, setLoading] = useState(true)
++  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
+   const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
+   const [avatarModalOpen, setAvatarModalOpen] = useState(false)
+ 
+@@ -57,24 +60,28 @@ export default function AthleteDetailPage() {
+     try {
+       const res = await fetch(`/api/athletes?id=${encodeURIComponent(athleteId)}`, { cache: "no-store" })
+       const json = await res.json()
++      if (!res.ok) { setReadError(true); return }
+       setAthletes(Array.isArray(json?.athletes) ? json.athletes : [])
+     } catch {
+-      setAthletes([])
++      setReadError(true)
+     }
+   }
+ 
+   useEffect(() => {
+     let canceled = false
++    const controller = new AbortController()
++    setLoading(true); setReadError(false)
+     ;(async () => {
+       try {
+         if (!athleteId) return
+-        const res = await fetch(`/api/athletes?id=${encodeURIComponent(athleteId)}`, { cache: "no-store" })
++        const res = await fetch(`/api/athletes?id=${encodeURIComponent(athleteId)}`, { cache: "no-store", signal: controller.signal })
+         const json = await res.json()
++        if (!res.ok) throw new Error("Lecture indisponible")
+         if (!canceled) {
+           setAthletes(Array.isArray(json?.athletes) ? json.athletes : [])
+         }
+       } catch {
+-        if (!canceled) setAthletes([])
++        if (!canceled) setReadError(true)
+       } finally {
+         if (!canceled) setLoading(false)
+       }
+@@ -82,8 +89,9 @@ export default function AthleteDetailPage() {
+ 
+     return () => {
+       canceled = true
++      controller.abort()
+     }
+-  }, [athleteId])
++  }, [athleteId, revision])
+ 
+   const athlete = useMemo(() => {
+     if (!athleteId) return undefined
+@@ -93,6 +101,7 @@ export default function AthleteDetailPage() {
+   const avatarSrc = localAvatarUrl || athlete?.avatarUrl || null
+ 
+   useEffect(() => {
++    if (activeTab !== "licence") return
+     if (!athlete) {
+       setLicences([])
+       return
+@@ -101,18 +110,21 @@ export default function AthleteDetailPage() {
+     let canceled = false
+     ;(async () => {
+       setLicencesLoading(true)
++      setLicencesError(false)
+       try {
+         const query = new URLSearchParams({
+           athleteId: athlete.id,
+         })
+         const licenceRes = await fetch(`/api/athlete-licences?${query.toString()}`, { cache: "no-store" })
+         const json = await licenceRes.json()
++        if (!licenceRes.ok) throw new Error("Historique indisponible")
+         if (!canceled) {
+           setLicences(Array.isArray(json?.licences) ? json.licences : [])
+         }
+       } catch {
+         if (!canceled) {
+           setLicences([])
++          setLicencesError(true)
+         }
+       } finally {
+         if (!canceled) setLicencesLoading(false)
+@@ -122,7 +134,9 @@ export default function AthleteDetailPage() {
+     return () => {
+       canceled = true
+     }
+-  }, [athlete])
++  }, [athlete?.id, activeTab, licencesRevision])
++
++  if (readError) return <div><Header title="Fiche indisponible" /><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée. Réessayez dans un instant.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></div>
+ 
+   if (loading) {
+     return (
+@@ -152,22 +166,22 @@ export default function AthleteDetailPage() {
+     <div className="flex flex-col">
+       <Header title={`Fiche Athlète: ${athlete.prenom} ${athlete.nom}`} />
+ 
+-      <div className="flex-1 space-y-6 p-6">
++      <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
+         <div className="flex flex-wrap justify-between gap-3"><Button variant="outline" onClick={() => router.back()}>
+           <ArrowLeft className="mr-2 h-4 w-4" />
+           Retour à la liste
+         </Button><ActorEditor kind="athletes" actor={athlete as unknown as Record<string,string>} onSaved={(saved)=>setAthletes([saved as unknown as Athlete])}/></div>
+ 
+         <Card>
+-          <CardContent className="p-6">
+-            <div className="flex items-start justify-between gap-4">
+-              <div className="flex items-center gap-4">
+-                <Avatar className="size-20">
++          <CardContent className="p-4 sm:p-6">
++            <div className="flex flex-col justify-between gap-4 sm:flex-row">
++              <div className="flex min-w-0 items-center gap-4">
++                <Avatar className="size-20 shrink-0">
+                   <AvatarImage src={avatarSrc || undefined} alt={`${athlete.prenom} ${athlete.nom}`} />
+                   <AvatarFallback className="text-lg">{initials(athlete.prenom, athlete.nom)}</AvatarFallback>
+                 </Avatar>
+-                <div>
+-                  <h2 className="text-2xl font-bold">
++                <div className="min-w-0">
++                  <h2 className="break-words text-2xl font-bold">
+                     {athlete.prenom} {athlete.nom}
+                   </h2>
+                 </div>
+@@ -220,7 +234,7 @@ export default function AthleteDetailPage() {
+           }}
+         />
+ 
+-        <Tabs defaultValue="general" className="gap-4">
++        <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-4">
+           <TabsList className="grid h-auto w-full grid-cols-3">
+             <TabsTrigger value="general" className="w-full">
+               Général
+@@ -305,7 +319,7 @@ export default function AthleteDetailPage() {
+                             Chargement des licences...
+                           </TableCell>
+                         </TableRow>
+-                      ) : licences.length > 0 ? (
++                      ) : licencesError ? <TableRow><TableCell colSpan={5}><div role="alert" className="space-y-2 py-4"><p>Historique temporairement indisponible.</p><Button variant="outline" onClick={()=>setLicencesRevision(value=>value+1)}>Réessayer</Button></div></TableCell></TableRow> : licences.length > 0 ? (
+                         licences.map((licence) => (
+                           <TableRow key={licence.__key ?? licence.id}>
+                             <TableCell>{display(licence.saison)}</TableCell>
+diff --git a/app/dashboard/coachs/page.tsx b/app/dashboard/coachs/page.tsx
+index 4b21cf5..a8e44a1 100644
+--- a/app/dashboard/coachs/page.tsx
++++ b/app/dashboard/coachs/page.tsx
+@@ -1,6 +1,9 @@
+ "use client"
+ 
+ import { useEffect, useMemo, useState } from "react"
++import { actorAge as calcAge, actorNameCollator, actorSexLabel } from "@/lib/actor-presentation"
++import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
++import { Button } from "@/components/ui/button"
+ import { Header } from "@/components/dashboard/header"
+ import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
+ import { Coach, getFilterOptions } from "@/lib/models"
+@@ -21,16 +24,7 @@ function initials(prenom?: string, nom?: string): string {
+   return v || "EN"
+ }
+ 
+-function calcAge(dateNaissance?: string): number | null {
+-  if (!dateNaissance) return null
+-  const d = new Date(dateNaissance)
+-  if (Number.isNaN(d.getTime())) return null
+-  const now = new Date()
+-  let age = now.getFullYear() - d.getFullYear()
+-  const m = now.getMonth() - d.getMonth()
+-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1
+-  return age >= 0 ? age : null
+-}
++
+ 
+ const columns: Column<Coach>[] = [
+   {
+@@ -74,7 +68,7 @@ const columns: Column<Coach>[] = [
+     className: "w-[7%] text-center",
+     render: (item) => {
+       const age = calcAge(item.dateNaissance)
+-      const sexe = item.sexe === "F" ? "F" : "M"
++      const sexe = actorSexLabel(item.sexe) || "—"
+       return (
+         <div className="flex flex-col items-center leading-tight">
+           <span className="text-sm font-semibold">{sexe}</span>
+@@ -128,11 +122,7 @@ export default function CoachsPage() {
+ 
+         if (!canceled) {
+           const normalize = (value: unknown) => String(value ?? "").trim()
+-          const normalizeSexe = (value: unknown) => {
+-            const v = normalize(value).toLowerCase()
+-            if (v === "f" || v.startsWith("f")) return "F"
+-            return "M"
+-          }
++          const normalizeSexe = actorSexLabel
+ 
+           const raw = Array.isArray(json?.coachs) ? (json.coachs as Coach[]) : []
+           setCoachs(
+@@ -186,14 +176,15 @@ export default function CoachsPage() {
+     <div className="flex flex-col">
+       <Header title="Entraîneurs" subtitle="Liste des coachs et de leurs licences actuellement valides" />
+ 
+-      <div className="flex-1 p-6">
++      <div className="min-w-0 flex-1 p-4 sm:p-6">
+         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des coachs et des licences…</p> : null}
+-        {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
++        {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
+         <div className="mb-4 flex justify-end"><ActorEditor kind="coachs" onSaved={() => setRevision(value => value + 1)} /></div>
+-        <DataTable
++        <div hidden={loading||!!error}><DataTable
+           data={sortedCoachs}
+           showFilterLabels
+           toolbarControls={<div className="space-y-1.5"><label htmlFor="coach-sort" className="text-sm font-medium">Trier par</label><Select value={sort} onValueChange={setSort}><SelectTrigger id="coach-sort" className="w-[240px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="name">Nom complet</SelectItem><SelectItem value="licence-asc">Licence : ordre croissant</SelectItem><SelectItem value="licence-desc">Licence : ordre décroissant</SelectItem></SelectContent></Select></div>}
++          renderMobileCard={item => <ActorMobileCard actor={item} kind="coachs" />}
+           columns={columns}
+           filters={filters}
+           tableClassName="table-fixed"
+@@ -202,7 +193,7 @@ export default function CoachsPage() {
+           searchableKeys={["licenceDisplay", "nomComplet", "sexe", "niveau", "nationalite", "idNational", "idFiba", "statut"]}
+           detailHref={(item) => `/dashboard/coachs/${encodeURIComponent(item.id || item.__key || "")}`}
+           idKey="__key"
+-        />
++        /></div>
+       </div>
+     </div>
+   )
+diff --git a/app/dashboard/coachs/[id]/page.tsx b/app/dashboard/coachs/[id]/page.tsx
+index e419e1b..07620bf 100644
+--- a/app/dashboard/coachs/[id]/page.tsx
++++ b/app/dashboard/coachs/[id]/page.tsx
+@@ -37,6 +37,7 @@ export default function CoachDetailPage() {
+ 
+   const [coachs, setCoachs] = useState<Coach[]>([])
+   const [loading, setLoading] = useState(true)
++  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
+   const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
+   const [avatarModalOpen, setAvatarModalOpen] = useState(false)
+ 
+@@ -44,24 +45,28 @@ export default function CoachDetailPage() {
+     try {
+       const res = await fetch(`/api/coachs?id=${encodeURIComponent(coachId ?? "")}`, { cache: "no-store" })
+       const json = await res.json()
++      if (!res.ok) { setReadError(true); return }
+       setCoachs(Array.isArray(json?.coachs) ? json.coachs : [])
+     } catch {
+-      setCoachs([])
++      setReadError(true)
+     }
+   }
+ 
+   useEffect(() => {
+     let canceled = false
++    const controller = new AbortController()
++    setLoading(true); setReadError(false)
+     ;(async () => {
+       try {
+         if (!coachId) return
+-        const res = await fetch(`/api/coachs?id=${encodeURIComponent(coachId)}`, { cache: "no-store" })
++        const res = await fetch(`/api/coachs?id=${encodeURIComponent(coachId)}`, { cache: "no-store", signal: controller.signal })
+         const json = await res.json()
++        if (!res.ok) throw new Error("Lecture indisponible")
+         if (!canceled) {
+           setCoachs(Array.isArray(json?.coachs) ? json.coachs : [])
+         }
+       } catch {
+-        if (!canceled) setCoachs([])
++        if (!canceled) setReadError(true)
+       } finally {
+         if (!canceled) setLoading(false)
+       }
+@@ -69,8 +74,9 @@ export default function CoachDetailPage() {
+ 
+     return () => {
+       canceled = true
++      controller.abort()
+     }
+-  }, [coachId])
++  }, [coachId, revision])
+ 
+   const coach = useMemo(() => {
+     if (!coachId) return undefined
+@@ -82,6 +88,8 @@ export default function CoachDetailPage() {
+   const avatarSrc = localAvatarUrl || (coach as unknown as { avatarUrl?: string })?.avatarUrl || null
+ 
+ 
++  if (readError) return <div><Header title="Fiche indisponible" /><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée. Réessayez dans un instant.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></div>
++
+   if (loading) {
+     return (
+       <div className="flex flex-col">
+@@ -114,22 +122,22 @@ export default function CoachDetailPage() {
+     <div className="flex flex-col">
+       <Header title={`Fiche Entraineur: ${nomComplet}`} />
+ 
+-      <div className="flex-1 space-y-6 p-6">
++      <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
+         <div className="flex flex-wrap justify-between gap-3"><Button variant="outline" onClick={() => router.back()}>
+           <ArrowLeft className="mr-2 h-4 w-4" />
+           Retour a la liste
+         </Button><ActorEditor kind="coachs" actor={coach as unknown as Record<string,string>} onSaved={(saved)=>setCoachs([saved as unknown as Coach])}/></div>
+ 
+         <Card>
+-          <CardContent className="p-6">
+-            <div className="flex items-start justify-between gap-4">
+-              <div className="flex items-center gap-4">
+-                <Avatar className="size-20">
++          <CardContent className="p-4 sm:p-6">
++            <div className="flex flex-col justify-between gap-4 sm:flex-row">
++              <div className="flex min-w-0 items-center gap-4">
++                <Avatar className="size-20 shrink-0">
+                   <AvatarImage src={avatarSrc || undefined} alt={nomComplet} />
+                   <AvatarFallback className="text-lg">{initials(coach.prenom, coach.nom)}</AvatarFallback>
+                 </Avatar>
+-                <div>
+-                  <h2 className="text-2xl font-bold">{nomComplet}</h2>
++                <div className="min-w-0">
++                  <h2 className="break-words text-2xl font-bold">{nomComplet}</h2>
+                   <p className="text-muted-foreground">{coach.idNational || coach.idFiba || coach.id}</p>
+                   <div className="mt-2">
+                     <StatusBadge status={coach.statut} />
+diff --git a/app/dashboard/officiels/page.tsx b/app/dashboard/officiels/page.tsx
+index fed3bca..6122cc9 100644
+--- a/app/dashboard/officiels/page.tsx
++++ b/app/dashboard/officiels/page.tsx
+@@ -1,6 +1,9 @@
+ "use client"
+ 
+ import { useEffect, useMemo, useState } from "react"
++import { actorAge as calcAge, actorNameCollator, actorSexLabel } from "@/lib/actor-presentation"
++import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
++import { Button } from "@/components/ui/button"
+ import { Header } from "@/components/dashboard/header"
+ import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
+ import { StatusBadge } from "@/components/dashboard/status-badge"
+@@ -17,16 +20,7 @@ function initials(prenom?: string, nom?: string): string {
+   return v || "OF"
+ }
+ 
+-function calcAge(dateNaissance?: string): number | null {
+-  if (!dateNaissance) return null
+-  const date = new Date(dateNaissance)
+-  if (Number.isNaN(date.getTime())) return null
+-  const today = new Date()
+-  let age = today.getFullYear() - date.getFullYear()
+-  const month = today.getMonth() - date.getMonth()
+-  if (month < 0 || (month === 0 && today.getDate() < date.getDate())) age -= 1
+-  return age >= 0 ? age : null
+-}
++
+ 
+ const columns: Column<Officiel>[] = [
+   {
+@@ -112,7 +106,7 @@ export default function OfficielsPage() {
+           setOfficiels(
+             raw.map((officiel) => ({
+               ...officiel,
+-              sexe: String(officiel.sexe ?? "").trim().toUpperCase(),
++              sexe: actorSexLabel(officiel.sexe),
+               statut: String(officiel.statut ?? "").trim(),
+             }))
+           )
+@@ -153,12 +147,13 @@ export default function OfficielsPage() {
+         subtitle="Liste des officiels et de leurs licences actuellement valides"
+       />
+ 
+-      <div className="flex-1 p-6">
++      <div className="min-w-0 flex-1 p-4 sm:p-6">
+         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des officiels et des licences…</p> : null}
+-        {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
++        {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
+         <div className="mb-4 flex justify-end"><ActorEditor kind="officiels" onSaved={() => setRevision(value => value + 1)} /></div>
+-        <DataTable
++        <div hidden={loading||!!error}><DataTable
+           data={officiels}
++          renderMobileCard={item => <ActorMobileCard actor={item} kind="officiels" />}
+           columns={columns}
+           filters={filters}
+           tableClassName="table-fixed"
+@@ -167,7 +162,7 @@ export default function OfficielsPage() {
+           searchableKeys={["licenceDisplay", "nomComplet", "sexe", "idNational", "idFiba", "statut"]}
+           detailHref={(item) => `/dashboard/officiels/${encodeURIComponent(item.id)}`}
+           idKey="__key"
+-        />
++        /></div>
+       </div>
+     </div>
+   )
+diff --git a/app/dashboard/officiels/[id]/page.tsx b/app/dashboard/officiels/[id]/page.tsx
+index 041c93f..675e443 100644
+--- a/app/dashboard/officiels/[id]/page.tsx
++++ b/app/dashboard/officiels/[id]/page.tsx
+@@ -50,22 +50,27 @@ export default function OfficielDetailPage() {
+   const [officiels, setOfficiels] = useState<Officiel[]>([])
+   const [mandats, setMandats] = useState<OfficielMandat[]>([])
+   const [mandatsLoading, setMandatsLoading] = useState(false)
++  const [mandatsError, setMandatsError] = useState(false)
+   const [loading, setLoading] = useState(true)
++  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
+   const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
+   const [avatarModalOpen, setAvatarModalOpen] = useState(false)
+ 
+   useEffect(() => {
+     let canceled = false
++    const controller = new AbortController()
++    setLoading(true); setReadError(false)
+     ;(async () => {
+       try {
+         if (!idParam) return
+-        const res = await fetch(`/api/officiels?id=${encodeURIComponent(idParam)}`, { cache: "no-store" })
++        const res = await fetch(`/api/officiels?id=${encodeURIComponent(idParam)}`, { cache: "no-store", signal: controller.signal })
+         const json = await res.json()
++        if (!res.ok) throw new Error("Lecture indisponible")
+         if (!canceled) {
+           setOfficiels(Array.isArray(json?.officiels) ? json.officiels : [])
+         }
+       } catch {
+-        if (!canceled) setOfficiels([])
++        if (!canceled) setReadError(true)
+       } finally {
+         if (!canceled) setLoading(false)
+       }
+@@ -73,12 +78,14 @@ export default function OfficielDetailPage() {
+ 
+     return () => {
+       canceled = true
++      controller.abort()
+     }
+-  }, [idParam])
++  }, [idParam, revision])
+ 
+   async function reloadOfficiels() {
+     const res = await fetch(`/api/officiels?id=${encodeURIComponent(idParam ?? "")}`, { cache: "no-store" })
+     const json = await res.json()
++    if (!res.ok) { setReadError(true); return }
+     setOfficiels(Array.isArray(json?.officiels) ? json.officiels : [])
+   }
+ 
+@@ -100,15 +107,17 @@ export default function OfficielDetailPage() {
+     let canceled = false
+     ;(async () => {
+       setMandatsLoading(true)
++      setMandatsError(false)
+       try {
+         const query = new URLSearchParams({ actorId: officiel.id })
+         const res = await fetch(`/api/affiliations/officiel?${query.toString()}`, { cache: "no-store" })
++        if (!res.ok) throw new Error("Affiliations indisponibles")
+         const json = await res.json()
+         if (!canceled) {
+           setMandats(Array.isArray(json?.mandats) ? json.mandats : [])
+         }
+       } catch {
+-        if (!canceled) setMandats([])
++        if (!canceled) { setMandats([]); setMandatsError(true) }
+       } finally {
+         if (!canceled) setMandatsLoading(false)
+       }
+@@ -119,6 +128,8 @@ export default function OfficielDetailPage() {
+     }
+   }, [officiel])
+ 
++  if (readError) return <div><Header title="Fiche indisponible" /><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée. Réessayez dans un instant.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></div>
++
+   if (loading) {
+     return (
+       <div className="flex flex-col">
+@@ -168,15 +179,15 @@ export default function OfficielDetailPage() {
+         </div>
+ 
+         <Card>
+-          <CardContent className="p-6">
+-            <div className="flex items-start justify-between">
+-              <div className="flex items-center gap-4">
+-                <Avatar className="size-20">
++          <CardContent className="p-4 sm:p-6">
++            <div className="flex flex-col justify-between gap-4 sm:flex-row">
++              <div className="flex min-w-0 items-center gap-4">
++                <Avatar className="size-20 shrink-0">
+                   <AvatarImage src={avatarSrc || undefined} alt={nomComplet} />
+                   <AvatarFallback className="text-lg">{initials(officiel.prenom, officiel.nom)}</AvatarFallback>
+                 </Avatar>
+-                <div>
+-                  <h2 className="text-2xl font-bold">
++                <div className="min-w-0">
++                  <h2 className="break-words text-2xl font-bold">
+                     {nomComplet}
+                   </h2>
+                   <p className="text-muted-foreground">{officiel.idNational || officiel.id}</p>
+@@ -307,7 +318,7 @@ export default function OfficielDetailPage() {
+                             Chargement des mandats...
+                           </TableCell>
+                         </TableRow>
+-                      ) : mandats.length > 0 ? (
++                      ) : mandatsError ? <TableRow><TableCell colSpan={5}><p role="alert" className="py-4">Affiliations temporairement indisponibles. Rechargez la fiche pour réessayer.</p></TableCell></TableRow> : mandats.length > 0 ? (
+                         mandats.map((mandat) => (
+                           <TableRow key={mandat.__key ?? mandat.id}>
+                             <TableCell className="font-medium">{display(mandat.fonction)}</TableCell>
+diff --git a/app/dashboard/arbitres/page.tsx b/app/dashboard/arbitres/page.tsx
+index f44b629..6ac5845 100644
+--- a/app/dashboard/arbitres/page.tsx
++++ b/app/dashboard/arbitres/page.tsx
+@@ -1,6 +1,9 @@
+ "use client"
+ 
+ import { useEffect, useMemo, useState } from "react"
++import { actorAge as calcAge, actorNameCollator, actorSexLabel } from "@/lib/actor-presentation"
++import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
++import { Button } from "@/components/ui/button"
+ import { Header } from "@/components/dashboard/header"
+ import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
+ import { StatusBadge } from "@/components/dashboard/status-badge"
+@@ -17,16 +20,7 @@ function initials(prenom?: string, nom?: string): string {
+   return v || "AR"
+ }
+ 
+-function calcAge(dateNaissance?: string): number | null {
+-  if (!dateNaissance) return null
+-  const d = new Date(dateNaissance)
+-  if (Number.isNaN(d.getTime())) return null
+-  const now = new Date()
+-  let age = now.getFullYear() - d.getFullYear()
+-  const m = now.getMonth() - d.getMonth()
+-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1
+-  return age >= 0 ? age : null
+-}
++
+ 
+ const columns: Column<Arbitre>[] = [
+   {
+@@ -108,11 +102,7 @@ export default function ArbitresPage() {
+         if (!res.ok) throw new Error(json.error || "Lecture impossible.")
+         if (!canceled) {
+           const normalize = (value: unknown) => String(value ?? "").trim()
+-          const normalizeSexe = (value: unknown) => {
+-            const v = normalize(value).toLowerCase()
+-            if (v === "f" || v.startsWith("f")) return "F"
+-            return "M"
+-          }
++          const normalizeSexe = actorSexLabel
+ 
+           const raw = Array.isArray(json?.arbitres) ? (json.arbitres as Arbitre[]) : []
+           setArbitres(
+@@ -164,13 +154,14 @@ export default function ArbitresPage() {
+     <div className="flex flex-col">
+       <Header title="Arbitres" subtitle="Liste des arbitres affilies a la FEBACO" />
+ 
+-      <div className="flex-1 p-6">
++      <div className="min-w-0 flex-1 p-4 sm:p-6">
+         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des arbitres et des licences…</p> : null}
+-        {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
++        {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
+         <div className="mb-4 flex justify-end"><ActorEditor kind="arbitres" onSaved={() => setRevision(value => value + 1)} /></div>
+-        <DataTable
++        <div hidden={loading||!!error}><DataTable
+           data={arbitres}
+           showFilterLabels
++          renderMobileCard={item => <ActorMobileCard actor={item} kind="arbitres" />}
+           columns={columns}
+           filters={filters}
+           tableClassName="table-fixed"
+@@ -179,7 +170,7 @@ export default function ArbitresPage() {
+           searchableKeys={["licenceDisplay", "nomComplet", "sexe", "grade", "idNational", "idFiba", "statut"]}
+           detailHref={(item) => `/dashboard/arbitres/${encodeURIComponent(item.id || item.__key || "")}`}
+           idKey="__key"
+-        />
++        /></div>
+       </div>
+     </div>
+   )
+diff --git a/app/dashboard/arbitres/[id]/page.tsx b/app/dashboard/arbitres/[id]/page.tsx
+index 7ea3a3e..3885a4d 100644
+--- a/app/dashboard/arbitres/[id]/page.tsx
++++ b/app/dashboard/arbitres/[id]/page.tsx
+@@ -34,21 +34,25 @@ export default function ArbitreDetailPage() {
+ 
+   const [arbitres, setArbitres] = useState<Arbitre[]>([])
+   const [loading, setLoading] = useState(true)
++  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
+   const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
+   const [avatarModalOpen, setAvatarModalOpen] = useState(false)
+ 
+   useEffect(() => {
+     let canceled = false
++    const controller = new AbortController()
++    setLoading(true); setReadError(false)
+     ;(async () => {
+       try {
+         if (!idParam) return
+-        const res = await fetch(`/api/arbitres?id=${encodeURIComponent(idParam)}`, { cache: "no-store" })
++        const res = await fetch(`/api/arbitres?id=${encodeURIComponent(idParam)}`, { cache: "no-store", signal: controller.signal })
+         const json = await res.json()
++        if (!res.ok) throw new Error("Lecture indisponible")
+         if (!canceled) {
+           setArbitres(Array.isArray(json?.arbitres) ? json.arbitres : [])
+         }
+       } catch {
+-        if (!canceled) setArbitres([])
++        if (!canceled) setReadError(true)
+       } finally {
+         if (!canceled) setLoading(false)
+       }
+@@ -56,12 +60,14 @@ export default function ArbitreDetailPage() {
+ 
+     return () => {
+       canceled = true
++      controller.abort()
+     }
+-  }, [idParam])
++  }, [idParam, revision])
+ 
+   async function reloadArbitres() {
+     const res = await fetch(`/api/arbitres?id=${encodeURIComponent(idParam ?? "")}`, { cache: "no-store" })
+     const json = await res.json()
++    if (!res.ok) { setReadError(true); return }
+     setArbitres(Array.isArray(json?.arbitres) ? json.arbitres : [])
+   }
+ 
+@@ -74,6 +80,8 @@ export default function ArbitreDetailPage() {
+ 
+   const avatarSrc = localAvatarUrl || arbitre?.avatarUrl || null
+ 
++  if (readError) return <div><Header title="Fiche indisponible" /><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée. Réessayez dans un instant.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></div>
++
+   if (loading) {
+     return (
+       <div className="flex flex-col">
+@@ -106,22 +114,22 @@ export default function ArbitreDetailPage() {
+     <div className="flex flex-col">
+       <Header title={`Fiche Arbitre: ${nomComplet}`} />
+ 
+-      <div className="flex-1 space-y-6 p-6">
++      <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
+         <div className="flex flex-wrap justify-between gap-3"><Button variant="outline" onClick={() => router.back()}>
+           <ArrowLeft className="mr-2 h-4 w-4" />
+           Retour a la liste
+         </Button><ActorEditor kind="arbitres" actor={arbitre as unknown as Record<string,string>} onSaved={(saved)=>setArbitres([saved as unknown as Arbitre])}/></div>
+ 
+         <Card>
+-          <CardContent className="p-6">
+-            <div className="flex items-start justify-between gap-4">
+-              <div className="flex items-center gap-4">
+-                <Avatar className="size-20">
++          <CardContent className="p-4 sm:p-6">
++            <div className="flex flex-col justify-between gap-4 sm:flex-row">
++              <div className="flex min-w-0 items-center gap-4">
++                <Avatar className="size-20 shrink-0">
+                   <AvatarImage src={avatarSrc || undefined} alt={nomComplet} />
+                   <AvatarFallback className="text-lg">{initials(arbitre.prenom, arbitre.nom)}</AvatarFallback>
+                 </Avatar>
+-                <div>
+-                  <h2 className="text-2xl font-bold">{nomComplet}</h2>
++                <div className="min-w-0">
++                  <h2 className="break-words text-2xl font-bold">{nomComplet}</h2>
+                   <p className="text-muted-foreground">{arbitre.grade || arbitre.idNational || arbitre.id}</p>
+                   <div className="mt-2">
+                     <StatusBadge status={arbitre.statut} />
+diff --git a/app/dashboard/medecins/page.tsx b/app/dashboard/medecins/page.tsx
+index ee19e33..59d5a80 100644
+--- a/app/dashboard/medecins/page.tsx
++++ b/app/dashboard/medecins/page.tsx
+@@ -1,6 +1,9 @@
+ "use client"
+ 
+ import { useEffect, useMemo, useState } from "react"
++import { actorAge as calcAge, actorNameCollator, actorSexLabel } from "@/lib/actor-presentation"
++import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
++import { Button } from "@/components/ui/button"
+ import { Header } from "@/components/dashboard/header"
+ import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
+ import { StatusBadge } from "@/components/dashboard/status-badge"
+@@ -17,16 +20,7 @@ function initials(prenom?: string, nom?: string): string {
+   return v || "MD"
+ }
+ 
+-function calcAge(dateNaissance?: string): number | null {
+-  if (!dateNaissance) return null
+-  const date = new Date(dateNaissance)
+-  if (Number.isNaN(date.getTime())) return null
+-  const today = new Date()
+-  let age = today.getFullYear() - date.getFullYear()
+-  const month = today.getMonth() - date.getMonth()
+-  if (month < 0 || (month === 0 && today.getDate() < date.getDate())) age -= 1
+-  return age >= 0 ? age : null
+-}
++
+ 
+ const columns: Column<Medecin>[] = [
+   {
+@@ -118,7 +112,7 @@ export default function MedecinsPage() {
+           setMedecins(
+             raw.map((medecin) => ({
+               ...medecin,
+-              sexe: String(medecin.sexe ?? "").trim().toUpperCase(),
++              sexe: actorSexLabel(medecin.sexe),
+               statut: String(medecin.statut ?? "").trim(),
+             }))
+           )
+@@ -167,13 +161,14 @@ export default function MedecinsPage() {
+         subtitle="Liste des médecins et de leurs licences actuellement valides"
+       />
+ 
+-      <div className="flex-1 p-6">
++      <div className="min-w-0 flex-1 p-4 sm:p-6">
+         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des médecins et des licences…</p> : null}
+-        {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
++        {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
+         <div className="mb-4 flex justify-end"><ActorEditor kind="medecins" onSaved={() => setRevision(value => value + 1)} /></div>
+-        <DataTable
++        <div hidden={loading||!!error}><DataTable
+           data={medecins}
+           showFilterLabels
++          renderMobileCard={item => <ActorMobileCard actor={item} kind="medecins" />}
+           columns={columns}
+           filters={filters}
+           tableClassName="table-fixed"
+@@ -182,7 +177,7 @@ export default function MedecinsPage() {
+           searchableKeys={["licenceDisplay", "nomComplet", "specialite", "sexe", "idNational", "idFiba", "statut"]}
+           detailHref={(item) => `/dashboard/medecins/${encodeURIComponent(item.id)}`}
+           idKey="__key"
+-        />
++        /></div>
+       </div>
+     </div>
+   )
+diff --git a/app/dashboard/medecins/[id]/page.tsx b/app/dashboard/medecins/[id]/page.tsx
+index fd2b28a..4ee0967 100644
+--- a/app/dashboard/medecins/[id]/page.tsx
++++ b/app/dashboard/medecins/[id]/page.tsx
+@@ -35,21 +35,25 @@ export default function MedecinDetailPage() {
+ 
+   const [medecins, setMedecins] = useState<Medecin[]>([])
+   const [loading, setLoading] = useState(true)
++  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
+   const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
+   const [avatarModalOpen, setAvatarModalOpen] = useState(false)
+ 
+   useEffect(() => {
+     let canceled = false
++    const controller = new AbortController()
++    setLoading(true); setReadError(false)
+     ;(async () => {
+       try {
+         if (!idParam) return
+-        const res = await fetch(`/api/medecins?id=${encodeURIComponent(idParam)}`, { cache: "no-store" })
++        const res = await fetch(`/api/medecins?id=${encodeURIComponent(idParam)}`, { cache: "no-store", signal: controller.signal })
+         const json = await res.json()
++        if (!res.ok) throw new Error("Lecture indisponible")
+         if (!canceled) {
+           setMedecins(Array.isArray(json?.medecins) ? json.medecins : [])
+         }
+       } catch {
+-        if (!canceled) setMedecins([])
++        if (!canceled) setReadError(true)
+       } finally {
+         if (!canceled) setLoading(false)
+       }
+@@ -57,12 +61,14 @@ export default function MedecinDetailPage() {
+ 
+     return () => {
+       canceled = true
++      controller.abort()
+     }
+-  }, [idParam])
++  }, [idParam, revision])
+ 
+   async function reloadMedecins() {
+     const res = await fetch(`/api/medecins?id=${encodeURIComponent(idParam ?? "")}`, { cache: "no-store" })
+     const json = await res.json()
++    if (!res.ok) { setReadError(true); return }
+     setMedecins(Array.isArray(json?.medecins) ? json.medecins : [])
+   }
+ 
+@@ -75,6 +81,8 @@ export default function MedecinDetailPage() {
+ 
+   const avatarSrc = localAvatarUrl || medecin?.avatarUrl || null
+ 
++  if (readError) return <div><Header title="Fiche indisponible" /><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée. Réessayez dans un instant.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></div>
++
+   if (loading) {
+     return (
+       <div className="flex flex-col">
+@@ -124,15 +132,15 @@ export default function MedecinDetailPage() {
+         </div>
+ 
+         <Card>
+-          <CardContent className="p-6">
+-            <div className="flex items-start justify-between">
+-              <div className="flex items-center gap-4">
+-                <Avatar className="size-20">
++          <CardContent className="p-4 sm:p-6">
++            <div className="flex flex-col justify-between gap-4 sm:flex-row">
++              <div className="flex min-w-0 items-center gap-4">
++                <Avatar className="size-20 shrink-0">
+                   <AvatarImage src={avatarSrc || undefined} alt={nomComplet} />
+                   <AvatarFallback className="text-lg">{initials(medecin.prenom, medecin.nom)}</AvatarFallback>
+                 </Avatar>
+-                <div>
+-                  <h2 className="text-2xl font-bold">
++                <div className="min-w-0">
++                  <h2 className="break-words text-2xl font-bold">
+                     {nomComplet}
+                   </h2>
+                   <p className="text-muted-foreground">{medecin.idNational || medecin.id}</p>
+diff --git a/app/dashboard/autres/page.tsx b/app/dashboard/autres/page.tsx
+index 1097500..bb4be5f 100644
+--- a/app/dashboard/autres/page.tsx
++++ b/app/dashboard/autres/page.tsx
+@@ -1,5 +1,9 @@
+ "use client"
+-import { useEffect,useState } from "react"
++import { useEffect,useMemo,useState } from "react"
++import { Button } from "@/components/ui/button"
++import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
++import { actorNameCollator } from "@/lib/actor-presentation"
++import { getFilterOptions } from "@/lib/models"
+ import { Header } from "@/components/dashboard/header"
+ import { DataTable,type Column } from "@/components/dashboard/data-table"
+ import { StatusBadge } from "@/components/dashboard/status-badge"
+@@ -8,7 +12,17 @@ import { ActorEditor,type ActorRecord } from "@/components/dashboard/actor-edito
+ const columns:Column<ActorRecord>[]=[{key:"id",header:"ID",className:"font-mono"},{key:"nom_complet",header:"Nom complet",className:"font-medium"},{key:"role",header:"Rôle",className:"whitespace-normal break-words",render:item=><span className="block whitespace-normal break-words leading-snug">{item.role || "-"}</span>},{key:"sexe",header:"Sexe"},{key:"telephone",header:"Téléphone"},{key:"statut",header:"Statut",render:item=><StatusBadge status={item.statut}/>}]
+ export default function AutresPage(){
+   const [autres,setAutres]=useState<ActorRecord[]>([])
+-  const [canEdit,setCanEdit]=useState(false)
+-  useEffect(()=>{let active=true;void fetch("/api/auth/me").then(r=>r.json()).then(j=>{if(active)setCanEdit(j?.user?.role==="federal")}).catch(()=>{if(active)setCanEdit(false)});void fetch("/api/autres",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(active)setAutres(Array.isArray(j.autres)?j.autres:[])}).catch(()=>{if(active)setAutres([])});return()=>{active=false}},[])
+-  return <div className="flex flex-col"><Header title="Autres acteurs" subtitle="Identités des autres acteurs FEBACO"/><div className="flex-1 p-6"><div className="mb-4 flex justify-end"><ActorEditor kind="autres" canEdit={canEdit} onSaved={actor=>setAutres(current=>[actor,...current].sort((a,b)=>a.nom_complet.localeCompare(b.nom_complet,"fr",{sensitivity:"base"})))}/></div><DataTable data={autres} columns={columns} renderActions={item=><ActorEditor kind="autres" canEdit={canEdit} actor={item} iconOnly onSaved={saved=>setAutres(current=>current.map(row=>row.id===saved.id?saved:row).sort((a,b)=>a.nom_complet.localeCompare(b.nom_complet,"fr",{sensitivity:"base"})))}/>} idKey="id" searchPlaceholder="Rechercher un autre acteur…" detailHref={item=>`/dashboard/autres/${encodeURIComponent(item.id)}`}/></div></div>
++  const [canEdit,setCanEdit]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(false),[revision,setRevision]=useState(0)
++  useEffect(()=>{const controller=new AbortController();void fetch("/api/auth/me",{signal:controller.signal}).then(r=>r.json()).then(j=>{if(!controller.signal.aborted)setCanEdit(j?.user?.role==="federal"&&j?.user?.typeUser==="ADMIN")}).catch(()=>{});return()=>controller.abort()},[])
++  useEffect(()=>{const controller=new AbortController();setLoading(true);setError(false);void(async()=>{try{const r=await fetch("/api/autres",{cache:"no-store",signal:controller.signal}),j=await r.json();if(!r.ok||!Array.isArray(j.autres))throw new Error("Lecture impossible");if(!controller.signal.aborted)setAutres(j.autres)}catch{if(!controller.signal.aborted)setError(true)}finally{if(!controller.signal.aborted)setLoading(false)}})();return()=>controller.abort()},[revision])
++  const rows=useMemo(()=>[...autres].sort((a,b)=>actorNameCollator.compare(a.nom_complet,b.nom_complet)),[autres])
++  const filters=useMemo(()=>["sexe","statut"].map(key=>({key,label:key==="sexe"?"Sexe":"Statut",options:getFilterOptions(autres,key)})),[autres])
++  return <div className="flex flex-col"><Header title="Autres acteurs" subtitle="Identités des autres acteurs FEBACO"/><div className="min-w-0 flex-1 p-4 sm:p-6">
++    {loading?<p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des acteurs…</p>:null}
++    {error?<div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(v=>v+1)}>Réessayer</Button></div>:null}
++    <div className="mb-4 flex justify-end"><ActorEditor kind="autres" canEdit={canEdit} onSaved={actor=>setAutres(current=>[actor,...current])}/></div>
++    <div hidden={loading||error}><DataTable data={rows} columns={columns} filters={filters} showFilterLabels searchableKeys={["id","nom_complet","role","sexe","telephone","statut"]}
++      renderMobileCard={item=><ActorMobileCard kind="autres" actor={{...item,id:item.id,statut:item.statut}}/>}
++      renderActions={item=><ActorEditor kind="autres" canEdit={canEdit} actor={item} iconOnly onSaved={saved=>setAutres(current=>current.map(row=>row.id===saved.id?saved:row))}/>}
++      idKey="id" searchPlaceholder="Rechercher un autre acteur…" detailHref={item=>`/dashboard/autres/${encodeURIComponent(item.id)}`}/></div></div></div>
+ }
+diff --git a/app/dashboard/autres/[id]/page.tsx b/app/dashboard/autres/[id]/page.tsx
+index 5a61ceb..ea09f34 100644
+--- a/app/dashboard/autres/[id]/page.tsx
++++ b/app/dashboard/autres/[id]/page.tsx
+@@ -14,14 +14,19 @@ export default function AutreDetailPage() {
+   const id = useMemo(() => Array.isArray(params.id) ? params.id[0] : String(params.id ?? ""), [params])
+   const [actor, setActor] = useState<ActorRecord | null>(null)
+   const [loading, setLoading] = useState(true)
++  const [readError, setReadError] = useState(false), [revision, setRevision] = useState(0)
+ 
+   useEffect(() => {
+-    void fetch(`/api/autres?id=${encodeURIComponent(id)}`, { cache: "no-store" })
+-      .then((response) => response.json())
+-      .then((json) => setActor(json.autres?.[0] ?? null))
+-      .finally(() => setLoading(false))
+-  }, [id])
++    const controller=new AbortController();setLoading(true);setReadError(false)
++    void (async()=>{try{
++      const response=await fetch(`/api/autres?id=${encodeURIComponent(id)}`,{cache:"no-store",signal:controller.signal})
++      const json=await response.json();if(!response.ok)throw new Error("Lecture impossible")
++      if(!controller.signal.aborted)setActor(json.autres?.find((row:ActorRecord)=>row.id===id)??null)
++    }catch{if(!controller.signal.aborted)setReadError(true)}finally{if(!controller.signal.aborted)setLoading(false)}})()
++    return ()=>controller.abort()
++  },[id,revision])
+ 
++  if(readError)return <><Header title="Fiche indisponible"/><div role="alert" className="space-y-4 p-6"><p>La fiche n’a pas pu être chargée.</p><Button variant="outline" onClick={()=>router.back()}>Retour à la liste</Button><Button onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div></>
+   if (loading) return <><Header title="Chargement…" /><p className="p-6">Chargement de la fiche.</p></>
+   if (!actor) return <><Header title="Acteur non trouvé" /><div className="p-6"><Button onClick={() => router.back()}><ArrowLeft />Retour</Button></div></>
+ 
+diff --git a/scripts/verify-login-ui.cjs b/scripts/verify-login-ui.cjs
+index cc1b895..7fb3111 100644
+--- a/scripts/verify-login-ui.cjs
++++ b/scripts/verify-login-ui.cjs
+@@ -34,8 +34,8 @@ async function main() {
+     reference: await bundle('reference', reference, path.join(reference, 'app/login/page.tsx')),
+     target: await bundle('target', root, path.join(root, 'app/login/login-client.tsx')),
+   }
+-  const cssFiles = (await fs.readdir(path.join(root, '.next/static/chunks'))).filter(n => n.endsWith('.css'))
+-  const baseCss = (await Promise.all(cssFiles.map(n => fs.readFile(path.join(root, '.next/static/chunks', n), 'utf8')))).join('\n')
++  const cssFiles = (await fs.readdir(path.join(root, '.next/static'), {recursive:true})).filter(n => n.endsWith('.css'))
++  const baseCss = (await Promise.all(cssFiles.map(n => fs.readFile(path.join(root, '.next/static', n), 'utf8')))).join('\n')
+   const font = (await fs.readFile(path.join(root, 'app/login/fonts/geist-latin.woff2'))).toString('base64')
+   const port = 3187, origin = `http://127.0.0.1:${port}`
+   let serverOutput = ''
+diff --git a/components/dashboard/actor-mobile-card.tsx b/components/dashboard/actor-mobile-card.tsx
+new file mode 100644
+index 0000000..ea639ac 100644
+--- /dev/null
++++ b/components/dashboard/actor-mobile-card.tsx
+@@ -0,0 +1,28 @@
++"use client"
++
++import Link from "next/link"
++import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
++import { StatusBadge } from "@/components/dashboard/status-badge"
++import { actorAge, actorSexLabel } from "@/lib/actor-presentation"
++import type { ActorKind } from "@/lib/actors"
++
++type CardActor = { id: string; nomComplet?: string; nom_complet?: string; prenom?: string; nom?: string; avatarUrl?: string; statut: string; sexe?: string; dateNaissance?: string; licenceDisplay?: string; licenceAmbiguous?: boolean; idNational?: string; idFiba?: string; role?: string; niveau?: string; grade?: string; specialite?: string }
++
++export function ActorMobileCard({ actor, kind }: { actor: CardActor; kind: ActorKind }) {
++  const name = actor.nomComplet || actor.nom_complet || [actor.prenom, actor.nom].filter(Boolean).join(" ") || actor.id
++  const age = actorAge(actor.dateNaissance)
++  return <div className="rounded-xl border bg-card p-4">
++    <div className="flex items-start gap-3">
++      <Avatar className="size-10"><AvatarImage src={actor.avatarUrl || undefined} alt="" /><AvatarFallback>{name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</AvatarFallback></Avatar>
++      <div className="min-w-0 flex-1"><p className="break-words font-semibold">{name}</p><p className="mt-1 break-all text-xs text-muted-foreground">{actor.id}</p></div>
++      <StatusBadge status={actor.statut} />
++    </div>
++    <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
++      {kind !== "autres" ? <div><dt className="text-muted-foreground">Licence</dt><dd className="break-all">{actor.licenceAmbiguous ? "À vérifier" : actor.licenceDisplay || "Non renseignée"}</dd></div> : <div><dt className="text-muted-foreground">Rôle</dt><dd className="break-words">{actor.role || "Non renseigné"}</dd></div>}
++      <div><dt className="text-muted-foreground">Sexe / âge</dt><dd>{actorSexLabel(actor.sexe) || "Non renseigné"}{age !== null ? ` · ${age} ans` : ""}</dd></div>
++      {kind === "coachs" || kind === "arbitres" || kind === "medecins" ? <div><dt className="text-muted-foreground">{kind === "coachs" ? "Niveau" : kind === "arbitres" ? "Grade" : "Spécialité"}</dt><dd className="break-words">{(kind === "coachs" ? actor.niveau : kind === "arbitres" ? actor.grade : actor.specialite) || "Non renseigné"}</dd></div> : null}
++      {kind !== "autres" ? <><div><dt className="text-muted-foreground">ID national</dt><dd className="break-all">{actor.idNational || "Non renseigné"}</dd></div><div><dt className="text-muted-foreground">ID international</dt><dd className="break-all">{actor.idFiba || "Non renseigné"}</dd></div></> : null}
++    </dl>
++    <Link className="mt-4 block rounded-md border px-3 py-2 text-center text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring" href={`/dashboard/${kind}/${encodeURIComponent(actor.id)}`}>Voir la fiche</Link>
++  </div>
++}
+diff --git a/lib/actor-presentation.ts b/lib/actor-presentation.ts
+new file mode 100644
+index 0000000..ae03ed0 100644
+--- /dev/null
++++ b/lib/actor-presentation.ts
+@@ -0,0 +1,22 @@
++import { formatDateForSheet } from "@/lib/compact-date"
++
++export const actorNameCollator = new Intl.Collator("fr", { sensitivity: "base", ignorePunctuation: true })
++
++export function actorSexLabel(value: unknown): string {
++  const raw = String(value ?? "").trim()
++  const sex = raw.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase()
++  if (["M", "MASCULIN", "MASCULINE", "SEX001"].includes(sex)) return "M"
++  if (["F", "FEMININ", "FEMININE", "SEX002"].includes(sex)) return "F"
++  if (["AUTRE", "SEX099"].includes(sex)) return "Autre"
++  return raw
++}
++
++export function actorAge(value?: string, today = new Date()): number | null {
++  if (!value?.trim()) return null
++  let iso: string
++  try { iso = formatDateForSheet(value) } catch { return null }
++  const [year, month, day] = iso.split("-").map(Number)
++  let age = today.getFullYear() - year
++  if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age--
++  return age >= 0 ? age : null
++}
+diff --git a/tests/actor-harmonisation.test.ts b/tests/actor-harmonisation.test.ts
+new file mode 100644
+index 0000000..32b3e30 100644
+--- /dev/null
++++ b/tests/actor-harmonisation.test.ts
+@@ -0,0 +1,46 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { actorAge, actorSexLabel } from "../lib/actor-presentation"
++import { ActorError, mutateActor, normalizeActor, validateActorInput } from "../lib/actors"
++
++test("présentation : absence et autre conservés, âge ISO/compact sans date fictive", () => {
++  assert.equal(actorSexLabel(""), "")
++  assert.equal(actorSexLabel("SEX099"), "Autre")
++  assert.equal(actorSexLabel("féminin"), "F")
++  assert.equal(actorAge("29/02/2000", new Date(2026, 1, 28)), 25)
++  assert.equal(actorAge("2000-02-29", new Date(2026, 2, 1)), 26)
++  assert.equal(actorAge("31/02/2000"), null)
++  assert.equal(normalizeActor("athletes", { id_athlete: "0001", nom_complet: "Fixture" }).sexe, "")
++})
++
++test("contrat : dates compactes normalisées, invalides refusées et alias passeport lu", () => {
++  const input = { nom_complet: "Fixture", id_sexe: "SEX001", statut: "ACTIF", date_de_naissance: "29/02/2000", date_de_delivrance_passeport: "01/03/2020", date_expiration_passeport: "01/03/2030" }
++  const result = validateActorInput("athletes", input)
++  assert.deepEqual(result.errors, {})
++  assert.equal(result.values.date_de_naissance, "2000-02-29")
++  assert.match(validateActorInput("athletes", { ...input, date_de_naissance: "31/02/2000" }).errors.date_de_naissance, /Date invalide/)
++  assert.equal(normalizeActor("athletes", { id_athlete: "0001", nom_complet: "Fixture", date_delivrance_passeport: "2020-03-01" }).date_de_delivrance_passeport, "2020-03-01")
++})
++
++test("mutation : ID ambigu refusé sans écriture", async () => {
++  let writes = 0
++  const deps = { readRows: async () => [{ id_athlete: "0001" }, { id_athlete: "0001" }], writeRow: async () => { writes++; return {} } }
++  await assert.rejects(() => mutateActor("athletes", "update", { nom_complet: "Fixture" }, "0001", deps as never), (error: unknown) => error instanceof ActorError && error.code === "IDENTIFIANT_AMBIGU")
++  assert.equal(writes, 0)
++})
++
++test("mutation : utilise la confirmation d’écriture, sans relecture risquant un faux échec", async () => {
++  let actorReads = 0, writes = 0
++  const deps = {
++    readRows: async (params: { sheet: string }) => {
++      if (params.sheet === "SEXES") return [{ id_sexe: "SEX001" }]
++      actorReads++; if (actorReads > 1) throw Error("relecture indisponible")
++      return [{ id_athlete: "0001", nom_complet: "Avant", id_sexe: "SEX001", statut: "ACTIF", date_delivrance_passeport: "2020-03-01" }]
++    },
++    writeRow: async ({ values, id }: { values: Record<string, string>; id: string }) => { writes++; return { ...values, id_athlete: id } },
++  }
++  const saved = await mutateActor("athletes", "update", { nom_complet: "Après" }, "0001", deps as never)
++  assert.equal(saved.id, "0001"); assert.equal(saved.nom_complet, "Après")
++  assert.equal(saved.date_de_delivrance_passeport, "2020-03-01")
++  assert.equal(actorReads, 1); assert.equal(writes, 1)
++})
+diff --git a/scripts/verify-actors-ui.cjs b/scripts/verify-actors-ui.cjs
+new file mode 100644
+index 0000000..db84d1d 100644
+--- /dev/null
++++ b/scripts/verify-actors-ui.cjs
+@@ -0,0 +1,65 @@
++/* Real territorial components on local fixtures. Every API is simulated; no Google access. */
++const fs = require('node:fs/promises'), path = require('node:path'), http = require('node:http'), assert = require('node:assert/strict')
++const root = path.resolve(__dirname, '..'), reference = path.resolve(root, '../fevoco-managment')
++const { webpack } = require('next/dist/compiled/webpack/webpack')
++const { chromium } = require(path.join(reference, 'node_modules/@playwright/test'))
++const out = path.join(root, '.next/cache/actors-ui'), evidence = path.join(root, 'docs/reprise-febaco-2026-11-24/acteurs-preuves')
++async function bundle(name, sourceRoot, entry) {
++  if(process.env.ACTORS_UI_REUSE==='1')return fs.readFile(path.join(out,name,'bundle.js'))
++  const dir = path.join(out, name); await fs.mkdir(dir, { recursive: true })
++  await fs.writeFile(path.join(dir, 'loader.cjs'), `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=function(s){return ts.transpileModule(s,{fileName:this.resourcePath,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText}`)
++  await fs.writeFile(path.join(dir, 'navigation.ts'), `export const useRouter=()=>({push:(p:string)=>location.href=p,back:()=>history.back(),refresh(){}});export const useParams=()=>({id:'01'});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`)
++  await fs.writeFile(path.join(dir, 'link.tsx'), `import React from 'react';export default function Link(p:any){return <a {...p}/>} `)
++  await fs.writeFile(path.join(dir, 'entry.tsx'), entry)
++  await new Promise((resolve, reject) => {
++    const compiler = webpack({ mode: 'development', devtool: false, entry: path.join(dir, 'entry.tsx'), output: { path: dir, filename: 'bundle.js' }, resolve: { alias: { '@': sourceRoot, 'react': path.join(root, 'node_modules/react'), 'react-dom': path.join(root, 'node_modules/react-dom'), 'next/navigation': path.join(dir, 'navigation.ts'), 'next/link': path.join(dir, 'link.tsx') }, extensions: ['.tsx', '.ts', '.js'] }, module: { rules: [{ test: /\.tsx?$/, use: path.join(dir, 'loader.cjs') }] } })
++    compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || new Error(stats.toString({ all: false, errors: true }))) : resolve()))
++  })
++  return fs.readFile(path.join(dir, 'bundle.js'))
++}
++async function main() {
++  await fs.mkdir(evidence,{recursive:true})
++  const kinds=['athletes','coachs','officiels','arbitres','medecins','autres']
++  const entry=`import React from'react';import{createRoot}from'react-dom/client';${kinds.map((k,i)=>`import P${i} from'@/app/dashboard/${k}/page';import D${i} from'@/app/dashboard/${k}/[id]/page';`).join('')}const q=new URLSearchParams(location.search),i=${JSON.stringify(kinds)}.indexOf(q.get('kind')||'athletes'),P=q.has('detail')?[${kinds.map((_,i)=>'D'+i)}][i]:[${kinds.map((_,i)=>'P'+i)}][i];createRoot(document.getElementById('root')!).render(<P/>);`
++  const target=await bundle('target',root,entry)
++  const ref=await bundle('reference',reference,`import React from'react';import{createRoot}from'react-dom/client';import{CoachsClient}from'@/components/coachs/coachs-client';const coachs=[{idCoach:'01',id:'01',nomComplet:'Personne synthétique 01',sexe:'F',idSexe:'SEX002',statut:'actif',niveau:'National',dateNaissance:'2000-02-29',idNational:'0001',idFivb:'',avatarDriveId:'',avatarDriveUrl:''}];createRoot(document.getElementById('root')!).render(<CoachsClient coachs={coachs as any} licences={[]} sexes={[{id:'SEX002',nom:'Féminin'}]} levels={[]}/>);`)
++  const cssDir=path.join(root,'.next/static'),css=(await Promise.all((await fs.readdir(cssDir,{recursive:true})).filter(n=>n.endsWith('.css')).map(n=>fs.readFile(path.join(cssDir,n),'utf8')))).join('\n')
++  const server=http.createServer((req,res)=>{if(req.url==='/bundle.js'||req.url==='/reference.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(req.url==='/bundle.js'?target:ref)}res.setHeader('Content-Type','text/html; charset=utf-8');res.end(`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}.bg-brand-gold{background:var(--primary)}.text-brand-gold{color:var(--primary)}</style></head><body><div id="root"></div><script src="${req.url.startsWith('/reference')?'/reference.js':'/bundle.js'}"></script></body></html>`)})
++  await new Promise(resolve=>server.listen(3189,'127.0.0.1',resolve))
++  const browser=await chromium.launch({headless:true}),results=[],errors=[]
++  const rows=Array.from({length:26},(_,i)=>({id:String(i+1).padStart(2,'0'),__key:String(i+1).padStart(2,'0'),nomComplet:`Personne synthétique ${String(i+1).padStart(2,'0')}`,nom_complet:`Personne synthétique ${String(i+1).padStart(2,'0')}`,prenom:'Personne',nom:`synthétique ${i+1}`,id_sexe:'SEX002',sexe:i===0?'Autre':'F',date_de_naissance:'2000-02-29',dateNaissance:'2000-02-29',statut:i%2?'INACTIF':'ACTIF',licenceDisplay:`000${i+1}`,idNational:'0001',id_national:'0001',id_international:'',idFiba:'',telephone:'',email:'',role:'Coordination',id_specialite_sante:'S1',id_type_autre_acteur:'T1',id_grade_arbitre:'G1',niveau:'National',grade:'National',specialite:'Médecine sportive'}))
++  async function open(kind,viewport={width:1440,height:1000},mode={}){
++    const page=await browser.newPage({viewport,reducedMotion:'reduce'}),calls=[]
++    page.on('pageerror',e=>errors.push(e.message))
++    await page.route('**/api/**',async route=>{
++      const req=route.request(),u=new URL(req.url()),p=u.pathname;calls.push({method:req.method(),path:p})
++      if(p==='/api/auth/me')return route.fulfill({json:{user:{role:mode.territorial?'ligue':'federal',typeUser:mode.viewer?'VIEWER':'ADMIN'}}})
++      if(p==='/api/acteurs/referentiels')return mode.refsError?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{referentiels:{SEXES:[{id:'SEX001',label:'Masculin'},{id:'SEX002',label:'Féminin'},{id:'SEX099',label:'Autre'}],SPECIALITES_MEDECINS:[{id:'S1',label:'Médecine sportive'}],TYPES_AUTRES_ACTEURS:[{id:'T1',label:'Bénévole'}],GRADES_ARBITRES:[{id:'G1',label:'National'}]}}})
++      if(req.method()!=='GET'){mode.writes=(mode.writes||0)+1;await new Promise(r=>setTimeout(r,100));return mode.writeError?route.fulfill({status:422,json:{error:{message:'Veuillez corriger les champs indiqués.',fields:{nom_complet:'Nom refusé par le service.'}}}}):route.fulfill({json:{actor:{...rows[0],...req.postDataJSON()}}})}
++      if(p===`/api/${kind}`)return mode.error?route.fulfill({status:503,json:{error:'Indisponible'}}):route.fulfill({json:{[kind]:mode.empty?[]:u.searchParams.has('id')?[rows[0]]:rows,currentSeason:{id:'S',label:'2026–2027'}}})
++      if(p.includes('licence'))return route.fulfill({json:{licences:[],licenses:[]}})
++      if(p.includes('affiliation'))return route.fulfill({json:{affiliations:[],mandats:[]}})
++      return route.fulfill({json:{}})
++    })
++    await page.goto(`http://127.0.0.1:3189/?kind=${kind}${mode.detail?'&detail=1':''}`)
++    return {page,calls}
++  }
++  try{
++    for(const [size,viewport] of [['desktop',{width:1440,height:1000}],['mobile',{width:390,height:844}]]){
++      for(const kind of kinds){const {page}=await open(kind,viewport);await page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${kind} ${size}: overflow`);await page.screenshot({path:path.join(evidence,`${kind}-${size}.png`),fullPage:true});await page.close();results.push({case:`liste-${kind}-${size}`,passed:true})}
++      const page=await browser.newPage({viewport});await page.route('**/api/**',r=>r.fulfill({json:{}}));await page.goto('http://127.0.0.1:3189/reference');await page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).first().waitFor();await page.screenshot({path:path.join(evidence,`fevoco-coachs-${size}.png`),fullPage:true});await page.close()
++    }
++    for(const kind of kinds){const {page}=await open(kind,undefined,{detail:true});await page.getByRole('button',{name:'Modifier',exact:true}).waitFor();await page.getByRole('button',{name:'Modifier',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.waitFor();await page.setViewportSize({width:390,height:844});await dialog.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished))});await page.screenshot({path:path.join(evidence,kind+'-edition-mobile.png'),fullPage:true});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),kind+' dialog overflow');await page.getByRole('button',{name:'Enregistrer',exact:true}).isEnabled();assert.equal(await page.getByLabel('Nom complet *',{exact:true}).inputValue(),'Personne synthétique 01');assert.equal(await page.getByLabel('Date de naissance',{exact:true}).inputValue(),'29/02/2000');await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.trim()),'Modifier');await page.close();results.push({case:`fiche-edition-${kind}`,passed:true})}
++    const m={refsError:true};let {page,calls}=await open('athletes',undefined,m);await page.getByRole('button',{name:/Ajouter un/}).click();await page.getByRole('alert').waitFor();assert.equal(await page.getByRole('button',{name:'Enregistrer',exact:true}).isDisabled(),true);m.refsError=false;await page.getByRole('button',{name:'Réessayer',exact:true}).click();await page.getByRole('button',{name:'Enregistrer',exact:true}).waitFor();await page.getByLabel('Nom complet *',{exact:true}).fill('Fixture saisie');await page.getByLabel('Sexe *',{exact:true}).click();await page.getByRole('option',{name:'Féminin',exact:true}).click();await page.getByLabel('Statut *',{exact:true}).click();await page.getByRole('option',{name:'Actif',exact:true}).click();m.writeError=true;await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await page.getByText('Nom refusé par le service.',{exact:true}).waitFor();assert.equal(await page.getByLabel('Nom complet *',{exact:true}).getAttribute('aria-invalid'),'true');assert.equal(await page.getByRole('dialog').isVisible(),true);m.writeError=false;const before=m.writes;await page.locator('form').evaluate(el=>{el.requestSubmit();el.requestSubmit()});await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(m.writes,before+1);await page.close();results.push({case:'references-retry-validation-double-submit',passed:true})
++    const list=await open('coachs');await list.page.getByRole('button',{name:'Page suivante'}).click();await list.page.getByText('Page 2 sur 3',{exact:true}).waitFor();const count=list.calls.length;await list.page.getByPlaceholder('Rechercher par licence, nom…').fill('Personne synthétique 26');await list.page.getByText('Personne synthétique 26',{exact:true}).filter({visible:true}).waitFor();assert.equal(list.calls.length,count);await list.page.close();results.push({case:'pagination-recherche-locale',passed:true})
++    for(const kind of kinds){const mode={error:true,detail:true};const {page}=await open(kind,undefined,mode);await page.getByRole('heading',{name:'Fiche indisponible'}).waitFor();mode.error=false;await page.getByRole('button',{name:'Réessayer',exact:true}).click();await page.getByRole('button',{name:'Modifier',exact:true}).waitFor();await page.close();results.push({case:`erreur-fiche-reprise-${kind}`,passed:true})}
++    for(const mode of [{viewer:true},{territorial:true}]){const {page}=await open('coachs',undefined,mode);await page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();assert.equal(await page.getByRole('button',{name:/Ajouter un/}).count(),0);await page.close();results.push({case:mode.viewer?'viewer-sans-creation':'territorial-sans-creation',passed:true})}
++    const lazy=await open('athletes',undefined,{detail:true});await lazy.page.getByRole('button',{name:'Modifier',exact:true}).waitFor();assert(!lazy.calls.some(c=>c.path==='/api/athlete-licences'));await lazy.page.getByRole('tab',{name:/Licence/}).click();await lazy.page.getByText('Aucune licence enregistrée.',{exact:true}).waitFor();assert.equal(lazy.calls.filter(c=>c.path==='/api/athlete-licences').length,1);await lazy.page.close();results.push({case:'historique-athlete-charge-a-la-demande',passed:true})
++    for(const kind of ['autres','coachs']){const mode={error:true};const state=await open(kind,undefined,mode);await state.page.getByRole('alert').waitFor();mode.error=false;await state.page.getByRole('button',{name:'Réessayer',exact:true}).click();await state.page.getByText('Personne synthétique 01',{exact:true}).filter({visible:true}).waitFor();await state.page.getByPlaceholder(/Rechercher/).fill('Absent du jeu');await state.page.getByText(/Aucun résultat/).filter({visible:true}).waitFor();await state.page.close();results.push({case:'erreur-liste-reprise-aucun-resultat-'+kind,passed:true})}
++    const empty=await open('autres',undefined,{empty:true});await empty.page.getByText(/Aucun élément/).filter({visible:true}).waitFor();await empty.page.close();results.push({case:'liste-vide-distincte',passed:true})
++    assert.deepEqual(errors,[])
++    await fs.writeFile(path.join(evidence,'resultats.json'),JSON.stringify({scenarios:results.length,results,errors,scope:'Composants réels, API et navigation simulées, CSS du build FEBACO ; référence coach FEVOCO réelle.'},null,2))
++    console.log(JSON.stringify({scenarios:results.length,passed:true,errors}))
++  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
++}
++main().catch(e=>{console.error(e);process.exitCode=1})

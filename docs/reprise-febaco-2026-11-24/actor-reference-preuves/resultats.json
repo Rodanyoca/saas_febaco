@@ -1,0 +1,9 @@
+{
+  "passed": 2,
+  "results": [
+    "prechargement-lecture-unique-reouverture-sans-attente",
+    "erreur-reprise-validation-conservee"
+  ],
+  "errors": [],
+  "scope": "ActorEditor réel, référentiels synthétiques retenus puis libérés par la recette, aucun appel Google ni mutation."
+}

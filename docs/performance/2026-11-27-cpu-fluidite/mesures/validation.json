@@ -1,0 +1,81 @@
+{
+  "utc": "2026-11-27T18:44:17.926Z",
+  "documents": 10,
+  "extraReports": [
+    "actualisation.md",
+    "chronologie-mesuree-27.md"
+  ],
+  "registryEntries": 37,
+  "checksPassed": 11,
+  "checksExecutedAtUtc": "2026-11-27T18:34:31.387Z",
+  "equivalenceComparisons": 90,
+  "cpuSeries": 26,
+  "cpuSamplesMeasuredAtUtc": "2026-11-26T19:29:43.893Z",
+  "cpuBenchmarkRerun": false,
+  "samples": 234,
+  "pairedScenarios": 8,
+  "browserScenarios": 9,
+  "browserExecutedAtUtc": "2026-11-27T18:35:35.904Z",
+  "browserTarget": "RED expected; no application correction",
+  "realGoogleCalls": 0,
+  "googleWrites": 0,
+  "fullBuilds": 0,
+  "scriptHashes": {
+    "assemble.cjs": "e980e1d806e51dd545bcda9d3ceeeeb621b7836f24d33fa6c48a87219ace81e5",
+    "bases.cjs": "cd7e2458d83d630fc729cdde474ec76c1fd8a0b9525949004b3bdfe6c321781a",
+    "benchmark.cjs": "770ad259d21be4f4bdbf957211b4b9ccbb21efb13b87e6b3a97f53e0568ffa08",
+    "browser-precise.cjs": "638e9416e03e452fe54187f2bc02aa875ada1a1a2e3e804b05fa54004840e6e8",
+    "browser.cjs": "2f261332b0ef3eba9681a5a32771d448315c3045987a67235d89ac5640686deb",
+    "checks.cjs": "85440a065b495958675ee783fe8ad327b4197fc55c70812399cac5b2234814ff",
+    "count-work.cjs": "2de78451f1c5d70a52fd22b3e4ec2afd9b8ed0dc4abfd4301dc7a181d3be0a16",
+    "documents.cjs": "5afefa50a110dc2ca9564704a31f51212b478e69e8ed6f0891b272030b0ce5de",
+    "finish.cjs": "b66da41b956b6efe0ddace4c6166196d48f45eb01ec3af408de22f55c71664f8",
+    "fixtures.cjs": "56194f94fc6bc414c48d0cad379ed43c6970aa18c572510ac2d4808cc9fd95d1",
+    "loader.cjs": "1d8c8ac48b19a53c0578ff28625dca57e886db43e68ff309f55b52c7d8a9109a",
+    "revalidate.cjs": "e9691f3c31b98ed8fe9ac9a5915a4262ad8ed0d214cbf759334f2ca980fbc3ab",
+    "services.cjs": "2cd8281739176a9ecc318827c4504f83d223a7c14f992f2ecac34615ee6b8630"
+  },
+  "sourceSnapshotUtc": "2026-11-26T09:49:11.106Z",
+  "currentSourceRevalidation": {
+    "checkedAtUtc": "2026-11-27T18:34:26.930Z",
+    "sourceCaptureUtc": "2026-11-27T18:32:36.474Z",
+    "sourceAndReferencesUnchanged": true,
+    "differences": [],
+    "bases": {
+      "FEBACO": {
+        "path": "C:\\Projets\\SNDS-RDC\\data\\monosport\\febaco-managment",
+        "branch": "main",
+        "sha": "47f8f00e74e4401cc1e41a275d87dbdf76f46966",
+        "localChanges": 186,
+        "protectedFiles": 351
+      },
+      "FEVOCO": {
+        "path": "C:\\Projets\\SNDS-RDC\\data\\monosport\\fevoco-managment",
+        "branch": "feature/competitions-fevoco",
+        "sha": "2c437e30b21faf793f018b1084b1eaf644e9341f",
+        "localChanges": 3,
+        "protectedFiles": 507
+      },
+      "COC": {
+        "path": "C:\\Projets\\SNDS-RDC\\data\\multisport\\coc-managment",
+        "branch": "design/coc-febaco-visual-20261019",
+        "sha": "710528f9bb2914110ccef68addc26c797f52d292",
+        "localChanges": 7,
+        "protectedFiles": 381
+      }
+    },
+    "historicalMeasurementUtc": "2026-11-26T19:29:43.893Z",
+    "historicalValidationUtc": "2026-11-26T19:53:05.653Z",
+    "reusedCpuSamples": 234,
+    "reusedCpuSeries": 26,
+    "documentsChecked": 37,
+    "diagnosticScriptsChecked": 10,
+    "newCpuBenchmarkExecuted": false,
+    "productionVersionVerified": false
+  },
+  "preservation": {
+    "utc": "2026-11-27T18:44:14.036Z",
+    "changes": [],
+    "unchanged": true
+  }
+}

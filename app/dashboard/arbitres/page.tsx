@@ -1,6 +1,9 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { actorAge as calcAge, actorNameCollator, actorSexLabel } from "@/lib/actor-presentation"
+import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
+import { Button } from "@/components/ui/button"
 import { Header } from "@/components/dashboard/header"
 import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
 import { StatusBadge } from "@/components/dashboard/status-badge"
@@ -17,31 +20,20 @@ function initials(prenom?: string, nom?: string): string {
   return v || "AR"
 }
 
-function calcAge(dateNaissance?: string): number | null {
-  if (!dateNaissance) return null
-  const d = new Date(dateNaissance)
-  if (Number.isNaN(d.getTime())) return null
-  const now = new Date()
-  let age = now.getFullYear() - d.getFullYear()
-  const m = now.getMonth() - d.getMonth()
-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1
-  return age >= 0 ? age : null
-}
+
 
 const columns: Column<Arbitre>[] = [
   {
-    key: "id",
-    header: "ID",
+    key: "licenceDisplay",
+    header: "Licence",
     className: "w-[11%] whitespace-normal break-all font-mono text-sm",
-    render: (item) => <span className="block whitespace-normal break-all leading-snug">{item.id || "-"}</span>,
+    render: (item) => <span className="block whitespace-normal break-all leading-snug" title={item.licenceAmbiguous ? "Plusieurs licences valides : vérification administrative nécessaire." : undefined}>{item.licenceAmbiguous ? "À vérifier" : item.licenceDisplay || ""}</span>,
   },
   {
     key: "nomComplet",
     header: "Nom complet",
     className: "w-[26%] whitespace-normal font-medium",
-    render: (item) => {
-      const age = calcAge(item.dateNaissance)
-      return (
+    render: (item) => (
         <div className="flex items-center gap-3">
           <Avatar className="size-10 shrink-0">
             <AvatarImage src={item.avatarUrl || undefined} alt={item.nomComplet || `${item.prenom} ${item.nom}`} />
@@ -51,12 +43,20 @@ const columns: Column<Arbitre>[] = [
             <span className="block whitespace-normal break-words leading-snug">
               {item.nomComplet || `${item.prenom} ${item.nom}`}
             </span>
-            <span className="block text-xs text-muted-foreground">
-              {age !== null ? `${age} ans` : "-"} / {item.sexe || "-"}
-            </span>
           </div>
         </div>
-      )
+      ),
+  },
+  {
+    key: "sexe",
+    header: "Sexe / âge",
+    className: "w-[8%] text-center",
+    render: (item) => {
+      const age = calcAge(item.dateNaissance)
+      return <div className="flex flex-col items-center leading-tight">
+        <span className="text-sm font-semibold">{item.sexe || "-"}</span>
+        <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{age !== null ? `${age} ans` : "-"}</span>
+      </div>
     },
   },
   {
@@ -87,20 +87,22 @@ const columns: Column<Arbitre>[] = [
 
 export default function ArbitresPage() {
   const [arbitres, setArbitres] = useState<Arbitre[]>([])
+  const [revision, setRevision] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
 
   useEffect(() => {
     let canceled = false
+    const controller = new AbortController()
     ;(async () => {
       try {
-        const res = await fetch("/api/arbitres", { cache: "no-store" })
+        setLoading(true); setError("")
+        const res = await fetch("/api/arbitres", { cache: "no-store", signal: controller.signal })
         const json = await res.json()
+        if (!res.ok) throw new Error(json.error || "Lecture impossible.")
         if (!canceled) {
           const normalize = (value: unknown) => String(value ?? "").trim()
-          const normalizeSexe = (value: unknown) => {
-            const v = normalize(value).toLowerCase()
-            if (v === "f" || v.startsWith("f")) return "F"
-            return "M"
-          }
+          const normalizeSexe = actorSexLabel
 
           const raw = Array.isArray(json?.arbitres) ? (json.arbitres as Arbitre[]) : []
           setArbitres(
@@ -111,35 +113,39 @@ export default function ArbitresPage() {
             }))
           )
         }
-      } catch {
-        if (!canceled) setArbitres([])
-      }
+      } catch (cause) {
+        if (!canceled) { setArbitres([]); setError(cause instanceof Error ? cause.message : "Lecture impossible.") }
+      } finally { if (!canceled) setLoading(false) }
     })()
 
     return () => {
       canceled = true
+      controller.abort()
     }
-  }, [])
+  }, [revision])
 
   const filters: Filter[] = useMemo(() => {
     return [
       {
         key: "sexe",
         label: "Sexe",
+        allLabel: "Tous les sexes",
         options: [
-          { value: "M", label: "M" },
-          { value: "F", label: "F" },
+          { value: "M", label: "Masculin" },
+          { value: "F", label: "Féminin" },
         ],
       },
       {
         key: "grade",
         label: "Grade",
-        options: getFilterOptions(arbitres, "grade"),
+        allLabel: "Tous les grades",
+        options: getFilterOptions(arbitres, "grade").sort((a,b) => a.label.localeCompare(b.label, "fr")),
       },
       {
         key: "statut",
         label: "Statut",
-        options: getFilterOptions(arbitres, "statut"),
+        allLabel: "Tous les statuts",
+        options: getFilterOptions(arbitres, "statut").map(option => ({ ...option, label: option.value === "ACTIF" ? "Actif" : option.value === "INACTIF" ? "Inactif" : option.label })),
       },
     ]
   }, [arbitres])
@@ -148,18 +154,23 @@ export default function ArbitresPage() {
     <div className="flex flex-col">
       <Header title="Arbitres" subtitle="Liste des arbitres affilies a la FEBACO" />
 
-      <div className="flex-1 p-6">
-        <div className="mb-4 flex justify-end"><ActorEditor kind="arbitres" onSaved={(actor) => setArbitres(current => [actor as unknown as Arbitre, ...current].sort((a,b)=>String(a.nomComplet??"").localeCompare(String(b.nomComplet??""),"fr",{sensitivity:"base"})))} /></div>
-        <DataTable
+      <div className="min-w-0 flex-1 p-4 sm:p-6">
+        {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des arbitres et des licences…</p> : null}
+        {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
+        <div className="mb-4 flex justify-end"><ActorEditor kind="arbitres" onSaved={() => setRevision(value => value + 1)} /></div>
+        <div hidden={loading||!!error}><DataTable
           data={arbitres}
+          showFilterLabels
+          renderMobileCard={item => <ActorMobileCard actor={item} kind="arbitres" />}
           columns={columns}
           filters={filters}
           tableClassName="table-fixed"
-          actionsClassName="w-[14%]"
-          searchPlaceholder="Rechercher un arbitre..."
+          actionsClassName="w-[6%]"
+          searchPlaceholder="Rechercher par licence, nom…"
+          searchableKeys={["licenceDisplay", "nomComplet", "sexe", "grade", "idNational", "idFiba", "statut"]}
           detailHref={(item) => `/dashboard/arbitres/${encodeURIComponent(item.id || item.__key || "")}`}
           idKey="__key"
-        />
+        /></div>
       </div>
     </div>
   )

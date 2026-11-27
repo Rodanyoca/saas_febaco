@@ -25,7 +25,7 @@ test("l'année de création doit contenir quatre chiffres lorsqu'elle est fourni
 test("le formulaire, l'API et la fiche utilisent les en-têtes réels de LIGUES", async () => {
   const manager = await readFile("components/dashboard/territorial-manager.tsx", "utf8")
   const api = await readFile("app/api/ligues/route.ts", "utf8")
-  const detail = await readFile("app/dashboard/ligues/[id]/page.tsx", "utf8")
+  const detail = await readFile("components/dashboard/territorial-profile-view.tsx", "utf8")
   assert.match(manager, /key: "année_creation"/)
   assert.match(manager, /key: "date_affiliation_ligue"/)
   assert.match(api, /anneeCreation/)

@@ -1,0 +1,34 @@
+{
+  "utc": "2026-11-27T19:13:28.588Z",
+  "lotSources": [
+    "lib/licences.ts::athleteLicenceClubSummary"
+  ],
+  "L1Unchanged": true,
+  "L2OutsideSummaryUnchanged": true,
+  "otherApplicationSourcesUnchanged": true,
+  "changesComparedToStudy": [
+    {
+      "repo": "FEBACO",
+      "file": "app/dashboard/athletes/page.tsx"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "components/dashboard/affiliations-panel.tsx"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "lib/affiliations.ts"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "lib/licences.ts"
+    },
+    {
+      "repo": "FEBACO",
+      "file": "lib/resume-refresh.ts"
+    }
+  ],
+  "sourceSha256": "b5fb1bedaba63ba41f13eff95d07b444ae7777b186254e4ac5957b66a55372b6",
+  "samplesPerCampaign": 108,
+  "initialCampaignPreserved": true
+}

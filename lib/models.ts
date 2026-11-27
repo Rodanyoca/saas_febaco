@@ -35,6 +35,8 @@ export interface Entente {
 }
 
 export interface Club {
+  ententePseudo?: string
+  dateCreation?: string
   id: string
   villeId?: string
   ville?: string
@@ -85,6 +87,8 @@ export interface Equipe {
 }
 
 export interface Athlete {
+  observations?: string
+  observation?: string
   licenceNumero?: string
   licenceDisplay?: string
   licenceState?: "ACTIVE" | "MISSING" | "INACTIVE" | "AMBIGUOUS"
@@ -121,6 +125,8 @@ export interface Athlete {
 }
 
 export interface AthleteLicence {
+  valid?: boolean
+  validity?: string
   __key?: string
   id: string
   athleteId?: string
@@ -358,6 +364,10 @@ export type EquipeNationaleCompetition = CompetitionEquipeNationale
 export type EquipeNationaleResultat = ResultatEquipeNationale
 
 export interface Coach {
+  licenceNumero?: string
+  licenceDisplay?: string
+  licenceAmbiguous?: boolean
+  observations?: string
   __key?: string
   id: string
   clubId?: string
@@ -408,6 +418,12 @@ export interface CoachAffiliation {
 }
 
 export interface Arbitre {
+  licenceNumero?: string
+  licenceDisplay?: string
+  licenceAmbiguous?: boolean
+  observations?: string
+  lieuNaissance?: string
+  adresse?: string
   __key?: string
   id: string
   clubId?: string
@@ -437,6 +453,12 @@ export interface Arbitre {
 }
 
 export interface Officiel {
+  licenceNumero?: string
+  licenceDisplay?: string
+  licenceAmbiguous?: boolean
+  observations?: string
+  lieuNaissance?: string
+  adresse?: string
   __key?: string
   id: string
   idNational?: string
@@ -479,6 +501,13 @@ export interface OfficielMandat {
 }
 
 export interface Medecin {
+  licenceNumero?: string
+  licenceDisplay?: string
+  licenceAmbiguous?: boolean
+  nomComplet?: string
+  observations?: string
+  lieuNaissance?: string
+  adresse?: string
   __key?: string
   id: string
   idNational?: string

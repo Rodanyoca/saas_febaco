@@ -1,0 +1,6 @@
+components/dashboard/actor-editor.tsx
+app/api/acteurs/referentiels/route.ts
+tests/actor-detail-licences.test.ts
+lib/actor-reference-sheets.ts
+tests/actor-reference-api.test.ts
+scripts/verify-actor-reference-ui.cjs

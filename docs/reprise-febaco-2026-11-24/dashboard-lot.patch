@@ -1,0 +1,403 @@
+diff --git a/app/dashboard/page.tsx b/app/dashboard/page.tsx
+index 0e15100..856bb69 100644
+--- a/app/dashboard/page.tsx
++++ b/app/dashboard/page.tsx
+@@ -1,69 +1,71 @@
+ "use client"
+ 
+-import { useCallback, useEffect, useMemo, useState } from "react"
++import { useCallback, useEffect, useRef, useState } from "react"
+ import { Header } from "@/components/dashboard/header"
+ import { AnalyticsTable, DashboardSection, EmptyAnalyticsState, StatGrid, StatValue } from "@/components/dashboard/analytics"
+ import { Button } from "@/components/ui/button"
+-import { clean, countActors, percent, sexSummary, statusSummary, type DataRow } from "@/lib/dashboard/calculations"
++import type { DashboardSummary } from "@/lib/dashboard/summary"
+ 
+-import type { DashboardAffiliationSummary, DashboardLicenceSummary } from "@/lib/dashboard/affiliation-summary"
++const count = (value: number | null | undefined) => typeof value === "number" ? value.toLocaleString("fr-FR") : "—"
+ 
+-type DatasetKey = "ligues" | "ententes" | "clubs" | "equipes" | "athletes" | "coachs" | "arbitres" | "officiels" | "medecins" | "autres" | "affiliations" | "competitions" | "participants" | "competitionResults" | "nationalTeams" | "selections" | "nationalCompetitions" | "nationalResults" | "activities" | "documents" | "seasons"
+-type Datasets = Record<DatasetKey, DataRow[]>
+-const emptyDatasets = (): Datasets => ({ ligues: [], ententes: [], clubs: [], equipes: [], athletes: [], coachs: [], arbitres: [], officiels: [], medecins: [], autres: [], affiliations: [], competitions: [], participants: [], competitionResults: [], nationalTeams: [], selections: [], nationalCompetitions: [], nationalResults: [], activities: [], documents: [], seasons: [] })
+-const emptyAffiliationSummary: DashboardAffiliationSummary = { total: 0, active: 0, inactive: 0, unknown: 0, statuses: [] }
+-const emptyLicenceSummary: DashboardLicenceSummary = { total: 0, active: 0, expired: 0, families: [] }
+ export default function DashboardPage() {
+-  const [data, setData] = useState<Datasets>(emptyDatasets)
+-  const [affiliationSummary, setAffiliationSummary] = useState<DashboardAffiliationSummary>(emptyAffiliationSummary)
+-  const [licenceSummary, setLicenceSummary] = useState<DashboardLicenceSummary>(emptyLicenceSummary)
++  const [data, setData] = useState<DashboardSummary | null>(null)
+   const [loading, setLoading] = useState(true)
+-  const [errors, setErrors] = useState<string[]>([])
+-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+-
++  const [error, setError] = useState("")
++  const request = useRef<AbortController | null>(null)
+   const load = useCallback(async () => {
+-    setLoading(true)
++    if (request.current && !request.current.signal.aborted) return
++    const controller = new AbortController()
++    request.current = controller
++    setLoading(true); setError("")
++    const current = () => request.current === controller && !controller.signal.aborted
+     try {
+-      const response = await fetch("/api/dashboard", { cache: "no-store" }), payload = await response.json()
+-      if (!response.ok) throw new Error(payload?.error || "Lecture impossible")
+-      setData(Object.fromEntries(Object.keys(emptyDatasets()).map((key) => [key, Array.isArray(payload?.[key]) ? payload[key] : []])) as Datasets)
+-      setAffiliationSummary(payload.affiliationSummary ?? emptyAffiliationSummary)
+-      setLicenceSummary(payload.licenceSummary ?? emptyLicenceSummary)
+-      setErrors(Array.isArray(payload.errors) ? payload.errors : [])
+-      setUpdatedAt(new Date())
+-    } catch (error) { setErrors([error instanceof Error ? error.message : "Lecture impossible"]) }
+-    finally { setLoading(false) }
++      const response = await fetch("/api/dashboard?view=summary", { cache: "no-store", signal: controller.signal })
++      const payload = await response.json()
++      if (!response.ok || payload?.view !== "summary" || !payload.available || !payload.totals || !Array.isArray(payload.territorialRows) || !Array.isArray(payload.actorRows) || !Array.isArray(payload.errors) || typeof payload.refreshedAt !== "string" || Number.isNaN(Date.parse(payload.refreshedAt))) throw new Error("Synthèse indisponible")
++      if (current()) setData(payload)
++    } catch { if (current()) setError("Lecture du tableau de bord impossible. Réessayez.") }
++    finally { if (current()) { request.current = null; setLoading(false) } }
+   }, [])
++  useEffect(() => { void load(); return () => request.current?.abort() }, [load])
+ 
+-  useEffect(() => { void load() }, [load])
+-
+-  const actorBlocks = useMemo(() => [data.athletes, data.coachs, data.arbitres, data.officiels, data.medecins, data.autres], [data])
+-  const totalActors = countActors(actorBlocks)
+-  const totalStructures = data.ligues.length + data.ententes.length + data.clubs.length + data.equipes.length
+-
+-  const territorialRows = useMemo(() => ([
+-    ["Ligues", data.ligues], ["Ententes", data.ententes], ["Clubs", data.clubs], ["Équipes", data.equipes],
+-  ] as [string, DataRow[]][]).map(([label, rows]) => { const stats = statusSummary(rows); return { label, total: stats.total, active: stats.active, inactive: stats.inactive, unknown: stats.unknown, share: `${percent(stats.total, totalStructures)} %` } }), [data, totalStructures])
+-
+-  const actorRows = useMemo(() => ([
+-    ["Athlètes", data.athletes], ["Entraîneurs", data.coachs], ["Arbitres", data.arbitres], ["Officiels", data.officiels], ["Médecins", data.medecins], ["Autres acteurs", data.autres],
+-  ] as [string, DataRow[]][]).map(([label, rows]) => { const sex = sexSummary(rows); const status = statusSummary(rows); return { label, total: rows.length, men: sex.men, women: sex.women, active: status.active, inactive: status.inactive } }), [data])
+-
+-
+-
+-
+-
+-  return <div className="flex flex-col"><Header title="Tableau de bord" subtitle="Référentiel fédéral, structures, acteurs, compétitions et équipes nationales" />
+-    <main className="flex-1 space-y-8 p-4 md:p-6">
+-      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"><p className="text-sm text-muted-foreground">{updatedAt ? `Dernière actualisation : ${updatedAt.toLocaleString("fr-FR")}` : "Actualisation en cours"}</p><Button variant="outline" onClick={() => void load()} disabled={loading}>{loading ? "Actualisation..." : "Actualiser"}</Button></div>
+-      {errors.length ? <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-medium">Données partielles</p><p className="mt-1">{errors.length} source{errors.length > 1 ? "s" : ""} indisponible{errors.length > 1 ? "s" : ""}. Les autres données restent affichées.</p></div> : null}
+-      {loading && !updatedAt ? <EmptyAnalyticsState>Chargement des indicateurs du tableau de bord...</EmptyAnalyticsState> : <>
+-        <DashboardSection title="Synthèse générale"><StatGrid columns={3}><StatValue label="Structures territoriales" value={totalStructures.toLocaleString("fr-FR")} detail="Ligues, ententes, clubs et équipes enregistrés."/><StatValue label="Acteurs" value={totalActors.toLocaleString("fr-FR")} detail="Athlètes, entraîneurs, arbitres et autres acteurs."/><StatValue label="Affiliations" value={affiliationSummary.total.toLocaleString("fr-FR")} detail="Rattachements des acteurs aux structures sportives."/><StatValue label="Licences" value={licenceSummary.total.toLocaleString("fr-FR")} detail="Licences des athlètes et des autres acteurs."/><StatValue label="Compétitions" value="Bientôt disponible" detail="Compétitions enregistrées, toutes saisons confondues."/><StatValue label="Résultats des compétitions" value="Bientôt disponible" detail="Résultats enregistrés dans les compétitions."/><StatValue label="Résultats nationaux" value="Bientôt disponible" detail="Résultats des équipes nationales."/><StatValue label="Activités" value="Bientôt disponible" detail="Activités et événements enregistrés."/><StatValue label="Documents" value="Bientôt disponible" detail="Documents du référentiel fédéral."/></StatGrid></DashboardSection>
+-        <DashboardSection title="Référentiel territorial" description="État des structures enregistrées."><AnalyticsTable rows={territorialRows} columns={[{key:"label",label:"Niveau territorial"},{key:"total",label:"Total",align:"right"},{key:"active",label:"Actif",align:"right"},{key:"inactive",label:"Inactif",align:"right"},{key:"unknown",label:"Statut non renseigné",align:"right"},{key:"share",label:"Part du total",align:"right"}]}/></DashboardSection>
+-        <DashboardSection title="Référentiel des acteurs"><AnalyticsTable rows={actorRows} columns={[{key:"label",label:"Type d’acteur"},{key:"total",label:"Total",align:"right"},{key:"men",label:"Hommes",align:"right"},{key:"women",label:"Femmes",align:"right"},{key:"active",label:"Actifs",align:"right"},{key:"inactive",label:"Inactifs",align:"right"}]}/></DashboardSection>
+-        <DashboardSection title="Affiliations et licences" description="Répartition des licences par famille d’acteurs."><StatGrid><StatValue label="Affiliations" value={affiliationSummary.total}/><StatValue label="Licences" value={licenceSummary.total}/><StatValue label="Licences actives" value={licenceSummary.active}/><StatValue label="Licences expirées" value={licenceSummary.expired}/></StatGrid><AnalyticsTable rows={licenceSummary.families} columns={[{key:"label",label:"Famille"},{key:"total",label:"Licences",align:"right"},{key:"active",label:"Actives",align:"right"},{key:"expired",label:"Expirées",align:"right"}]}/></DashboardSection>
+-        <DashboardSection title="Compétitions et participations"><EmptyAnalyticsState>Bientôt disponible</EmptyAnalyticsState></DashboardSection>
++  const affiliations = data?.affiliationSummary, licences = data?.licenceSummary
++  return <div className="flex min-w-0 flex-col">
++    <Header title="Tableau de bord" subtitle="Référentiel fédéral, structures, acteurs, compétitions et administration" />
++    <main className="min-w-0 flex-1 space-y-8 p-4 md:p-6" aria-busy={loading}>
++      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
++        <p className="text-sm text-muted-foreground">{data ? <>Dernière actualisation : <time dateTime={data.refreshedAt} className="font-medium text-foreground">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "medium", timeZone: "Africa/Kinshasa" }).format(new Date(data.refreshedAt))}</time></> : loading ? "Actualisation en cours" : "Aucune actualisation confirmée"}</p>
++        <Button variant="outline" onClick={() => void load()} disabled={loading}>{loading ? "Actualisation…" : "Actualiser"}</Button>
++      </div>
++      {error ? <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm"><p>{error}</p>{data ? <p className="mt-1">Les dernières données chargées restent affichées.</p> : null}</div> : null}
++      {data?.errors.length ? <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm"><p className="font-medium">Données partielles</p><p className="mt-1">{data.errors.length} source{data.errors.length > 1 ? "s" : ""} indisponible{data.errors.length > 1 ? "s" : ""}. Les indicateurs concernés sont signalés.</p></div> : null}
++      {!data ? <EmptyAnalyticsState>{loading ? "Chargement des indicateurs du tableau de bord…" : "Les indicateurs sont momentanément indisponibles."}</EmptyAnalyticsState> : <>
++        <DashboardSection title="Synthèse générale"><StatGrid>
++          <StatValue label="Structures territoriales" value={count(data.totals.structures)} detail="Ligues, ententes, clubs et équipes" />
++          <StatValue label="Acteurs enregistrés" value={count(data.totals.actors)} detail="Toutes les familles d’acteurs" />
++          <StatValue label="Compétitions" value={0} />
++          <StatValue label="Licences" value={count(data.totals.licences)} />
++          <StatValue label="Affiliations" value={count(data.totals.affiliations)} detail={affiliations ? `${affiliations.active} actives · ${affiliations.inactive} inactives` : "Source momentanément indisponible"} />
++          <StatValue label="Résultats de compétitions" value={0} />
++          <StatValue label="Équipes nationales" value={0} />
++          <StatValue label="Résultats nationaux" value={0} />
++        </StatGrid></DashboardSection>
++        <DashboardSection title="Référentiel territorial" description="État des structures enregistrées dans FEBACO.">
++          {data.available.structure ? <AnalyticsTable rows={data.territorialRows} columns={[{key:"label",label:"Niveau territorial"},{key:"total",label:"Total",align:"right"},{key:"active",label:"Actif",align:"right"},{key:"inactive",label:"Inactif",align:"right"},{key:"unknown",label:"Statut non renseigné",align:"right"},{key:"share",label:"Part du total",align:"right"}]} /> : <EmptyAnalyticsState>Source territoriale momentanément indisponible.</EmptyAnalyticsState>}
++        </DashboardSection>
++        <DashboardSection title="Référentiel des acteurs">
++          {data.available.acteurs ? <AnalyticsTable rows={data.actorRows} columns={[{key:"label",label:"Type d’acteur"},{key:"total",label:"Total",align:"right"},{key:"men",label:"Hommes",align:"right"},{key:"women",label:"Femmes",align:"right"},{key:"active",label:"Actifs",align:"right"},{key:"inactive",label:"Autres statuts",align:"right"}]} /> : <EmptyAnalyticsState>Source des acteurs momentanément indisponible.</EmptyAnalyticsState>}
++        </DashboardSection>
++        <DashboardSection title="Affiliations">
++          {affiliations ? <AnalyticsTable rows={[{label:"Affiliations",total:affiliations.total,active:affiliations.active,inactive:affiliations.inactive}]} columns={[{key:"label",label:"Type"},{key:"total",label:"Total",align:"right"},{key:"active",label:"Actives",align:"right"},{key:"inactive",label:"Inactives",align:"right"}]} /> : <EmptyAnalyticsState>Source des affiliations momentanément indisponible.</EmptyAnalyticsState>}
++        </DashboardSection>
++        <DashboardSection title="Licences" description="Répartition par famille d’acteurs.">
++          {licences ? <AnalyticsTable rows={licences.families} columns={[{key:"label",label:"Famille"},{key:"total",label:"Licences",align:"right"},{key:"active",label:"Actives",align:"right"},{key:"expired",label:"Expirées",align:"right"}]} /> : <EmptyAnalyticsState>Source des licences momentanément indisponible.</EmptyAnalyticsState>}
++        </DashboardSection>
++        <DashboardSection title="Compétitions"><EmptyAnalyticsState>Bientôt disponible</EmptyAnalyticsState></DashboardSection>
+         <DashboardSection title="Équipes nationales"><EmptyAnalyticsState>Bientôt disponible</EmptyAnalyticsState></DashboardSection>
++        <DashboardSection title="Activités récentes"><EmptyAnalyticsState>Bientôt disponible</EmptyAnalyticsState></DashboardSection>
++        <DashboardSection title="Documents récents"><EmptyAnalyticsState>Bientôt disponible</EmptyAnalyticsState></DashboardSection>
+       </>}
+     </main>
+   </div>
+diff --git a/lib/dashboard/data.ts b/lib/dashboard/data.ts
+index c3d69c1..ff34b14 100644
+--- a/lib/dashboard/data.ts
++++ b/lib/dashboard/data.ts
+@@ -4,6 +4,7 @@ import { scopeFromSession, type AccessScope } from "@/lib/auth-scope"
+ import type { SessionUser } from "@/lib/auth-session"
+ import { readSheetRowsBatch, type SheetBlock, type SheetRow } from "@/lib/google-sheets"
+ import { summarizeDashboardAffiliations, summarizeDashboardLicences } from "@/lib/dashboard/affiliation-summary"
++import { buildDashboardSummary } from "@/lib/dashboard/summary"
+ 
+ type Batch = typeof readSheetRowsBatch
+ type Dependencies = { batch: Batch }
+@@ -55,13 +56,27 @@ function nationalData(core: Record<string, SheetRow[]>, refs: Record<string, She
+   return { nationalTeams: teams, selections, nationalCompetitions: engagements, nationalResults: results }
+ }
+ 
+-export async function loadDashboardData(deps: Dependencies = defaults, user?: SessionUser) {
++async function loadDashboardSources(deps: Dependencies, summary = false) {
+   const settled = await Promise.all(requests.map(async ({ block, sheets }) => {
+     if(unavailableDashboardBlocks.has(block))return {block,data:{} as Record<string,SheetRow[]>,error:""}
++    if(summary && block === "referentiel")sheets = ["STATUTS_AFFILIATION", "STATUT_LICENCE"]
+     try { return { block, data: await deps.batch({ block, sheets }), error: "" } }
+     catch { return { block, data: {} as Record<string, SheetRow[]>, error: `${block}: données indisponibles` } }
+   }))
+   const byBlock = Object.fromEntries(settled.map((item) => [item.block, item.data])) as Record<SheetBlock, Record<string, SheetRow[]>>
++  return { settled, byBlock }
++}
++
++export async function loadDashboardSummary(deps: Dependencies = defaults, user?: SessionUser) {
++  const { settled, byBlock } = await loadDashboardSources(deps, true)
++  const structure = scopedStructure(byBlock.structure, user ? scopeFromSession(user) : { role: "federal" })
++  const summary = buildDashboardSummary(byBlock, structure, new Set(settled.filter(item => item.error).map(item => item.block)))
++  if(!Object.values(summary.available).some(Boolean))throw new Error("Aucune source du tableau de bord n’est disponible.")
++  return summary
++}
++
++export async function loadDashboardData(deps: Dependencies = defaults, user?: SessionUser) {
++  const { settled, byBlock } = await loadDashboardSources(deps)
+   const structure = scopedStructure(byBlock.structure, user ? scopeFromSession(user) : { role: "federal" })
+   const actorKinds = Object.keys(actorConfig) as ActorKind[]
+   const actors = Object.fromEntries(actorKinds.map((kind) => [kind, (byBlock.acteurs[actorConfig[kind].sheet] ?? []).map((row) => normalizeActor(kind, row))])) as Record<ActorKind, Array<Record<string, string>>>
+diff --git a/app/api/dashboard/route.ts b/app/api/dashboard/route.ts
+index 1fe1ee5..fc0bca7 100644
+--- a/app/api/dashboard/route.ts
++++ b/app/api/dashboard/route.ts
+@@ -1,14 +1,14 @@
+ import { protectedRoute } from "@/lib/auth/guard"
+ import { NextResponse } from "next/server"
+ import { getSessionUser } from "@/lib/auth-session"
+-import { loadDashboardData } from "@/lib/dashboard/data"
++import { loadDashboardData, loadDashboardSummary } from "@/lib/dashboard/data"
+ 
+ export const dynamic = "force-dynamic"
+ 
+-async function GETHandler() {
++async function GETHandler(request: Request) {
+   const user = await getSessionUser()
+   if (!user) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
+-  try { return NextResponse.json(await loadDashboardData(undefined, user)) }
++  try { return NextResponse.json(await (new URL(request.url).searchParams.get("view") === "summary" ? loadDashboardSummary(undefined, user) : loadDashboardData(undefined, user))) }
+   catch (error) {
+     console.error("[dashboard] Lecture impossible", error)
+     return NextResponse.json({ error: "Lecture du tableau de bord impossible." }, { status: 503 })
+diff --git a/tests/dashboard-affiliations.test.ts b/tests/dashboard-affiliations.test.ts
+index ceee813..d841a68 100644
+--- a/tests/dashboard-affiliations.test.ts
++++ b/tests/dashboard-affiliations.test.ts
+@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
+ import test from "node:test"
+ import { readFile } from "node:fs/promises"
+ import { summarizeDashboardAffiliations, summarizeDashboardLicences } from "../lib/dashboard/affiliation-summary"
++import { loadDashboardSummary } from "../lib/dashboard/data"
+ 
+ test("compte toutes les affiliations actives et inactives au-delà de la première page", () => {
+   const rows = [
+@@ -26,10 +27,10 @@ test("le dashboard utilise le total global fourni avant pagination", async () =>
+     readFile("app/api/athlete-affiliations/route.ts", "utf8"),
+   ])
+   assert.match(route, /summary = summarizeDashboardAffiliations\(affiliations\)/)
+-  assert.match(dashboard, /value=\{affiliationSummary\.total\.toLocaleString/)
+   assert.doesNotMatch(dashboard, /label="Affiliations" value=\{data\.affiliations\.length/)
+-  assert.match(dashboard, /title="Affiliations et licences"/)
+-  assert.match(dashboard, /rows=\{licenceSummary\.families\}/)
++  const result = await loadDashboardSummary({batch: async ({block}: {block: string}) => block === "affiliations" ? {ATHLETE_AFFILIATIONS: Array.from({length: 145}, () => ({id_statut_affiliation:"SAF001"}))} : block === "referentiel" ? {STATUTS_AFFILIATION:[{id_statut_affiliation:"SAF001",nom_statut_affiliation:"ACTIVE"}]} : {}} as never)
++  assert.equal(result.totals.affiliations,145)
++  assert.equal(result.affiliationSummary?.active,145)
+ })
+ 
+ test("répartit les licences FEBACO par famille comme le dashboard FEVOCO", () => {
+diff --git a/tests/dashboard-data.test.ts b/tests/dashboard-data.test.ts
+index 0b0fe61..6724162 100644
+--- a/tests/dashboard-data.test.ts
++++ b/tests/dashboard-data.test.ts
+@@ -23,7 +23,7 @@ test("charge chaque classeur du dashboard au maximum une fois", async () => {
+ 
+ test("le navigateur charge le dashboard par une seule route agrégée", async () => {
+   const source = await readFile("app/dashboard/page.tsx", "utf8")
+-  assert.match(source, /fetch\("\/api\/dashboard"/)
++  assert.match(source, /fetch\("\/api\/dashboard\?view=summary"/)
+   assert.doesNotMatch(source, /mapWithConcurrency\(sources/)
+   assert.doesNotMatch(source, /fetch\("\/api\/equipes-nationales"/)
+ })
+diff --git a/lib/dashboard/summary.ts b/lib/dashboard/summary.ts
+new file mode 100644
+index 0000000..427d06d 100644
+--- /dev/null
++++ b/lib/dashboard/summary.ts
+@@ -0,0 +1,46 @@
++import { normalizeSexId, actorConfig, type ActorKind } from "@/lib/actors"
++import { percent, statusSummary } from "@/lib/dashboard/calculations"
++import { summarizeDashboardAffiliations, summarizeDashboardLicences } from "@/lib/dashboard/affiliation-summary"
++import { kinshasaCalendarDate } from "@/lib/auth/authorization"
++import type { SheetRow } from "@/lib/google-sheets"
++
++type TerritoryRow = { label: string; total: number; active: number; inactive: number; unknown: number; share: string }
++type ActorRow = { label: string; total: number; men: number; women: number; active: number; inactive: number }
++export type DashboardSummary = {
++  view: "summary"; refreshedAt: string
++  available: { structure: boolean; acteurs: boolean; affiliations: boolean; licences: boolean }
++  totals: { structures: number | null; actors: number | null; affiliations: number | null; licences: number | null }
++  territorialRows: TerritoryRow[]; actorRows: ActorRow[]
++  affiliationSummary: Pick<ReturnType<typeof summarizeDashboardAffiliations>, "total" | "active" | "inactive" | "unknown"> | null
++  licenceSummary: ReturnType<typeof summarizeDashboardLicences> | null
++  errors: string[]
++}
++const activeActorStatuses = new Set(["actif", "active", "en cours", "valide", "validée", "validee"])
++
++export function buildDashboardSummary(data: Record<string, Record<string, SheetRow[]>>, structure: Record<string, SheetRow[]>, failed: ReadonlySet<string>, now = new Date()): DashboardSummary {
++  const available = { structure: !failed.has("structure"), acteurs: !failed.has("acteurs"), affiliations: !failed.has("affiliations") && !failed.has("referentiel"), licences: !failed.has("licences") && !failed.has("referentiel") }
++  const territory = [["Ligues", "ligues"], ["Ententes", "ententes"], ["Clubs", "clubs"], ["Équipes", "equipes"]].map(([label, key]) => ({ label, rows: (structure[key] || []).filter(row => row.id && row.nom) }))
++  const totalStructures = territory.reduce((sum, group) => sum + group.rows.length, 0)
++  const territorialRows = available.structure ? territory.map(({ label, rows }) => { const stats = statusSummary(rows); return { label, ...stats, share: `${percent(stats.total, totalStructures)} %` } }) : []
++  const families: [ActorKind, string][] = [["athletes", "Athlètes"], ["coachs", "Entraîneurs"], ["arbitres", "Arbitres"], ["officiels", "Officiels"], ["medecins", "Médecins"], ["autres", "Autres acteurs"]]
++  const actorRows = available.acteurs ? families.map(([kind, label]) => {
++    let total = 0, men = 0, women = 0, active = 0
++    for (const row of data.acteurs?.[actorConfig[kind].sheet] || []) {
++      if (!row[actorConfig[kind].id]?.trim() || !row.nom_complet?.trim()) continue
++      total++
++      const sex = normalizeSexId(row.id_sexe)
++      if (sex === "SEX001") men++
++      if (sex === "SEX002") women++
++      if (activeActorStatuses.has(String(row.statut || "").trim().toLowerCase())) active++
++    }
++    return { label, total, men, women, active, inactive: total - active }
++  }) : []
++  const references = data.referentiel || {}
++  const affiliationStatuses = new Map((references.STATUTS_AFFILIATION || []).map(row => [row.id_statut_affiliation, row.nom_statut_affiliation]))
++  const affiliationRows = ["ATHLETE_AFFILIATIONS", "COACH_AFFILIATIONS", "MEDECINS_AFFILIATIONS", "OFFICIELS_AFFILIATIONS"].flatMap(sheet => data.affiliations?.[sheet] || []).map(row => ({ statut: affiliationStatuses.get(row.id_statut_affiliation) || row.id_statut_affiliation }))
++  const affiliationMetrics = available.affiliations ? summarizeDashboardAffiliations(affiliationRows) : null
++  const affiliationSummary = affiliationMetrics ? { total: affiliationMetrics.total, active: affiliationMetrics.active, inactive: affiliationMetrics.inactive, unknown: affiliationMetrics.unknown } : null
++  const licenceSummary = available.licences ? summarizeDashboardLicences(data.licences?.ATHLETE_LICENCES || [], data.licences?.ACTEURS_LICENCES || [], references.STATUT_LICENCE || [], kinshasaCalendarDate(now)) : null
++  const labels: Record<string, string> = { structure: "Structures territoriales", acteurs: "Acteurs", affiliations: "Affiliations", licences: "Licences", referentiel: "Référentiels" }
++  return { view: "summary", refreshedAt: now.toISOString(), available, totals: { structures: available.structure ? totalStructures : null, actors: available.acteurs ? actorRows.reduce((sum, row) => sum + row.total, 0) : null, affiliations: affiliationSummary?.total ?? null, licences: licenceSummary?.total ?? null }, territorialRows, actorRows, affiliationSummary, licenceSummary, errors: [...failed].map(block => `${labels[block] || "Source"} : données indisponibles`) }
++}
+diff --git a/tests/dashboard-summary.test.ts b/tests/dashboard-summary.test.ts
+new file mode 100644
+index 0000000..b81e66e 100644
+--- /dev/null
++++ b/tests/dashboard-summary.test.ts
+@@ -0,0 +1,75 @@
++import test from "node:test"
++import assert from "node:assert/strict"
++import { build } from "esbuild"
++import { createRequire } from "node:module"
++import { resolve } from "node:path"
++import { loadDashboardSummary } from "../lib/dashboard/data"
++import { buildScopeIndex } from "../lib/auth/territorial-scope"
++import { withDataScope, scopeReadRows } from "../lib/auth/data-context"
++import type { SheetRow } from "../lib/google-sheets"
++
++const records: Record<string, Record<string, SheetRow[]>> = {
++  structure: {LIGUES:[{id_ligue:"01",nom_ligue:"Ligue privée",statut:"ACTIF"}],ENTENTES:[{id_entente:"001",id_ligue:"01",nom_entente:"Entente privée",statut:"INACTIF"}],CLUBS:[{id_club:"C1",id_entente:"001",nom_club:"Club privé",statut:"ACTIF"}],EQUIPES:[{id_equipe:"T1",id_club:"C1",nom_equipe:"Équipe privée",statut:"INACTIF"}]},
++  acteurs: {ATHLETES:[{id_athlete:"0001",nom_complet:"Nom personnel confidentiel",id_sexe:"SEX002",statut:"ACTIF",email:"private@example.invalid",numero_passeport:"PASSPORT-PRIVATE"},{id_athlete:"0002",nom_complet:"Personne 2",id_sexe:"SEX099",statut:"INACTIF"},{id_athlete:"",nom_complet:"Ligne incomplète"}],AUTRES:[{id_autre_acteur:"A1",nom_complet:"Autre personne",id_sexe:"SEX001",statut:"ACTIF"}]},
++  affiliations:{ATHLETE_AFFILIATIONS:Array.from({length:125},()=>({id_athlete:"0001",id_equipe:"T1",id_statut_affiliation:"SAF001"})),OFFICIELS_AFFILIATIONS:[{id_statut_affiliation:"SAF002"}]},
++  licences:{ATHLETE_LICENCES:[{id_licence:"L1",id_athlete:"0001",numero_licence:"NUMBER-PRIVATE",id_statut_licence:"STL001"}],ACTEURS_LICENCES:[{id_licence:"L2",id_type_acteur:"TAC002",id_statut_licence:"STL001",date_fin_validite:"2000-01-01"}]},
++  referentiel:{STATUTS_AFFILIATION:[{id_statut_affiliation:"SAF001",nom_statut_affiliation:"ACTIVE"},{id_statut_affiliation:"SAF002",nom_statut_affiliation:"INACTIVE"}],STATUT_LICENCE:[{id_statut_licence:"STL001",nom_statut_licence:"ACTIVE"}]},
++}
++function fixture(failed: string[] = [], empty = false) {
++  const calls:{block:string;sheets:string[]}[]=[]
++  return {calls,deps:{batch:async({block,sheets}:{block:string;sheets:string[]})=>{calls.push({block,sheets});if(failed.includes(block))throw Error("PROVIDER_PRIVATE_ERROR");return empty?{}:records[block]||{}}} as never}
++}
++
++test("synthèse : modèle FEBACO, comptes globaux et réponse sans fiches personnelles", async()=>{
++  const f=fixture(),summary=await loadDashboardSummary(f.deps)
++  assert.deepEqual(summary.totals,{structures:4,actors:3,affiliations:126,licences:2})
++  assert.deepEqual(summary.territorialRows.map(row=>row.label),["Ligues","Ententes","Clubs","Équipes"])
++  assert.equal(summary.actorRows.length,6)
++  assert.deepEqual(summary.actorRows[0],{label:"Athlètes",total:2,men:0,women:1,active:1,inactive:1})
++  assert.equal(summary.actorRows.at(-1)?.total,1)
++  assert.equal(summary.affiliationSummary?.active,125)
++  assert.equal(summary.licenceSummary?.active,1);assert.equal(summary.licenceSummary?.expired,1)
++  assert.equal(f.calls.length,5);assert.equal(new Set(f.calls.map(call=>call.block)).size,5)
++  assert.deepEqual(f.calls.find(call=>call.block==="referentiel")?.sheets,["STATUTS_AFFILIATION","STATUT_LICENCE"])
++  const payload=JSON.stringify(summary)
++  for(const value of ["Nom personnel","private@example", "PASSPORT-PRIVATE", "NUMBER-PRIVATE", "Ligue privée", "0001"])assert.ok(!payload.includes(value),value)
++})
++
++test("source absente ≠ source vide ; dépendances des référentiels et erreur totale", async()=>{
++  const partial=await loadDashboardSummary(fixture(["acteurs"]).deps)
++  assert.equal(partial.totals.actors,null);assert.deepEqual(partial.actorRows,[]);assert.equal(partial.totals.structures,4)
++  assert.ok(!JSON.stringify(partial).includes("PROVIDER_PRIVATE_ERROR"))
++  const refs=await loadDashboardSummary(fixture(["referentiel"]).deps)
++  assert.equal(refs.affiliationSummary,null);assert.equal(refs.licenceSummary,null);assert.equal(refs.totals.actors,3)
++  const empty=await loadDashboardSummary(fixture([],true).deps)
++  assert.equal(empty.totals.actors,0);assert.equal(empty.totals.structures,0);assert.deepEqual(empty.errors,[])
++  await assert.rejects(()=>loadDashboardSummary(fixture(["structure","acteurs","affiliations","licences","referentiel"]).deps),/Aucune source/)
++})
++
++test("les lecteurs bornés conservent le périmètre territorial avant agrégation", async()=>{
++  const source=structuredClone(records)
++  source.structure.LIGUES.push({id_ligue:"02",nom_ligue:"Étrangère"});source.structure.ENTENTES.push({id_entente:"002",id_ligue:"02",nom_entente:"Étrangère"});source.structure.CLUBS.push({id_club:"C2",id_entente:"002",nom_club:"Étranger"});source.structure.EQUIPES.push({id_equipe:"T2",id_club:"C2",nom_equipe:"Étrangère"})
++  source.acteurs.ATHLETES.push({id_athlete:"FOREIGN",nom_complet:"Étranger",id_sexe:"SEX001",statut:"ACTIF"});source.affiliations.ATHLETE_AFFILIATIONS.push({id_athlete:"FOREIGN",id_equipe:"T2",id_statut_affiliation:"SAF001"})
++  const scope=buildScopeIndex({idLigue:"01"},{...source.structure,...source.affiliations})
++  const deps={batch:async({block}:{block:string})=>Object.fromEntries(Object.entries(source[block]||{}).map(([sheet,rows])=>[sheet,scopeReadRows(sheet,rows)]))}
++  const summary=await withDataScope(scope,()=>loadDashboardSummary(deps as never,{role:"ligue",ligueId:"01",email:"fixture@example.invalid"}))
++  assert.equal(summary.totals.structures,4);assert.equal(summary.actorRows[0].total,1)
++  assert.equal(summary.totals.affiliations,125)
++})
++
++test("API : session requise, vue agrégée explicite et contrat historique conservé", async()=>{
++  const state={user:{role:"federal"} as object|null,summary:0,legacy:0}
++  const virtual:Record<string,string>={
++    "@/lib/auth/guard":"export const protectedRoute=handler=>handler",
++    "@/lib/auth-session":"export async function getSessionUser(){return globalThis.__dashboardSummary.user}",
++    "@/lib/dashboard/data":"export async function loadDashboardSummary(){globalThis.__dashboardSummary.summary++;return {view:'summary'}};export async function loadDashboardData(){globalThis.__dashboardSummary.legacy++;return {legacy:true}}",
++  }
++  const compiled=await build({entryPoints:[resolve("app/api/dashboard/route.ts")],bundle:true,write:false,platform:"node",format:"cjs",packages:"external",plugins:[{name:"fixture",setup(b){b.onResolve({filter:/.*/},a=>a.path in virtual?{path:a.path,namespace:"fixture"}:undefined);b.onLoad({filter:/.*/,namespace:"fixture"},a=>({contents:virtual[a.path],loader:"js"}))}}]})
++  const globals=globalThis as typeof globalThis&{__dashboardSummary?:typeof state};globals.__dashboardSummary=state
++  try{const mod={exports:{} as {GET:(r:Request)=>Promise<Response>}};new Function("require","module","exports",compiled.outputFiles[0].text)(createRequire(resolve("package.json")),mod,mod.exports)
++    const request=(query="")=>new Request("https://febaco.invalid/api/dashboard"+query)
++    assert.deepEqual(await(await mod.exports.GET(request("?view=summary"))).json(),{view:"summary"})
++    assert.deepEqual(await(await mod.exports.GET(request())).json(),{legacy:true})
++    assert.deepEqual([state.summary,state.legacy],[1,1]);state.user=null;assert.equal((await mod.exports.GET(request("?view=summary"))).status,401);assert.deepEqual([state.summary,state.legacy],[1,1])
++  }finally{delete globals.__dashboardSummary}
++})
+diff --git a/scripts/verify-dashboard-ui.cjs b/scripts/verify-dashboard-ui.cjs
+new file mode 100644
+index 0000000..1eede8e 100644
+--- /dev/null
++++ b/scripts/verify-dashboard-ui.cjs
+@@ -0,0 +1,34 @@
++﻿const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict')
++const root=path.resolve(__dirname,'..'),reference=path.resolve(root,'../fevoco-managment')
++const {webpack}=require('next/dist/compiled/webpack/webpack'),{chromium}=require(path.join(reference,'node_modules/@playwright/test'))
++const out=path.join(root,'.next/cache/dashboard-ui'),evidence=path.join(root,'docs/reprise-febaco-2026-11-24/dashboard-preuves')
++async function bundle(name, sourceRoot, entry) {
++  const dir = path.join(out, name); await fs.mkdir(dir, { recursive: true })
++  await fs.writeFile(path.join(dir, 'loader.cjs'), `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=function(s){return ts.transpileModule(s,{fileName:this.resourcePath,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText}`)
++  await fs.writeFile(path.join(dir, 'navigation.ts'), `export const useRouter=()=>({push:(p:string)=>location.href=p,back:()=>history.back(),refresh(){}});export const useParams=()=>({id:'01'});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`)
++  await fs.writeFile(path.join(dir, 'link.tsx'), `import React from 'react';export default function Link(p:any){return <a {...p}/>} `)
++  await fs.writeFile(path.join(dir, 'image.tsx'), 'import React from "react";export default function Image({priority,fill,...p}:any){return <img {...p}/>}');await fs.writeFile(path.join(dir, 'entry.tsx'), entry)
++  await new Promise((resolve, reject) => {
++    const compiler = webpack({ mode: 'development', devtool: false, entry: path.join(dir, 'entry.tsx'), output: { path: dir, filename: 'bundle.js' }, resolve: { alias: { '@': sourceRoot, 'react': path.join(root, 'node_modules/react'), 'react-dom': path.join(root, 'node_modules/react-dom'), 'next/image': path.join(dir, 'image.tsx'), 'next/navigation': path.join(dir, 'navigation.ts'), 'next/link': path.join(dir, 'link.tsx') }, extensions: ['.tsx', '.ts', '.js'] }, module: { rules: [{ test: /\.tsx?$/, use: path.join(dir, 'loader.cjs') }] } })
++    compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || new Error(stats.toString({ all: false, errors: true }))) : resolve()))
++  })
++  return fs.readFile(path.join(dir, 'bundle.js'))
++}
++async function main(){
++  await fs.mkdir(evidence,{recursive:true})
++  const target=await bundle('target',root,`import React from 'react';import{createRoot}from'react-dom/client';import Page from '@/app/dashboard/page';createRoot(document.getElementById('root')!).render(<Page/>);`)
++  const ref=await bundle('reference',reference,`import React from'react';import{createRoot}from'react-dom/client';import{DashboardSection,StatGrid,StatValue}from'@/components/dashboard/analytics';createRoot(document.getElementById('root')!).render(<main className="p-4 md:p-6"><DashboardSection title="Synthèse générale"><StatGrid>{['Structures territoriales','Acteurs enregistrés','Compétitions','Licences','Affiliations','Résultats de compétitions','Équipes nationales','Résultats nationaux'].map(label=><StatValue key={label} label={label} value="12"/>)}</StatGrid></DashboardSection></main>);`)
++  const css=(await require('postcss')([require('@tailwindcss/postcss')({base:root})]).process(await fs.readFile(path.join(root,'app/globals.css'),'utf8'),{from:path.join(root,'app/globals.css')})).css
++  const font=await fs.readFile(path.join(root,'app/login/fonts/geist-latin.woff2'),'base64')
++  const payload={view:'summary',refreshedAt:'2026-11-25T12:00:00.000Z',available:{structure:true,acteurs:true,affiliations:true,licences:true},totals:{structures:4,actors:3,affiliations:126,licences:2},territorialRows:['Ligues','Ententes','Clubs','Équipes'].map(label=>({label,total:1,active:1,inactive:0,unknown:0,share:'25 %'})),actorRows:['Athlètes','Entraîneurs','Arbitres','Officiels','Médecins','Autres acteurs'].map(label=>({label,total:1,men:1,women:0,active:1,inactive:0})),affiliationSummary:{total:126,active:125,inactive:1,unknown:0},licenceSummary:{total:2,active:1,expired:1,families:[{label:'Athlètes',total:1,active:1,expired:0},{label:'Entraîneurs',total:1,active:0,expired:1}]},errors:[]}
++  const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url.endsWith('.js')?'text/javascript':'text/html; charset=utf-8');if(req.url.endsWith('.js'))return res.end(req.url==='/reference.js'?ref:target);res.end(`<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}@font-face{font-family:UiFixture;src:url(data:font/woff2;base64,${font})}body{--font-geist-sans:UiFixture;--font-sans:UiFixture;font-family:UiFixture,sans-serif}</style></head><body><div id="root"></div><script src="${req.url==='/reference'?'/reference.js':'/bundle.js'}"></script></body></html>`)})
++  await new Promise(resolve=>server.listen(3193,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true}),errors=[],results=[]
++  async function open(width=1440,referencePage=false){const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});page.on('pageerror',e=>errors.push(e.message));let calls=0,mode='ok',release;await page.route('**/api/**',async route=>{assert.equal(new URL(route.request().url()).pathname+new URL(route.request().url()).search,'/api/dashboard?view=summary');calls++;if(mode==='pending')await new Promise(resolve=>release=resolve);if(mode==='error')return route.fulfill({status:503,json:{error:'Indisponible'}});const body=structuredClone(payload);if(mode==='partial'){body.available.acteurs=false;body.totals.actors=null;body.actorRows=[];body.errors=['Acteurs : données indisponibles']}return route.fulfill({json:body})});return{page,get calls(){return calls},setMode(v){mode=v},release(){release?.()},async goto(){await page.goto('http://127.0.0.1:3193'+(referencePage?'/reference':'/'))}}}
++  try{
++    for(const width of [1440,768,390,320]){const f=await open(width);await f.goto();await f.page.getByRole('heading',{name:'Synthèse générale',exact:true}).waitFor();assert.equal(f.calls,1);assert.deepEqual(await f.page.locator('main h2').allTextContents(),['Synthèse générale','Référentiel territorial','Référentiel des acteurs','Affiliations','Licences','Compétitions','Équipes nationales','Activités récentes','Documents récents']);assert(await f.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await f.page.screenshot({path:path.join(evidence,`dashboard-${width}.png`),fullPage:true});await f.page.close();results.push('responsive-'+width);const r=await open(width,true);await r.goto();await r.page.getByRole('heading').waitFor();await r.page.screenshot({path:path.join(evidence,`reference-grille-${width}.png`),fullPage:true});await r.page.close()}
++    const f=await open();f.setMode('pending');await f.goto();await f.page.getByText('Chargement des indicateurs du tableau de bord…',{exact:true}).waitFor();assert(await f.page.getByRole('button',{name:'Actualisation…',exact:true}).isDisabled());assert.equal(await f.page.locator('main h2').count(),0);f.setMode('ok');f.release();await f.page.locator('time').waitFor();const time=await f.page.locator('time').getAttribute('datetime');f.setMode('error');await f.page.getByRole('button',{name:'Actualiser',exact:true}).focus();await f.page.keyboard.press('Enter');await f.page.getByRole('alert').waitFor();assert.equal(await f.page.locator('time').getAttribute('datetime'),time);assert.equal(await f.page.locator('main h2').count(),9);results.push('chargement-clavier-erreur-conservation');f.setMode('pending');await f.page.getByRole('button',{name:'Actualiser',exact:true}).evaluate(b=>{b.click();b.click()});await f.page.waitForTimeout(100);assert.equal(f.calls,3);f.setMode('partial');f.release();await f.page.getByRole('status').waitFor();await f.page.getByText('Source des acteurs momentanément indisponible.',{exact:true}).waitFor();await f.page.screenshot({path:path.join(evidence,'dashboard-partiel.png'),fullPage:true});results.push('requete-unique-source-partielle');await f.page.close()
++    const failed=await open();failed.setMode('error');await failed.goto();await failed.page.getByRole('alert').waitFor();assert.equal(await failed.page.locator('main h2').count(),0);failed.setMode('ok');await failed.page.getByRole('button',{name:'Actualiser',exact:true}).click();await failed.page.locator('time').waitFor();assert.equal(failed.calls,2);await failed.page.close();results.push('erreur-initiale-reprise');assert.deepEqual(errors,[]);await fs.writeFile(path.join(evidence,'resultats.json'),JSON.stringify({passed:results.length,results,errors,scope:'Page FEBACO réelle avec API simulée ; composants analytiques FEVOCO réels sur composition de synthèse isolée, pas sa page complète ni une session réelle.'},null,2));console.log(JSON.stringify({passed:results.length,errors}))
++  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
++}
++main().catch(e=>{console.error(e);process.exitCode=1})
++

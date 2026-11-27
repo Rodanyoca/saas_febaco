@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateLicenceId, getAthleteLicenceEligibility, listAthleteLicences, renewAthleteLicences, updateAthleteLicence, LicenceError } from "../lib/licences";
+import { athleteLicenceOptions, athleteLicenceClubSummary, generateLicenceId, getAthleteLicenceEligibility, listAthleteLicences, renewAthleteLicences, updateAthleteLicence, LicenceError } from "../lib/licences";
 import type { SheetRow } from "../lib/google-sheets";
 
 const base: Record<string, SheetRow[]> = {
@@ -21,8 +21,8 @@ const base: Record<string, SheetRow[]> = {
 };
 
 function fixture(overrides: Record<string, SheetRow[]> = {}) {
-  const sheets = { ...base, ...overrides }, batches: Array<Array<{ sheet: string; values: Record<string, string> }>> = [], upserts: unknown[] = [];
-  return { deps: { readRows: async ({ sheet }: { sheet: string }) => sheets[sheet] || [], appendRows: async ({ rows }: { rows: Array<{ sheet: string; values: Record<string, string> }> }) => { batches.push(rows); }, upsertRows: async (args: unknown) => { upserts.push(args); } } as never, batches, upserts };
+  const sheets = structuredClone({ ...base, ...overrides }), batches: Array<Array<{ sheet: string; values: Record<string, string> }>> = [], upserts: unknown[] = [];
+  return { deps: { readRows: async ({ sheet }: { sheet: string }) => sheets[sheet] || [], appendRows: async ({ rows }: { rows: Array<{ sheet: string; values: Record<string, string> }> }) => { batches.push(rows); }, upsertRows: async (args: any) => { if(args.rows.every((row:any)=>row.expected===null)){batches.push(args.rows); for(const row of args.rows)sheets.ATHLETE_LICENCES.push(row.values)}else upserts.push(args); } } as never, batches, upserts };
 }
 
 test("liste les licences enrichies et applique le scope territorial", async () => {
@@ -48,7 +48,7 @@ test("l'éligibilité équipe garde visibles les athlètes déjà licenciés", a
   assert.equal(result.candidates.find((item) => item.athleteId === "ATH-2")?.alreadyLicensed, false);
 });
 
-test("ATH19240 reste éligible dans chacune de ses deux équipes et conserve l'affiliation choisie", async () => {
+test("Seule l’affiliation active est admissible", async () => {
   const setup = fixture({
     ATHLETE_AFFILIATIONS: [
       { id_affiliation_athlete: "AFA-009231", id_athlete: "ATH19240", id_equipe: "EQ-1", date_debut: "2024-01-01", date_fin: "", id_statut_affiliation: "SAF001" },
@@ -59,11 +59,11 @@ test("ATH19240 reste éligible dans chacune de ses deux équipes et conserve l'a
   const first = await getAthleteLicenceEligibility({ mode: "EQUIPE", seasonId: "SAI006", teamId: "EQ-1" }, { role: "federal" }, setup.deps);
   const second = await getAthleteLicenceEligibility({ mode: "EQUIPE", seasonId: "SAI006", teamId: "EQ-2" }, { role: "federal" }, setup.deps);
   assert.deepEqual(first.candidates.map((item) => item.affiliationId), ["AFA-009231"]);
-  assert.deepEqual(second.candidates.map((item) => item.affiliationId), ["AFA-012277"]);
+  assert.deepEqual(second.candidates.map((item) => item.affiliationId), []);
 
-  const created = await renewAthleteLicences({ mode: "ATHLETE", id_saison: "SAI006", id_equipe: "EQ-2", id_affiliation_athlete: "AFA-012277", numero_licence: "19240", date_delivrance: "2026-09-13", id_statut_licence: "STL001" }, setup.deps, () => "BKB-LIC-2026-019240");
-  assert.equal(created[0].id_affiliation_athlete, "AFA-012277");
-  assert.deepEqual(setup.batches[0][0].values.id_affiliation_athlete, "AFA-012277");
+  const created = await renewAthleteLicences({ mode: "ATHLETE", id_saison: "SAI006", id_equipe: "EQ-1", id_affiliation_athlete: "AFA-009231", numero_licence: "19240", date_delivrance: "2026-09-13", id_statut_licence: "STL001" }, setup.deps, () => "BKB-LIC-2026-019240");
+  assert.equal(created[0].id_affiliation_athlete, "AFA-009231");
+  assert.deepEqual(setup.batches[0][0].values.id_affiliation_athlete, "AFA-009231");
 });
 
 test("renouvelle individuellement depuis une affiliation réelle", async () => {
@@ -79,7 +79,7 @@ test("refuse le doublon athlète et saison sans écriture", async () => {
   assert.equal(setup.batches.length, 0);
 });
 
-test("accepte une affiliation existante indépendamment de son statut et de ses dates", async () => {
+test("refuse une affiliation terminée, future ou expirée", async () => {
   for (const affiliation of [
     { ...base.ATHLETE_AFFILIATIONS[0], id_statut_affiliation: "SAF002" },
     { ...base.ATHLETE_AFFILIATIONS[0], date_debut: "2099-01-01" },
@@ -87,10 +87,9 @@ test("accepte une affiliation existante indépendamment de son statut et de ses 
   ]) {
     const setup = fixture({ ATHLETE_AFFILIATIONS: [affiliation] });
     const eligible = await getAthleteLicenceEligibility({ mode: "EQUIPE", seasonId: "SAI006", teamId: "EQ-1" }, { role: "federal" }, setup.deps);
-    assert.deepEqual(eligible.candidates.map((item) => item.affiliationId), ["AFA-1"]);
-    const created = await renewAthleteLicences({ mode: "ATHLETE", id_saison: "SAI006", id_equipe: "EQ-1", id_athlete: "ATH-1", id_affiliation_athlete: "AFA-1", numero_licence: "100", date_delivrance: "2026-09-13", id_statut_licence: "STL001" }, setup.deps, () => "X");
-    assert.equal(created[0].id_affiliation_athlete, "AFA-1");
-    assert.equal(setup.batches.length, 1);
+    assert.deepEqual(eligible.candidates.map((item) => item.affiliationId), []);
+    await assert.rejects(renewAthleteLicences({mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"100",date_delivrance:"2026-09-13"},setup.deps), (error: unknown)=>error instanceof LicenceError && error.code === "AFFILIATION_INACTIVE");
+    assert.equal(setup.batches.length,0);
   }
 });
 
@@ -100,8 +99,8 @@ test("distingue deux affiliations du même athlète dans la même équipe et ref
     { ...base.ATHLETE_AFFILIATIONS[0], id_affiliation_athlete: "AFA-NEW", date_debut: "2026-01-01" },
   ] });
   const eligible = await getAthleteLicenceEligibility({ mode: "EQUIPE", seasonId: "SAI006", teamId: "EQ-1" }, { role: "federal" }, setup.deps);
-  assert.deepEqual(eligible.candidates.map((item) => item.affiliationId), ["AFA-OLD", "AFA-NEW"]);
-  await assert.rejects(renewAthleteLicences({ mode: "EQUIPE", id_saison: "SAI006", id_equipe: "EQ-1", id_affiliations_athletes: ["AFA-OLD", "AFA-NEW"], date_delivrance: "2026-09-13" }, setup.deps), (error: unknown) => error instanceof LicenceError && error.code === "ATHLETE_DUPLIQUE");
+  assert.deepEqual(eligible.candidates.map((item) => item.affiliationId), ["AFA-NEW"]);
+  await assert.rejects(renewAthleteLicences({ mode: "EQUIPE", id_saison: "SAI006", id_equipe: "EQ-1", id_affiliations_athletes: ["AFA-OLD", "AFA-NEW"], date_delivrance: "2026-09-13" }, setup.deps), (error: unknown) => error instanceof LicenceError && error.code === "AFFILIATION_INACTIVE");
   assert.equal(setup.batches.length, 0);
 });
 
@@ -170,9 +169,9 @@ test("refuse les dates fictives de 1900", async () => {
 
 test("le PUT conserve les relations et ne modifie que les champs administratifs", async () => {
   const setup = fixture({ ATHLETE_LICENCES: [{ id_licence: "LIC-1", id_athlete: "ATH-1", id_saison: "SAI006", id_affiliation_athlete: "AFA-1", numero_licence: "100", id_statut_licence: "STL001" }] });
-  await updateAthleteLicence("LIC-1", { id_athlete: "ATH-3", numero_licence: "101", date_delivrance: "2026-09-13", id_statut_licence: "STL003", observations: "Suspendue" }, setup.deps);
+  await updateAthleteLicence("LIC-1", { id_athlete: "ATH-3", numero_licence: "100", date_delivrance: "2026-09-13", id_statut_licence: "STL003", observations: "Suspendue" }, setup.deps);
   const values = (setup.upserts[0] as { rows: Array<{ values: SheetRow }> }).rows[0].values;
-  assert.equal(values.id_licence, "LIC-1"); assert.equal(values.id_athlete, "ATH-1"); assert.equal(values.id_saison, "SAI006"); assert.equal(values.numero_licence, "101");
+  assert.equal(values.id_licence, "LIC-1"); assert.equal(values.id_athlete, "ATH-1"); assert.equal(values.id_saison, "SAI006"); assert.equal(values.numero_licence, "100");
 });
 
 test("calcule la synthèse sans doubler un athlète dans la même saison", async () => {
@@ -200,4 +199,42 @@ test("le renouvellement collectif reprend le numéro antérieur et conserve l'hi
   const created = await renewAthleteLicences({ mode: "EQUIPE", id_saison: "SAI006", id_equipe: "EQ-1", id_affiliations_athletes: ["AFA-1", "AFA-2"], date_delivrance: "2026-09-13", id_statut_licence: "STL001" }, setup.deps, ({ offset }) => `NEW-${offset}`);
   assert.deepEqual(created.map((row) => row.numero_licence), ["100", "200"]);
   assert.equal(setup.batches[0].length, 2);
+});
+
+test("une licence de la même saison sur une ancienne affiliation bloque la création", async()=>{
+ const setup=fixture({ATHLETE_LICENCES:[{id_licence:"OLD",id_athlete:"ATH-1",id_saison:"SAI006",id_affiliation_athlete:"AFA-OLD",numero_licence:"00100",id_statut_licence:"STL002"}]});
+ await assert.rejects(renewAthleteLicences({mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"00100",date_delivrance:"2026-09-13"},setup.deps), (e:unknown)=>e instanceof LicenceError&&e.code==="LICENCE_EXISTANTE");
+ assert.equal(setup.batches.length,0);
+});
+test("le numéro à vie est repris automatiquement, zéros compris, et ne peut être remplacé",async()=>{
+ const history={id_licence:"OLD",id_athlete:"ATH-1",id_saison:"SAI005",numero_licence:"00100"};
+ const setup=fixture({ATHLETE_LICENCES:[history]});
+ const body={mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",date_delivrance:"2026-09-13"};
+ await assert.rejects(renewAthleteLicences({...body,numero_licence:"100"},setup.deps), (e:unknown)=>e instanceof LicenceError&&e.code==="NUMERO_IMMUABLE");
+ assert.equal((await renewAthleteLicences(body,setup.deps))[0].numero_licence,"00100");
+ assert.equal(setup.batches[0][0].sheet,"ATHLETE_LICENCES");
+});
+test("un numéro partagé avec une autre identité et une date impossible sont refusés",async()=>{
+ const setup=fixture({ATHLETE_LICENCES:[{id_licence:"OTHER",id_athlete:"ATH-3",id_saison:"SAI005",numero_licence:"00100"}]});
+ const body={mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"00100",date_delivrance:"2026-09-13"};
+ await assert.rejects(renewAthleteLicences(body,setup.deps), (e:unknown)=>e instanceof LicenceError&&e.code==="NUMERO_PARTAGE");
+ await assert.rejects(renewAthleteLicences({...body,date_delivrance:"2026-02-30"},setup.deps), (e:unknown)=>e instanceof LicenceError&&!!e.fields.date_delivrance);
+ assert.equal(setup.batches.length,0);
+});
+test("deux soumissions concurrentes locales créent une seule ligne confirmée",async()=>{
+ const setup=fixture();const body={mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"00100",date_delivrance:"2026-09-13"};
+ const results=await Promise.allSettled([renewAthleteLicences(body,setup.deps),renewAthleteLicences(body,setup.deps)]);
+ assert.equal(results.filter(r=>r.status==="fulfilled").length,1);assert.equal(setup.batches.length,1);
+});
+test("une réponse d’écriture non confirmée ne produit pas de succès",async()=>{
+ const setup=fixture();const deps={...(setup.deps as any),upsertRows:async()=>{}};
+ await assert.rejects(renewAthleteLicences({mode:"ATHLETE",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",numero_licence:"00100",date_delivrance:"2026-09-13"},deps), (e:unknown)=>e instanceof LicenceError&&e.status===503);
+});
+test("validité effective, synthèse de clubs sans équipe et absence de données personnelles dans la projection",async()=>{
+ const setup=fixture({CLUBS:[...base.CLUBS,{id_club:"0003",nom_club:"Sans équipe",id_entente:"ENT-1"}],ATHLETE_AFFILIATIONS:[{...base.ATHLETE_AFFILIATIONS[0],id_statut_affiliation:"SAF002",date_fin:"2026-01-02"}],ATHLETE_LICENCES:[{id_licence:"L1",id_athlete:"ATH-1",id_saison:"SAI006",id_affiliation_athlete:"AFA-1",id_statut_licence:"STL001"}]});
+ const list=await listAthleteLicences({}, {role:"federal"},setup.deps);assert.equal(list.licences[0].valid,false);assert.equal(list.licences[0].statusId,"STL001");
+ const summary=await athleteLicenceClubSummary({role:"ligue",ligueId:"LIG-1"},setup.deps);assert.equal(summary.clubs.length,2);assert.equal(summary.summary[0].actives,0);assert.equal(summary.summary[0].nonActives,1);assert.equal(JSON.stringify(summary).includes("Alice"),false);
+});
+test("les options du formulaire lisent uniquement les deux référentiels nécessaires",async()=>{
+ const calls:string[]=[];await athleteLicenceOptions({...fixture().deps as any,readRows:async({sheet}:{sheet:string})=>{calls.push(sheet);return base[sheet]||[]}});assert.deepEqual(calls.sort(),["SAISON","STATUT_LICENCE"]);
 });

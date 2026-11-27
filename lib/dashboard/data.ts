@@ -1,8 +1,10 @@
+import { unavailableDashboardBlocks } from "@/lib/module-availability"
 import { actorConfig, normalizeActor, type ActorKind } from "@/lib/actors"
 import { scopeFromSession, type AccessScope } from "@/lib/auth-scope"
 import type { SessionUser } from "@/lib/auth-session"
 import { readSheetRowsBatch, type SheetBlock, type SheetRow } from "@/lib/google-sheets"
 import { summarizeDashboardAffiliations, summarizeDashboardLicences } from "@/lib/dashboard/affiliation-summary"
+import { buildDashboardSummary } from "@/lib/dashboard/summary"
 
 type Batch = typeof readSheetRowsBatch
 type Dependencies = { batch: Batch }
@@ -54,12 +56,27 @@ function nationalData(core: Record<string, SheetRow[]>, refs: Record<string, She
   return { nationalTeams: teams, selections, nationalCompetitions: engagements, nationalResults: results }
 }
 
-export async function loadDashboardData(deps: Dependencies = defaults, user?: SessionUser) {
+async function loadDashboardSources(deps: Dependencies, summary = false) {
   const settled = await Promise.all(requests.map(async ({ block, sheets }) => {
+    if(unavailableDashboardBlocks.has(block))return {block,data:{} as Record<string,SheetRow[]>,error:""}
+    if(summary && block === "referentiel")sheets = ["STATUTS_AFFILIATION", "STATUT_LICENCE"]
     try { return { block, data: await deps.batch({ block, sheets }), error: "" } }
     catch { return { block, data: {} as Record<string, SheetRow[]>, error: `${block}: données indisponibles` } }
   }))
   const byBlock = Object.fromEntries(settled.map((item) => [item.block, item.data])) as Record<SheetBlock, Record<string, SheetRow[]>>
+  return { settled, byBlock }
+}
+
+export async function loadDashboardSummary(deps: Dependencies = defaults, user?: SessionUser) {
+  const { settled, byBlock } = await loadDashboardSources(deps, true)
+  const structure = scopedStructure(byBlock.structure, user ? scopeFromSession(user) : { role: "federal" })
+  const summary = buildDashboardSummary(byBlock, structure, new Set(settled.filter(item => item.error).map(item => item.block)))
+  if(!Object.values(summary.available).some(Boolean))throw new Error("Aucune source du tableau de bord n’est disponible.")
+  return summary
+}
+
+export async function loadDashboardData(deps: Dependencies = defaults, user?: SessionUser) {
+  const { settled, byBlock } = await loadDashboardSources(deps)
   const structure = scopedStructure(byBlock.structure, user ? scopeFromSession(user) : { role: "federal" })
   const actorKinds = Object.keys(actorConfig) as ActorKind[]
   const actors = Object.fromEntries(actorKinds.map((kind) => [kind, (byBlock.acteurs[actorConfig[kind].sheet] ?? []).map((row) => normalizeActor(kind, row))])) as Record<ActorKind, Array<Record<string, string>>>

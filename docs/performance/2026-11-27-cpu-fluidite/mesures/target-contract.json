@@ -1,0 +1,11 @@
+{
+  "recordedUtc": "2026-11-27T18:44:17.130Z",
+  "command": "node docs/performance/2026-11-26-cpu-fluidite/scripts/browser.cjs --assert-direct",
+  "expectedCommandExitCodeInThisStudy": 1,
+  "reason": "REFRESH_DUPLIQUE",
+  "applicationFixApplied": false,
+  "expectedMaximumCompatibleRefreshes": 1,
+  "observedAdditionalAthleteGets": 2,
+  "directTargetSatisfied": false,
+  "observedInitialPrematureEmpty": false
+}

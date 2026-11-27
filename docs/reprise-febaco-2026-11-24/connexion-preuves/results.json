@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-24",
+  "referenceSha": "2c437e30b21faf793f018b1084b1eaf644e9341f",
+  "results": [
+    {
+      "case": "layout-desktop",
+      "passed": true
+    },
+    {
+      "case": "layout-tablet",
+      "passed": true
+    },
+    {
+      "case": "layout-mobile",
+      "passed": true
+    },
+    {
+      "case": "layout-small-mobile",
+      "passed": true
+    },
+    {
+      "case": "layout-short-desktop",
+      "passed": true
+    },
+    {
+      "case": "keyboard-focus-password-native-validation",
+      "passed": true
+    },
+    {
+      "case": "enter-double-submit-loading-and-simulated-errors",
+      "passed": true,
+      "simulatedRequests": 4
+    },
+    {
+      "case": "simulated-redirect-activation",
+      "passed": true
+    },
+    {
+      "case": "simulated-redirect-safe-next",
+      "passed": true
+    },
+    {
+      "case": "simulated-redirect-external-next",
+      "passed": true
+    },
+    {
+      "case": "simulated-redirect-untrusted-response",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "unexpectedApiRequests": [],
+  "authentication": "All POST responses intercepted. No real account/session or Google calls. Redirects use real component with mocked router. Reference is isolated real component with image/link shims and target global base CSS."
+}

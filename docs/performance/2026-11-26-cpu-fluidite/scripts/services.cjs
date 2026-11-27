@@ -1,0 +1,14 @@
+const {factory}=require('./loader.cjs');
+const blocked=()=>{throw Error('Unsimulated I/O forbidden')};
+function replaceOnce(source,before,after){if(!source.includes(before)||source.indexOf(before)!==source.lastIndexOf(before))throw Error('Prototype seam changed');return source.replace(before,after)}
+function services(data,prototype=false){const reads=[],writes=[];let scopeRows=(sheet,rows)=>rows;
+ const deps={readRows:async p=>{reads.push({sheet:p.sheet,range:p.range||'A:ZZ',fresh:!!p.fresh});return scopeRows(p.sheet,data[p.sheet]||[])},appendRows:blocked,writeRow:blocked,upsertRows:async p=>{for(const row of p.rows){if(row.sheet!=='ATHLETE_LICENCES'||row.expected!==null)throw Error('Only synthetic licence insertion permitted');(data[row.sheet]||=[]).push({...row.values});writes.push({sheet:row.sheet})}}};
+ const stub={readSheetRows:deps.readRows,readSheetRowsBatch:async p=>{reads.push({batch:true,sheets:p.sheets,fresh:!!p.fresh});return Object.fromEntries(p.sheets.map(sheet=>[sheet,scopeRows(sheet,data[sheet]||[])]))},invalidateSheetReadCache:blocked,appendSheetRowsAtomically:blocked,upsertSheetRowsAtomically:deps.upsertRows,writeSheetRowByHeaders:blocked,pickFirst:(row,keys)=>keys.map(k=>String(row[k]??'').trim()).find(Boolean)||''};
+ const transforms=prototype?{
+  'lib/licences':s=>replaceOnce(replaceOnce(s,'data.licences.map((row) => view(row, maps))','data.licences.filter(row => !filters.athleteId || clean(row.id_athlete) === filters.athleteId).map((row) => view(row, maps))'),'data.affiliations.filter(activeAffiliation)','data.affiliations.filter(row => query.mode === "ATHLETE" ? clean(row.id_athlete) === query.athleteId : clean(row.id_equipe) === query.teamId).filter(activeAffiliation)'),
+  'lib/affiliations':s=>replaceOnce(s,'return rows.map((row) => {','return rows.filter(row => !query.actorId || clean(row[config.actor]) === query.actorId).map((row) => {')
+ }:{};
+ const loader=factory({stubs:{'lib/google-sheets':stub,'lib/google-clients':{getSheetsReadClient:blocked,getSheetsWriteClient:blocked},'next/server':{NextResponse:{json:(value,init)=>new Response(JSON.stringify(value),init)}},'lib/auth/guard':{protectedRoute:handler=>handler},'lib/auth-session':{getSessionUser:async()=>({role:'federal'})},'app/api/_actor-write':{handleActorWrite:blocked}},transforms}),licences=loader.load('@/lib/licences'),actors=loader.load('@/lib/actors'),affiliations=loader.load('@/lib/affiliations'),scope=loader.load('@/lib/auth/territorial-scope'),api=loader.load('@/app/api/athletes/route');
+ return {loader,deps,reads,writes,licences,actors,affiliations,api,setScope(user){if(!user){scopeRows=(s,r)=>r;return}const index=scope.buildScopeIndex(user,data);scopeRows=(sheet,rows)=>scope.filterTerritorialRows(sheet,rows,index)},reset(){reads.length=0;writes.length=0}};
+}
+module.exports={services,replaceOnce};

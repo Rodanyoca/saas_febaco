@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { readFile } from "node:fs/promises"
 import { summarizeDashboardAffiliations, summarizeDashboardLicences } from "../lib/dashboard/affiliation-summary"
+import { loadDashboardSummary } from "../lib/dashboard/data"
 
 test("compte toutes les affiliations actives et inactives au-delà de la première page", () => {
   const rows = [
@@ -26,10 +27,10 @@ test("le dashboard utilise le total global fourni avant pagination", async () =>
     readFile("app/api/athlete-affiliations/route.ts", "utf8"),
   ])
   assert.match(route, /summary = summarizeDashboardAffiliations\(affiliations\)/)
-  assert.match(dashboard, /value=\{affiliationSummary\.total\.toLocaleString/)
   assert.doesNotMatch(dashboard, /label="Affiliations" value=\{data\.affiliations\.length/)
-  assert.match(dashboard, /title="Affiliations et licences"/)
-  assert.match(dashboard, /rows=\{licenceSummary\.families\}/)
+  const result = await loadDashboardSummary({batch: async ({block}: {block: string}) => block === "affiliations" ? {ATHLETE_AFFILIATIONS: Array.from({length: 145}, () => ({id_statut_affiliation:"SAF001"}))} : block === "referentiel" ? {STATUTS_AFFILIATION:[{id_statut_affiliation:"SAF001",nom_statut_affiliation:"ACTIVE"}]} : {}} as never)
+  assert.equal(result.totals.affiliations,145)
+  assert.equal(result.affiliationSummary?.active,145)
 })
 
 test("répartit les licences FEBACO par famille comme le dashboard FEVOCO", () => {

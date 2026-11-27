@@ -1,0 +1,28 @@
+ app/api/_territorial-read.ts                      |   15 +
+ app/api/ligues/route.ts                           |    2 
+ app/api/ligues/[id]/route.ts                      |    3 
+ app/api/ententes/route.ts                         |    2 
+ app/api/ententes/[id]/route.ts                    |   53 -----
+ app/api/clubs/route.ts                            |    6 -
+ app/api/clubs/[id]/route.ts                       |    3 
+ app/dashboard/ligues/[id]/page.tsx                |  235 ---------------------
+ app/dashboard/ententes/[id]/page.tsx              |   88 --------
+ app/dashboard/clubs/[id]/page.tsx                 |  163 ++++-----------
+ components/dashboard/data-table.tsx               |   45 +---
+ components/dashboard/territorial-manager.tsx      |  112 ++++++++--
+ components/dashboard/territorial-profile-view.tsx |   47 ++++
+ components/dashboard/structure-contacts.tsx       |   11 +
+ lib/data-table-view.ts                            |   14 +
+ lib/territorial-profile.ts                        |   91 ++++++++
+ lib/territorial.ts                                |   40 ++--
+ lib/territorial-client.ts                         |   14 +
+ tests/territorial-profile.test.ts                 |  102 +++++++++
+ tests/territorial-read-api.test.ts                |   37 +++
+ tests/entente-detail-compilation.test.ts          |    7 -
+ tests/entente-detail-ville.test.ts                |    8 -
+ tests/ligue-dates.test.ts                         |    2 
+ tests/ligue-detail-ville.test.ts                  |   10 -
+ tests/ligue-athlete-indicator.test.ts             |   23 +-
+ tests/team-name-refresh.test.ts                   |   23 +-
+ scripts/verify-territorial-ui.cjs                 |  172 +++++++++++++++
+ 27 files changed, 736 insertions(+), 592 deletions(-)

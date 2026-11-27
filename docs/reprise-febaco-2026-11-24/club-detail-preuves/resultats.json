@@ -1,0 +1,14 @@
+{
+  "passed": 7,
+  "results": [
+    "responsive-recherche-1440",
+    "responsive-recherche-768",
+    "responsive-recherche-390",
+    "viewer",
+    "partial",
+    "licences",
+    "erreur-reprise-clavier"
+  ],
+  "errors": [],
+  "scope": "Pages/composants réels FEBACO et FEVOCO, fixtures synthétiques ; toutes les API FEBACO interceptées, aucune mutation ni session réelle."
+}
