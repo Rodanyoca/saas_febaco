@@ -142,7 +142,7 @@ export default function LoginClient() {
             <Link href="/confidentialite">Politique de confidentialité</Link>
             <Link href="/conditions-utilisation">Conditions d’utilisation</Link>
           </nav>
-          <p className={styles.platformLabel}>Plateforme du référentiel sportif national</p>
+          <p className={styles.platformLabel}>Plateforme du standard national de données sportives congolais</p>
           <p className={styles.signature} aria-label="Design par DS Concept"><span>Design by</span><strong>DS Concept</strong></p>
         </div>
       </aside>

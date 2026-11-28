@@ -1,0 +1,53 @@
+{
+  "utc": "2026-11-28T22:13:35.984Z",
+  "fixtureOnly": true,
+  "results": [
+    {
+      "case": "desktop",
+      "passed": true,
+      "calls": 3,
+      "states": [
+        "loading",
+        "success",
+        "season-above-kpis",
+        "local-filters",
+        "pagination",
+        "page-size",
+        "search",
+        "empty",
+        "error"
+      ],
+      "horizontalOverflow": false,
+      "cardStyle": {
+        "padding": "16px",
+        "labelSize": "14px",
+        "valueSize": "24px",
+        "valueWeight": "700"
+      }
+    },
+    {
+      "case": "mobile",
+      "passed": true,
+      "calls": 3,
+      "states": [
+        "loading",
+        "success",
+        "season-above-kpis",
+        "local-filters",
+        "pagination",
+        "page-size",
+        "search",
+        "empty",
+        "error"
+      ],
+      "horizontalOverflow": false,
+      "cardStyle": {
+        "padding": "16px",
+        "labelSize": "14px",
+        "valueSize": "24px",
+        "valueWeight": "700"
+      }
+    }
+  ],
+  "errors": []
+}
