@@ -1,0 +1,42 @@
+{
+  "recordedUtc": "2026-11-27T23:07:26.091Z",
+  "baseSha": "f4fe125383d60af757809ddf93cd10bcb1375e4a",
+  "branch": "livraison/febaco-harmonisation-l1-l5-20261127",
+  "trackedChanges": [
+    ".env.example",
+    ".env.local.example",
+    "app/api/auth/login/route.ts",
+    "app/login/login-client.tsx",
+    "app/login/login.module.css",
+    "febaco-reference.code-workspace"
+  ],
+  "protectedFilesUnchanged": [
+    "lib/auth-session.ts",
+    "lib/auth/session-cookie.ts",
+    "lib/auth/password.ts",
+    "lib/auth/attempts.ts",
+    "lib/auth/guard.ts",
+    "lib/users/data.ts",
+    "lib/users/google-adapter.ts",
+    "lib/auth/directory-cache.ts",
+    "app/login/page.tsx",
+    "app/confidentialite/page.tsx",
+    "app/conditions-utilisation/page.tsx"
+  ],
+  "sourceHashes": {
+    "app/api/auth/login/route.ts": "96d930dbbd1378c4fd8339fd29259741c5d9435511e23e075bbfad62f072f249",
+    "app/login/login-client.tsx": "99f56868cdafe4ff1e653a2d5dcd0d8f9270015f4ee120ecfffdf834e82f609f",
+    "app/login/login.module.css": "ce7959c8282493f19031f8dd5b0766551cb61f2b1f93c7842736ff2e69b57a50",
+    "lib/auth/login-contract.ts": "4a87c1265d68c2422ef9c92583de45e7337a16e18c4b72a259c4e6bbb28bba75"
+  },
+  "browserScenarios": 16,
+  "build": {
+    "utc": "2026-11-27T23:03:41.0703824Z",
+    "exitCode": 0,
+    "command": "npm.cmd run build"
+  },
+  "commitsCreated": 0,
+  "pushes": 0,
+  "realLoginAttempts": 0,
+  "googleWrites": 0
+}

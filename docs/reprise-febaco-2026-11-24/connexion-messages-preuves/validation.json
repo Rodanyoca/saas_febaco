@@ -1,0 +1,96 @@
+{
+  "utc": "2026-11-27T23:00:49.119Z",
+  "results": [
+    {
+      "name": "validation-before-send",
+      "passed": true,
+      "loginCalls": 0
+    },
+    {
+      "name": "keyboard-and-password-toggle",
+      "passed": true,
+      "loginCalls": 0
+    },
+    {
+      "name": "credentials",
+      "passed": true,
+      "loginCalls": 2
+    },
+    {
+      "name": "network",
+      "passed": true,
+      "loginCalls": 1
+    },
+    {
+      "name": "service",
+      "passed": true,
+      "loginCalls": 1
+    },
+    {
+      "name": "origin",
+      "passed": true,
+      "loginCalls": 1
+    },
+    {
+      "name": "invalid-json",
+      "passed": true,
+      "loginCalls": 1
+    },
+    {
+      "name": "bad-success",
+      "passed": true,
+      "loginCalls": 1
+    },
+    {
+      "name": "rate",
+      "passed": true,
+      "loginCalls": 1
+    },
+    {
+      "name": "server-field-validation",
+      "passed": true,
+      "loginCalls": 1
+    },
+    {
+      "name": "success/dashboard/athletes",
+      "passed": true,
+      "loginCalls": 1,
+      "doubleSubmissionPrevented": true
+    },
+    {
+      "name": "activation/activation",
+      "passed": true,
+      "loginCalls": 1,
+      "doubleSubmissionPrevented": true
+    },
+    {
+      "name": "success/dashboard",
+      "passed": true,
+      "loginCalls": 1,
+      "doubleSubmissionPrevented": true
+    },
+    {
+      "name": "layout-desktop",
+      "passed": true,
+      "loginCalls": 0,
+      "fieldButtonGapPx": 20
+    },
+    {
+      "name": "layout-mobile",
+      "passed": true,
+      "loginCalls": 0,
+      "fieldButtonGapPx": 20
+    },
+    {
+      "name": "layout-small-mobile",
+      "passed": true,
+      "loginCalls": 0,
+      "fieldButtonGapPx": 20
+    }
+  ],
+  "pageErrors": [],
+  "unexpectedApiPaths": [],
+  "realLoginAttempts": 0,
+  "googleWrites": 0,
+  "environment": "real client/CSS, local HTTP fixture, mocked authentication, no Next session"
+}

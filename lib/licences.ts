@@ -93,10 +93,19 @@ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Depend
   const clubIds = new Set(clubs.map(club => club.id));
   const rows: Array<{ athleteId: string; seasonId: string; clubId: string; sexId: string; valid: boolean; saison: string; dateDelivrance: string }> = [];
   let unresolved = 0;
+  // Records, not holders or lifelong numbers. Aggregate only after authorisation.
+  const kpiSeasons = new Map<string, {seasonId:string;total:number;hommes:number;femmes:number;actives:number;nonActives:number}>();
   for (const licence of data.licences) {
     const affiliation = maps.affiliations.get(clean(licence.id_affiliation_athlete)) || {}, place = territory(affiliation, maps);
     if (!allowed(scope, place)) continue;
     const athleteId = clean(licence.id_athlete), seasonId = clean(licence.id_saison);
+    const kpi = kpiSeasons.get(seasonId) || {seasonId,total:0,hommes:0,femmes:0,actives:0,nonActives:0};
+    kpi.total++;
+    const sex = clean(maps.athletes.get(athleteId)?.id_sexe);
+    if (sex === "SEX001") kpi.hommes++;
+    if (sex === "SEX002") kpi.femmes++;
+    if (clean(licence.id_statut_licence) === "STL001") kpi.actives++; else kpi.nonActives++;
+    kpiSeasons.set(seasonId, kpi);
     rows.push({ athleteId, seasonId, clubId: place.clubId, sexId: clean(maps.athletes.get(athleteId)?.id_sexe), valid: activeAffiliation(affiliation, today) && clean(affiliation.id_athlete) === athleteId && clean(licence.id_statut_licence) === "STL001", saison: maps.seasons.get(seasonId) || seasonId, dateDelivrance: clean(licence.date_delivrance) });
     // Count unresolved licences before deduplication, as in the full reader.
     if (!clubIds.has(place.clubId)) unresolved++;
@@ -118,7 +127,8 @@ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Depend
     groups.set(key,group);
   }
   const seasons = [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true }));
-  return {clubs,seasons,summary:[...groups.values()],unresolved};
+  for (const seasonId of kpiSeasons.keys()) if (seasonId && !seasons.some(s => s.id === seasonId)) seasons.push({id:seasonId,label:`Saison non référencée (${seasonId})`});
+  return {clubs,seasons,summary:[...groups.values()],unresolved,kpiSeasons:[...kpiSeasons.values()]};
 }
 
 export async function getAthleteLicenceEligibility(query: EligibilityQuery, scope: AccessScope, deps: Dependencies = defaults) {

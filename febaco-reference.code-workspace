@@ -1,28 +1,47 @@
 {
 	"folders": [
 		{
+			"name": "febaco-reference",
 			"path": "."
 		},
 		{
+			"name": "coc-cible",
 			"path": "../coc-cible"
 		},
 		{
+			"name": "fevoco-cible",
 			"path": "../fevoco-cible"
 		},
 		{
+			"name": "cnac-cible",
 			"path": "../cnac-cible"
 		},
 		{
+			"name": "fehand-cible",
 			"path": "../fehand-cible"
 		},
 		{
+			"name": "feaco-cible",
 			"path": "../feaco-cible"
 		},
 		{
+			"name": "fekaco-cible",
 			"path": "../fekaco-cible"
 		},
 		{
+			"name": "fecot-cible",
 			"path": "../fecot-cible"
+		},
+		{
+			"name": "coc-website",
+			"path": "../coc-website"
+		},
+		{
+			"name": "fevoco-collecte",
+			"path": "../fevoco-collecte"
 		}
-	]
+	],
+	"settings": {
+		"git.ignoreLimitWarning": true
+	}
 }

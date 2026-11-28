@@ -1,0 +1,37 @@
+{
+  "utc": "2026-11-28T21:33:46.157Z",
+  "fixtureOnly": true,
+  "results": [
+    {
+      "case": "desktop",
+      "passed": true,
+      "calls": 3,
+      "states": [
+        "loading",
+        "success",
+        "local-filters",
+        "pagination",
+        "search",
+        "empty",
+        "error"
+      ],
+      "horizontalOverflow": false
+    },
+    {
+      "case": "mobile",
+      "passed": true,
+      "calls": 3,
+      "states": [
+        "loading",
+        "success",
+        "local-filters",
+        "pagination",
+        "search",
+        "empty",
+        "error"
+      ],
+      "horizontalOverflow": false
+    }
+  ],
+  "errors": []
+}
