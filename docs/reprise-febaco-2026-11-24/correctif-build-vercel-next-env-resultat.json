@@ -1,0 +1,6 @@
+﻿{
+    "utc":  "2026-11-28T21:50:40.2808568Z",
+    "exitCode":  0,
+    "command":  "corepack pnpm@10.28.0 run build",
+    "installation":  "existing local node_modules; frozen lockfile checked separately"
+}
