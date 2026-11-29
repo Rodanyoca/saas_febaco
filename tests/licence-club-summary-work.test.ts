@@ -42,3 +42,13 @@ test("synthèse : refus territorial et panne de source ne deviennent pas un succ
   assert.deepEqual(summary.clubs, []); assert.deepEqual(summary.summary, []); assert.equal(summary.unresolved, 0)
   await assert.rejects(athleteLicenceClubSummary({ role: "federal" }, { ...s.deps, readRows: async () => { throw Error("Synthetic outage") } }), /Synthetic outage/)
 })
+
+test("synthèse : pas de calcul de dates d'affiliation pour une licence au statut non actif", async () => {
+  const s=setup();let dateReads=0
+  Object.defineProperty(s.data.ATHLETE_AFFILIATIONS[0],"date_debut",{get(){dateReads++;return "2020-01-01"}})
+  s.data.ATHLETE_LICENCES.push({...s.data.ATHLETE_LICENCES[0],id_licence:"OLD",id_statut_licence:"STL002"})
+  s.data.ATHLETE_LICENCES.push({...s.data.ATHLETE_LICENCES[0],id_licence:"SUSPENDED",id_statut_licence:"STL003"})
+  const summary=await athleteLicenceClubSummary({role:"federal"},s.deps)
+  assert.equal(summary.kpiSeasons[0].total,3)
+  assert.equal(dateReads,1,"Seule la licence au statut actif nécessite la validité calendaire")
+})

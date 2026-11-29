@@ -1,0 +1,36 @@
+{
+  "utc": "2026-11-29T10:01:13.562Z",
+  "base": "8fce1a307f67b909e14296961a2128299b8f05eb",
+  "applicationFilesChanged": [
+    "lib/dashboard/affiliation-summary.ts",
+    "lib/licences.ts"
+  ],
+  "sourceHashes": [
+    {
+      "file": "lib/dashboard/affiliation-summary.ts",
+      "before": "e7be701eada3cb36039f3560c72db7934b74e8f9a7fde249ecf7707dabfb3595",
+      "after": "e66de66ba994d72c697b227bd78964b460e82248cb734c2fe8135c6145724bf1"
+    },
+    {
+      "file": "lib/licences.ts",
+      "before": "71e12520771c9b8b16dd92dd44e75a961181ac9c9066bd57a1ec75e9103bddc8",
+      "after": "472ac4d48015744b6a1a695757ddd75de4e66098c2ff7646aeea28eb1a2d110d"
+    }
+  ],
+  "protectedFilesUnchanged": [
+    "lib/athlete-sort.ts",
+    "app/dashboard/athletes/page.tsx",
+    "app/dashboard/licences/page.tsx",
+    "lib/google-sheets.ts",
+    "lib/auth/guard.ts",
+    "lib/auth-session.ts",
+    "lib/resume-refresh.ts"
+  ],
+  "uiUnchanged": true,
+  "dependenciesUnchanged": true,
+  "authAndCacheUnchanged": true,
+  "buildExitCode": 0,
+  "comparisons": 296,
+  "rawMeasuredSamples": 72,
+  "benchmarkNetwork": "closed adapters"
+}

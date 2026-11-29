@@ -1,0 +1,5 @@
+﻿{
+    "utc":  "2026-11-29T10:00:42.3645883Z",
+    "exitCode":  0,
+    "command":  "corepack pnpm@10.28.0 run build"
+}

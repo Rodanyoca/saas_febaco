@@ -1,0 +1,965 @@
+{
+  "utc": "2026-11-29T09:58:03.737Z",
+  "metadata": {
+    "node": "v24.16.0",
+    "icu": "78.3",
+    "os": "10.0.26200",
+    "cpuQuantisation": "Windows; batches of 4, per-call values reported",
+    "rounds": 9,
+    "warmups": 2,
+    "businessDay": "2026-11-26 fixed by shared source loader",
+    "generation": "outside timing",
+    "network": "closed in-memory adapters",
+    "concurrency": "one diagnostic, other user processes uncontrolled"
+  },
+  "comparisons": [
+    {
+      "variant": "empty",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "empty",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "empty",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "empty",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "duplicates",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "duplicates",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "duplicates",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "duplicates",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "orphans",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "orphans",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "orphans",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "orphans",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "unknown-sex",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "unknown-sex",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "unknown-sex",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "unknown-sex",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "missing-season",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "missing-season",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "missing-season",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "missing-season",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "invalid-dates",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "invalid-dates",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "invalid-dates",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "invalid-dates",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "wrong-owner",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "wrong-owner",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "wrong-owner",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "wrong-owner",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "inactive",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "inactive",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "inactive",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "inactive",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "missing-team",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "missing-team",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "missing-team",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "missing-team",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "unknown-status",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "unknown-status",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "unknown-status",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "variant": "unknown-status",
+      "scope": {
+        "role": "entente",
+        "ententeId": "OUTSIDE"
+      },
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "ATHLETE_LICENCES",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "ATHLETE_AFFILIATIONS",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "ATHLETES",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "EQUIPES",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "CLUBS",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "ENTENTES",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "LIGUES",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "SAISON",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "STATUT_LICENCE",
+      "equivalent": true
+    },
+    {
+      "sourceFailure": "SEXES",
+      "equivalent": true
+    },
+    {
+      "mode": "separate-affiliations",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "mode": "separate-affiliations",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "mode": "separate-affiliations",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    },
+    {
+      "mode": "same-active-affiliation",
+      "scope": {
+        "role": "federal"
+      },
+      "equivalent": true
+    },
+    {
+      "mode": "same-active-affiliation",
+      "scope": {
+        "role": "ligue",
+        "ligueId": "L1"
+      },
+      "equivalent": true
+    },
+    {
+      "mode": "same-active-affiliation",
+      "scope": {
+        "role": "entente",
+        "ententeId": "E1"
+      },
+      "equivalent": true
+    }
+  ],
+  "samples": [
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 0,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 406,
+      "batchElapsedMs": 422.6911,
+      "cpuMs": 101.5,
+      "elapsedMs": 105.672775,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 0,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 359,
+      "batchElapsedMs": 349.73770000000013,
+      "cpuMs": 89.75,
+      "elapsedMs": 87.43442500000003,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 1,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 327.7461000000003,
+      "cpuMs": 82,
+      "elapsedMs": 81.93652500000007,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 1,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 406,
+      "batchElapsedMs": 392.1383000000001,
+      "cpuMs": 101.5,
+      "elapsedMs": 98.03457500000002,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 2,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 391,
+      "batchElapsedMs": 401.90239999999994,
+      "cpuMs": 97.75,
+      "elapsedMs": 100.47559999999999,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 2,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 321.6999999999998,
+      "cpuMs": 82,
+      "elapsedMs": 80.42499999999995,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 3,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 313,
+      "batchElapsedMs": 315.21470000000045,
+      "cpuMs": 78.25,
+      "elapsedMs": 78.80367500000011,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 3,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 406,
+      "batchElapsedMs": 405.2555000000002,
+      "cpuMs": 101.5,
+      "elapsedMs": 101.31387500000005,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 4,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 406,
+      "batchElapsedMs": 403.3725000000004,
+      "cpuMs": 101.5,
+      "elapsedMs": 100.8431250000001,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 4,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 313,
+      "batchElapsedMs": 321.15059999999994,
+      "cpuMs": 78.25,
+      "elapsedMs": 80.28764999999999,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 5,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 320.96569999999974,
+      "cpuMs": 82,
+      "elapsedMs": 80.24142499999994,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 5,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 406,
+      "batchElapsedMs": 407.96120000000064,
+      "cpuMs": 101.5,
+      "elapsedMs": 101.99030000000016,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 6,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 390,
+      "batchElapsedMs": 394.6346999999996,
+      "cpuMs": 97.5,
+      "elapsedMs": 98.6586749999999,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 6,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 313,
+      "batchElapsedMs": 314.5014999999994,
+      "cpuMs": 78.25,
+      "elapsedMs": 78.62537499999985,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 7,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 332.77120000000014,
+      "cpuMs": 82,
+      "elapsedMs": 83.19280000000003,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 7,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 391,
+      "batchElapsedMs": 413.5637000000006,
+      "cpuMs": 97.75,
+      "elapsedMs": 103.39092500000015,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "round": 8,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 406,
+      "batchElapsedMs": 406.6813000000002,
+      "cpuMs": 101.5,
+      "elapsedMs": 101.67032500000005,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "round": 8,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 312,
+      "batchElapsedMs": 315.57390000000123,
+      "cpuMs": 78,
+      "elapsedMs": 78.89347500000031,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 0,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 422,
+      "batchElapsedMs": 374.3690999999999,
+      "cpuMs": 105.5,
+      "elapsedMs": 93.59227499999997,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 0,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 344,
+      "batchElapsedMs": 330.7476999999999,
+      "cpuMs": 86,
+      "elapsedMs": 82.68692499999997,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 1,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 327.0098999999991,
+      "cpuMs": 82,
+      "elapsedMs": 81.75247499999978,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 1,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 360,
+      "batchElapsedMs": 363.1227999999992,
+      "cpuMs": 90,
+      "elapsedMs": 90.7806999999998,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 2,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 359,
+      "batchElapsedMs": 356.006800000001,
+      "cpuMs": 89.75,
+      "elapsedMs": 89.00170000000026,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 2,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 312,
+      "batchElapsedMs": 320.8811000000005,
+      "cpuMs": 78,
+      "elapsedMs": 80.22027500000013,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 3,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 322.9303,
+      "cpuMs": 82,
+      "elapsedMs": 80.732575,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 3,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 375,
+      "batchElapsedMs": 375.90819999999985,
+      "cpuMs": 93.75,
+      "elapsedMs": 93.97704999999996,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 4,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 375,
+      "batchElapsedMs": 379.6319999999996,
+      "cpuMs": 93.75,
+      "elapsedMs": 94.9079999999999,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 4,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 328.21259999999893,
+      "cpuMs": 82,
+      "elapsedMs": 82.05314999999973,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 5,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 323.54419999999845,
+      "cpuMs": 82,
+      "elapsedMs": 80.88604999999961,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 5,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 360,
+      "batchElapsedMs": 355.97000000000116,
+      "cpuMs": 90,
+      "elapsedMs": 88.99250000000029,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 6,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 343,
+      "batchElapsedMs": 363.670900000001,
+      "cpuMs": 85.75,
+      "elapsedMs": 90.91772500000025,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 6,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 328,
+      "batchElapsedMs": 326.71219999999994,
+      "cpuMs": 82,
+      "elapsedMs": 81.67804999999998,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 7,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 313,
+      "batchElapsedMs": 326.8704999999991,
+      "cpuMs": 78.25,
+      "elapsedMs": 81.71762499999977,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 7,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 375,
+      "batchElapsedMs": 368.9914000000008,
+      "cpuMs": 93.75,
+      "elapsedMs": 92.2478500000002,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "round": 8,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 360,
+      "batchElapsedMs": 371.112000000001,
+      "cpuMs": 90,
+      "elapsedMs": 92.77800000000025,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "round": 8,
+      "iterations": 4,
+      "records": 24576,
+      "batchCpuMs": 343,
+      "batchElapsedMs": 336.72929999999906,
+      "cpuMs": 85.75,
+      "elapsedMs": 84.18232499999976,
+      "logicalReads": 10,
+      "externalCalls": 0,
+      "jsonBytes": 7672
+    }
+  ],
+  "results": [
+    {
+      "mode": "separate-affiliations",
+      "variant": "before",
+      "cpuMedian": 101.5,
+      "elapsedMedian": 101.31387500000005,
+      "jsonBytes": 7672,
+      "cpuQ1": 97.75,
+      "cpuQ3": 101.5,
+      "elapsedQ1": 100.47559999999999,
+      "elapsedQ3": 101.99030000000016
+    },
+    {
+      "mode": "separate-affiliations",
+      "variant": "implemented",
+      "cpuMedian": 82,
+      "elapsedMedian": 80.28764999999999,
+      "jsonBytes": 7672,
+      "cpuQ1": 78.25,
+      "cpuQ3": 82,
+      "elapsedQ1": 78.89347500000031,
+      "elapsedQ3": 81.93652500000007
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "before",
+      "cpuMedian": 90,
+      "elapsedMedian": 92.2478500000002,
+      "jsonBytes": 7672,
+      "cpuQ1": 90,
+      "cpuQ3": 93.75,
+      "elapsedQ1": 90.7806999999998,
+      "elapsedQ3": 93.59227499999997
+    },
+    {
+      "mode": "same-active-affiliation",
+      "variant": "implemented",
+      "cpuMedian": 82,
+      "elapsedMedian": 81.71762499999977,
+      "jsonBytes": 7672,
+      "cpuQ1": 82,
+      "cpuQ3": 82,
+      "elapsedQ1": 80.88604999999961,
+      "elapsedQ3": 82.05314999999973
+    }
+  ]
+}

@@ -106,7 +106,7 @@ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Depend
     if (sex === "SEX002") kpi.femmes++;
     if (clean(licence.id_statut_licence) === "STL001") kpi.actives++; else kpi.nonActives++;
     kpiSeasons.set(seasonId, kpi);
-    rows.push({ athleteId, seasonId, clubId: place.clubId, sexId: clean(maps.athletes.get(athleteId)?.id_sexe), valid: activeAffiliation(affiliation, today) && clean(affiliation.id_athlete) === athleteId && clean(licence.id_statut_licence) === "STL001", saison: maps.seasons.get(seasonId) || seasonId, dateDelivrance: clean(licence.date_delivrance) });
+    rows.push({ athleteId, seasonId, clubId: place.clubId, sexId: clean(maps.athletes.get(athleteId)?.id_sexe), valid: clean(licence.id_statut_licence) === "STL001" && clean(affiliation.id_athlete) === athleteId && activeAffiliation(affiliation, today), saison: maps.seasons.get(seasonId) || seasonId, dateDelivrance: clean(licence.date_delivrance) });
     // Count unresolved licences before deduplication, as in the full reader.
     if (!clubIds.has(place.clubId)) unresolved++;
   }
