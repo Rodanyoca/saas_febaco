@@ -1,0 +1,82 @@
+{
+  "utc": "2026-11-29T10:48:34.746Z",
+  "server": "real local production build",
+  "authenticated": false,
+  "results": [
+    {
+      "case": "anonymous-GET/confidentialite",
+      "passed": true
+    },
+    {
+      "case": "anonymous-HEAD/confidentialite",
+      "passed": true
+    },
+    {
+      "case": "anonymous-GET/conditions-utilisation",
+      "passed": true
+    },
+    {
+      "case": "anonymous-HEAD/conditions-utilisation",
+      "passed": true
+    },
+    {
+      "case": "desktop/confidentialite",
+      "passed": true,
+      "anonymous": true,
+      "noOverflow": true,
+      "noAudienceScript": true,
+      "keyboardFocus": true
+    },
+    {
+      "case": "desktop/conditions-utilisation",
+      "passed": true,
+      "anonymous": true,
+      "noOverflow": true,
+      "noAudienceScript": true,
+      "keyboardFocus": true
+    },
+    {
+      "case": "mobile/confidentialite",
+      "passed": true,
+      "anonymous": true,
+      "noOverflow": true,
+      "noAudienceScript": true,
+      "keyboardFocus": true
+    },
+    {
+      "case": "mobile/conditions-utilisation",
+      "passed": true,
+      "anonymous": true,
+      "noOverflow": true,
+      "noAudienceScript": true,
+      "keyboardFocus": true
+    },
+    {
+      "case": "small-mobile/confidentialite",
+      "passed": true,
+      "anonymous": true,
+      "noOverflow": true,
+      "noAudienceScript": true,
+      "keyboardFocus": true
+    },
+    {
+      "case": "small-mobile/conditions-utilisation",
+      "passed": true,
+      "anonymous": true,
+      "noOverflow": true,
+      "noAudienceScript": true,
+      "keyboardFocus": true
+    },
+    {
+      "case": "login-link/confidentialite",
+      "passed": true
+    },
+    {
+      "case": "login-link/conditions-utilisation",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "unexpectedRequests": [],
+  "scope": "public legal pages and login links; no form submission, no real business operation"
+}

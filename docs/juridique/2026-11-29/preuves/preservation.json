@@ -1,0 +1,58 @@
+{
+  "utc": "2026-11-29T10:53:08.124Z",
+  "base": "3ee3d3670503350441238f21fdfe98e9fa8a538c",
+  "modifiedTrackedApplicationFiles": [
+    "app/conditions-utilisation/page.tsx",
+    "app/confidentialite/page.tsx",
+    "app/layout.tsx"
+  ],
+  "newApplicationFiles": [
+    "lib/legal-content.ts",
+    "components/legal/legal-page.tsx",
+    "components/site-analytics.tsx"
+  ],
+  "protectedFilesUnchanged": [
+    "app/login/login-client.tsx",
+    "app/login/login.module.css",
+    "proxy.ts",
+    "app/globals.css",
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "lib/auth-session.ts",
+    "lib/auth/guard.ts",
+    "lib/google-sheets.ts",
+    "lib/dashboard/affiliation-summary.ts",
+    "lib/licences.ts"
+  ],
+  "publicPagesGeneratedStatically": true,
+  "buildExitCode": 0,
+  "browserChecks": 12,
+  "sourceHashes": [
+    {
+      "file": "app/conditions-utilisation/page.tsx",
+      "sha256": "d220c4d735c735e239fe3cff55bb74a5adf6330371ddc9d1119000d8d79a0dcd"
+    },
+    {
+      "file": "app/confidentialite/page.tsx",
+      "sha256": "66b99485f41368f8f2dc63bd201cf0d2801c377fda152406d80c85e6c0795913"
+    },
+    {
+      "file": "app/layout.tsx",
+      "sha256": "72e2c8a0fff3519724d653309b8c4fa6dba5c25680fdf2c363261cd2b8563901"
+    },
+    {
+      "file": "lib/legal-content.ts",
+      "sha256": "f2a82f320f4b95d49edd74b2f2fddde048f0cedfbd5b2f9ff914eab7515a9c31"
+    },
+    {
+      "file": "components/legal/legal-page.tsx",
+      "sha256": "cc413af6dbd03d0b0488fccf95aad9eaab401e7b11ccc966a6217bca5745f0f3"
+    },
+    {
+      "file": "components/site-analytics.tsx",
+      "sha256": "908d523ffad83e50adbc4e3c7b3296e134fd27a0062e1622e220f067b67c2226"
+    }
+  ],
+  "published": false
+}
