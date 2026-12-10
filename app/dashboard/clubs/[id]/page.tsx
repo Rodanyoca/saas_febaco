@@ -53,12 +53,22 @@ export default function ClubDetailPage() {
       <Card><CardContent className="flex items-center gap-4 p-5"><Avatar className="size-20 shrink-0 rounded-xl border bg-background shadow-sm"><AvatarImage src={club.logoUrl || undefined} alt={`Logo de ${club.nom}`} className="object-contain p-2" /><AvatarFallback className="rounded-xl text-lg font-semibold">{club.nom.trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase() || "CL"}</AvatarFallback></Avatar><div className="min-w-0"><h2 className="truncate text-xl font-semibold">{club.nom}</h2><p className="mt-1 font-mono text-sm text-muted-foreground">{club.id}</p></div></CardContent></Card>
       <div className="grid gap-6 lg:grid-cols-2">
         <DetailCard title="Informations générales" icon={Shield} fields={[
-          { label: "ID Club", value: club.id }, { label: "Nom du club", value: club.nom }, { label: "Ligue", value: club.ligue }, { label: "Entente", value: club.ententePseudo || club.entente }, { label: "Ville", value: club.ville }, { label: "Statut", value: club.statut }, { label: "Observation", value: club.observation },
+          { label: "ID Club", value: club.id }, { label: "Nom du club", value: club.nom }, { label: "Ligue", value: club.ligue }, { label: "Entente", value: club.ententePseudo || club.entente }, { label: "Ville", value: club.ville }, { label: "Statut", value: club.statut },
         ]} />
         <DetailCard title="Affiliation" icon={CalendarDays} fields={[
           { label: "Catégorie", value: club.categorie }, { label: "Sexe", value: club.version }, { label: "Date de création", value: club.dateCreation }, { label: "Date d’affiliation", value: club.dateAffiliation },
         ]} />
       </div>
+      <Card className="gap-0 py-3">
+        <CardContent className="px-4">
+          <dl className="flex items-start gap-4 text-sm">
+            <dt className="shrink-0 font-medium">Observations</dt>
+            <dd className="min-w-0 flex-1 whitespace-pre-line break-words text-muted-foreground" title={club.observation || undefined}>
+              {club.observation || "Non renseigné"}
+            </dd>
+          </dl>
+        </CardContent>
+      </Card>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile icon={Users} label="Acteurs rattachés" value={metric(actors?.kpis.total)} detail="Familles disposant d’affiliations FEBACO" />
         <StatTile icon={Users} label="Athlètes" value={metric(actors?.kpis.athletes)} />
