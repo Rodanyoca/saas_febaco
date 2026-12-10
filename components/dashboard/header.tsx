@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { formatDatesInText } from "@/lib/date-format"
+import { clearActorListCache } from "@/lib/actor-list-cache"
 
 interface HeaderProps {
   title: string
@@ -17,6 +18,7 @@ export function Header({ title, subtitle }: HeaderProps) {
     try {
       await fetch("/api/auth/logout", { method: "POST" })
     } finally {
+      clearActorListCache()
       router.push("/login")
     }
   }

@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Header } from "@/components/dashboard/header"
 import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
 import { StatusBadge } from "@/components/dashboard/status-badge"
-import { ActorEditor } from "@/components/dashboard/actor-editor"
+import { ActorEditor, type ActorRecord } from "@/components/dashboard/actor-editor"
 import { Medecin, getFilterOptions } from "@/lib/models"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { clearActorListCache, readActorListCache, writeActorListCache } from "@/lib/actor-list-cache"
+import { useActorEditAccess } from "@/hooks/use-actor-edit-access"
 
 function initials(prenom?: string, nom?: string): string {
   const p = String(prenom ?? "").trim()
@@ -97,10 +99,20 @@ export default function MedecinsPage() {
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const canEdit = useActorEditAccess()
 
   useEffect(() => {
     let canceled = false
     const controller = new AbortController()
+    const cacheKey = "/api/medecins"
+    if (revision > 0) clearActorListCache(cacheKey)
+    const cached = revision === 0 ? readActorListCache<Medecin[]>(cacheKey) : undefined
+    if (cached) {
+      setMedecins(cached)
+      setError("")
+      setLoading(false)
+      return () => controller.abort()
+    }
     ;(async () => {
       try {
         setLoading(true); setError("")
@@ -109,13 +121,13 @@ export default function MedecinsPage() {
         if (!res.ok) throw new Error(json.error || "Lecture impossible.")
         if (!canceled) {
           const raw = Array.isArray(json?.medecins) ? (json.medecins as Medecin[]) : []
-          setMedecins(
-            raw.map((medecin) => ({
+          const cleaned = raw.map((medecin) => ({
               ...medecin,
               sexe: actorSexLabel(medecin.sexe),
               statut: String(medecin.statut ?? "").trim(),
             }))
-          )
+          setMedecins(cleaned)
+          writeActorListCache(cacheKey, cleaned)
         }
       } catch (cause) {
         if (!canceled) { setMedecins([]); setError(cause instanceof Error ? cause.message : "Lecture impossible.") }
@@ -164,11 +176,11 @@ export default function MedecinsPage() {
       <div className="min-w-0 flex-1 p-4 sm:p-6">
         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des médecins et des licences…</p> : null}
         {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
-        <div className="mb-4 flex justify-end"><ActorEditor kind="medecins" onSaved={() => setRevision(value => value + 1)} /></div>
+        <div className="mb-4 flex justify-end"><ActorEditor kind="medecins" canEdit={canEdit} onSaved={() => setRevision(value => value + 1)} /></div>
         <div hidden={loading||!!error}><DataTable
           data={medecins}
           showFilterLabels
-          renderMobileCard={item => <ActorMobileCard actor={item} kind="medecins" />}
+          renderMobileCard={item => <ActorMobileCard actor={item} kind="medecins" editAction={<ActorEditor kind="medecins" canEdit={canEdit} actor={item as unknown as ActorRecord} iconOnly onSaved={() => setRevision(value => value + 1)} />} />}
           columns={columns}
           filters={filters}
           tableClassName="table-fixed"
@@ -177,6 +189,7 @@ export default function MedecinsPage() {
           searchableKeys={["licenceDisplay", "nomComplet", "specialite", "sexe", "idNational", "idFiba", "statut"]}
           detailHref={(item) => `/dashboard/medecins/${encodeURIComponent(item.id)}`}
           idKey="__key"
+          renderActions={item => <ActorEditor kind="medecins" canEdit={canEdit} actor={item as unknown as ActorRecord} iconOnly onSaved={() => setRevision(value => value + 1)} />}
         /></div>
       </div>
     </div>

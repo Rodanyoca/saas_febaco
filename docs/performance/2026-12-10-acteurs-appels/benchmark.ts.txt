@@ -1,0 +1,29 @@
+﻿import assert from 'node:assert/strict'
+import {writeFile} from 'node:fs/promises'
+import {listActorLicenses as before} from './actor-history-before'
+import {listActorLicenseHistory as after} from '../lib/actor-licences'
+async function main(){
+ const results=[]
+ for(const size of [4096,16384]){
+  const family=[['TAC002','COACHS','id_coach'],['TAC003','OFFICIELS','id_officiel'],['TAC004','ARBITRES','id_arbitre'],['TAC005','MEDECINS','id_medecin']]
+  const data:Record<string,any[]>={ACTEURS_LICENCES:[],TYPES_ACTEURS:family.map(([id])=>({id_type_acteur:id,nom_type_acteur:id})),CYCLES_LICENCES:[{id_cycle_licence:'CYC001',nom_cycle_licence:'SPORTIF'}],STATUT_LICENCE:[{id_statut_licence:'STL001',nom_statut_licence:'ACTIVE'}]}
+  for(const [type,sheet,key] of family)data[sheet]=Array.from({length:size/16},(_,i)=>({[key]:String(i).padStart(5,'0'),nom_complet:`Fixture ${type} ${i}`}))
+  for(let i=0;i<size;i++){const [type]=family[i%4];data.ACTEURS_LICENCES.push({id_licence:`L${i}`,id_type_acteur:type,id_acteur:String(Math.floor(i/16)).padStart(5,'0'),id_cycle_licence:'CYC001',numero_licence:`000${i}`,id_statut_licence:'STL001',date_delivrance:'2026-01-01',date_debut_validite:'2026-01-01',date_fin_validite:'2026-12-31'})}
+  let reads=0;const deps={readRows:async({sheet}:any)=>{reads++;return data[sheet]||[]},appendRows:async()=>{throw Error('no writes')},upsertRows:async()=>{throw Error('no writes')}} as never
+  const old=async()=>{const p=await before({typeId:'TAC002',search:'00001'},deps,'2026-12-10');return p.licenses.filter(x=>x.typeId==='TAC002'&&x.actorId==='00001')}
+  const next=async()=>(await after('TAC002','00001',deps,'2026-12-10')).licenses
+  reads=0;const a=await old(),oldReads=reads;reads=0;const b=await next(),newReads=reads;assert.deepEqual(b,a)
+  for(let i=0;i<3;i++){await old();await next()}
+  const samples:{before:number[];after:number[]}={before:[],after:[]},wall:{before:number[];after:number[]}={before:[],after:[]}
+  for(let pair=0;pair<7;pair++)for(const key of (pair%2?['after','before']:['before','after']) as ('before'|'after')[]){
+   const fn=key==='before'?old:next,batch=20,cpu=process.cpuUsage(),start=performance.now()
+   for(let i=0;i<batch;i++)await fn()
+   const usage=process.cpuUsage(cpu);samples[key].push((usage.user+usage.system)/1000/batch);wall[key].push((performance.now()-start)/batch)
+  }
+  const median=(v:number[])=>[...v].sort((a,b)=>a-b)[Math.floor(v.length/2)]
+  results.push({size,oldReads,newReads,matchedLicences:b.length,equal:true,cpuMs:{before:median(samples.before),after:median(samples.after)},wallMs:{before:median(wall.before),after:median(wall.after)},samples,wall})
+ }
+ await writeFile('.tmp/actor-history-cpu.json',JSON.stringify({scope:'Synthetic in-memory services. Excludes auth, Google I/O, parsing, browser and production traffic. 3 warmups, 7 alternating pairs, batches of 20.',results},null,2))
+ console.log(JSON.stringify(results.map(({samples,wall,...r})=>r),null,2))
+}
+main()

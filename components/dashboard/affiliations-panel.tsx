@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { createResumeRefresh } from "@/lib/resume-refresh"
 import { Eye, Loader2, Pencil, Plus, RefreshCw } from "lucide-react"
 import { StatusBadge } from "@/components/dashboard/status-badge"
 import { Button } from "@/components/ui/button"
@@ -31,9 +30,7 @@ export function AffiliationsPanel({ kind, actorId, onRead, deferReferences = fal
   const [values, setValues] = useState<Item>(() => blank(kind)), [errors, setErrors] = useState<Item>({}), [saving, setSaving] = useState(false)
   const loadController = useRef<AbortController | null>(null), refsController = useRef<AbortController | null>(null)
   const [refsLoading,setRefsLoading] = useState(false), [refsError,setRefsError] = useState("")
-  const readPending = useRef(true)
-  const resumeScheduler = useRef<ReturnType<typeof createResumeRefresh> | null>(null)
-  const load = useCallback(async () => { resumeScheduler.current?.cancel(); readPending.current = true; loadController.current?.abort(); const controller = new AbortController(); loadController.current = controller; setLoading(true); setLoadError(""); try { const response = await fetch(`/api/affiliations/${kind}?actorId=${encodeURIComponent(actorId)}`, { cache: "no-store", signal: controller.signal }), json = await response.json(); if (!response.ok || !Array.isArray(json.affiliations)) throw new Error("Les affiliations sont temporairement indisponibles."); if (!controller.signal.aborted) setItems(json.affiliations) } catch { if (!controller.signal.aborted) setLoadError("Les affiliations sont temporairement indisponibles.") } finally { if (!controller.signal.aborted) { readPending.current = false; setLoading(false) } } }, [kind, actorId])
+  const load = useCallback(async () => { loadController.current?.abort(); const controller = new AbortController(); loadController.current = controller; setLoading(true); setLoadError(""); try { const response = await fetch(`/api/affiliations/${kind}?actorId=${encodeURIComponent(actorId)}`, { cache: "no-store", signal: controller.signal }), json = await response.json(); if (!response.ok || !Array.isArray(json.affiliations)) throw new Error("Les affiliations sont temporairement indisponibles."); if (!controller.signal.aborted) setItems(json.affiliations) } catch { if (!controller.signal.aborted) setLoadError("Les affiliations sont temporairement indisponibles.") } finally { if (!controller.signal.aborted) setLoading(false) } }, [kind, actorId])
   const loadReferences = useCallback(async () => {
     refsController.current?.abort(); const controller = new AbortController(); refsController.current = controller
     setRefsLoading(true); setRefsError("")
@@ -45,20 +42,6 @@ export function AffiliationsPanel({ kind, actorId, onRead, deferReferences = fal
   useEffect(() => { if (canEdit !== undefined) { setFederal(canEdit); return } let canceled = false; void fetch("/api/auth/me").then(response => response.json()).then(me => { if (!canceled) setFederal(me?.user?.role === "federal") }).catch(() => { if (!canceled) setFederal(false) }); return () => { canceled = true } }, [canEdit])
   useEffect(() => { if (!deferReferences) void loadReferences(); return () => refsController.current?.abort() }, [deferReferences,loadReferences])
   useEffect(() => { onRead?.({ items: loading || loadError ? [] : items, status: loading ? "loading" : loadError ? "error" : "ready" }) }, [items,loading,loadError,onRead])
-  useEffect(() => {
-    const resume = createResumeRefresh(() => { void load() }, () => !!loadController.current && !loadController.current.signal.aborted && readPending.current)
-    resumeScheduler.current = resume
-    const refresh = () => { if (document.visibilityState === "visible") resume.signal() }
-    const refreshWhenVisible = () => { if (document.visibilityState === "visible") refresh() }
-    window.addEventListener("focus", refresh)
-    document.addEventListener("visibilitychange", refreshWhenVisible)
-    return () => {
-      resume.dispose()
-      if (resumeScheduler.current === resume) resumeScheduler.current = null
-      window.removeEventListener("focus", refresh)
-      document.removeEventListener("visibilitychange", refreshWhenVisible)
-    }
-  }, [load])
   const start = (item?: Item, readOnly = false) => { setEditing(item ?? null); setViewing(readOnly); setValues(item ? { ...blank(kind), ...item } : blank(kind)); setErrors({}); setOpen(true); if (deferReferences) void loadReferences() }
   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value, ...(key === "id_type_entite" ? { id_entite: "" } : {}) }))
   const submit = async (event: React.FormEvent) => { event.preventDefault(); if (viewing || guard.current || refsLoading || refsError) return; guard.current = true; setSaving(true); setErrors({}); try { const response = await fetch(`/api/affiliations/${kind}${editing ? `/${encodeURIComponent(editing.id)}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, actorId }) }), json = await response.json(); if (!response.ok) { setErrors({ ...json.error?.fields, _form: json.error?.message || json.error || "Enregistrement impossible." }); return } if(!json.affiliation?.id)throw Error("AFFILIATION_NON_CONFIRMEE"); setItems((current) => [json.affiliation, ...current.filter((item) => item.id !== json.affiliation.id)].sort((a, b) => b.date_debut.localeCompare(a.date_debut))); setOpen(false); if(kind==="athlete")await load(); toast({ title: json.affiliation.operationState==="EXISTANTE"?"Affiliation déjà enregistrée":editing ? "Affiliation modifiée" : "Affiliation créée", description: "Enregistrement confirmé." }) } catch { setErrors({ _form: "Service temporairement indisponible." }) } finally { guard.current = false; setSaving(false) } }

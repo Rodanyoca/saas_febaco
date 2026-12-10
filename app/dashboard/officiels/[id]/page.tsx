@@ -13,7 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Officiel, OfficielMandat } from "@/lib/models"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { AvatarUploadModal } from "@/components/dashboard/avatar-upload-modal"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ActorDetailTabs as Tabs, ActorDetailTabsContent as TabsContent } from "@/components/dashboard/actor-detail-tabs"
 import {
   Table,
   TableBody,
@@ -244,7 +245,7 @@ export default function OfficielDetailPage() {
           }}
         />
 
-        <Tabs defaultValue="general" className="gap-4">
+        <Tabs key={officiel.id} defaultValue="general" className="gap-4">
           <TabsList className="grid h-auto w-full grid-cols-3">
             <TabsTrigger value="general" className="w-full">Général</TabsTrigger>
             <TabsTrigger value="affiliation" className="w-full">Affiliations</TabsTrigger>

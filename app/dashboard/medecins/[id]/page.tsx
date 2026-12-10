@@ -13,7 +13,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import type { Medecin } from "@/lib/models"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { AvatarUploadModal } from "@/components/dashboard/avatar-upload-modal"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ActorDetailTabs as Tabs, ActorDetailTabsContent as TabsContent } from "@/components/dashboard/actor-detail-tabs"
 import { ArrowLeft, Camera, Contact, Fingerprint, Flag, Info } from "lucide-react"
 
 function initials(prenom?: string, nom?: string): string {
@@ -197,7 +198,7 @@ export default function MedecinDetailPage() {
           }}
         />
 
-        <Tabs defaultValue="general" className="gap-4">
+        <Tabs key={medecin.id} defaultValue="general" className="gap-4">
           <TabsList className="grid h-auto w-full grid-cols-3">
             <TabsTrigger value="general" className="w-full">Général</TabsTrigger>
             <TabsTrigger value="affiliation" className="w-full">Affiliations</TabsTrigger>
@@ -253,7 +254,7 @@ export default function MedecinDetailPage() {
           </TabsContent>
 
           <TabsContent value="affiliation">
-            <AffiliationsPanel kind="medecin" actorId={medecin.id} />
+            <AffiliationsPanel kind="medecin" actorId={medecin.id} deferReferences />
           </TabsContent>
           <TabsContent value="licences">
             <ActorLicenseHistoryTable actorId={medecin.id} typeId="TAC005" />

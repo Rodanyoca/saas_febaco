@@ -20,6 +20,7 @@ import {
   Trophy,
   Calendar,
   FileText,
+  Globe,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -64,6 +65,10 @@ const navigationEquipeNationale: NavItem[] = [
 const navigationAdministration: NavItem[] = [
   { name: "Activités", href: "/dashboard/activites", icon: Calendar },
   { name: "Documents", href: "/dashboard/documents", icon: FileText },
+]
+
+const navigationSiteWeb: NavItem[] = [
+  { name: "Site web", href: "/dashboard/site-web", icon: Globe, disabled: true },
 ]
 
 function NavLink({ item, collapsed, pathname }: { item: NavItem; collapsed: boolean; pathname: string }) {
@@ -161,6 +166,7 @@ export function Sidebar() {
   const [openLicences, setOpenLicences] = useState(true)
   const [openEquipeNationale, setOpenEquipeNationale] = useState(true)
   const [openAdministration, setOpenAdministration] = useState(true)
+  const [openSiteWeb, setOpenSiteWeb] = useState(true)
 
   return (
     <aside
@@ -270,6 +276,15 @@ export function Sidebar() {
             items={navigationAdministration}
             open={openAdministration}
             setOpen={setOpenAdministration}
+            collapsed={collapsed}
+            pathname={pathname}
+          />
+
+          <NavGroup
+            title="Site web"
+            items={navigationSiteWeb}
+            open={openSiteWeb}
+            setOpen={setOpenSiteWeb}
             collapsed={collapsed}
             pathname={pathname}
           />

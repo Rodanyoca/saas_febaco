@@ -1,0 +1,110 @@
+{
+  "results": [
+    {
+      "screen": "athletes",
+      "initial": 3,
+      "resumeExtra": 0,
+      "calls": [
+        "/api/auth/me",
+        "/api/athletes?view=table",
+        "/api/acteurs/referentiels?kind=athletes",
+        "/api/athletes?view=table",
+        "/api/athletes?view=table"
+      ]
+    },
+    {
+      "screen": "athlete",
+      "initial": 5,
+      "resumeExtra": 0,
+      "calls": [
+        "/api/athletes?id=0001",
+        "/api/auth/me",
+        "/api/affiliations/athlete?actorId=0001",
+        "/api/athlete-licences?athleteId=0001",
+        "/api/acteurs/referentiels?kind=athletes",
+        "/api/affiliations/referentiels",
+        "/api/affiliations/athlete",
+        "/api/affiliations/athlete?actorId=0001",
+        "/api/athlete-licences?athleteId=0001",
+        "/api/licences?view=options",
+        "/api/licences/eligibilite?mode=ATHLETE&id_saison=S&id_athlete=0001",
+        "/api/licences/renouveler",
+        "/api/athlete-licences?athleteId=0001"
+      ]
+    },
+    {
+      "screen": "coach",
+      "initial": 3,
+      "resumeExtra": 0,
+      "firstTabReads": 3,
+      "revisitExtra": 0,
+      "calls": [
+        "/api/coachs?id=0001",
+        "/api/auth/me",
+        "/api/acteurs/referentiels?kind=coachs",
+        "/api/affiliations/coach?actorId=0001",
+        "/api/auth/me",
+        "/api/actor-licences?type=TAC002&actorId=0001",
+        "/api/actor-licences?type=TAC002&actorId=0001",
+        "/api/actor-licences?type=TAC002&actorId=0001",
+        "/api/actor-licences?type=TAC002&actorId=0001"
+      ]
+    },
+    {
+      "screen": "medecin",
+      "initial": 3,
+      "resumeExtra": 0,
+      "firstTabReads": 3,
+      "revisitExtra": 0,
+      "calls": [
+        "/api/medecins?id=0001",
+        "/api/auth/me",
+        "/api/acteurs/referentiels?kind=medecins",
+        "/api/affiliations/medecin?actorId=0001",
+        "/api/auth/me",
+        "/api/actor-licences?type=TAC005&actorId=0001",
+        "/api/actor-licences?type=TAC005&actorId=0001",
+        "/api/actor-licences?type=TAC005&actorId=0001",
+        "/api/actor-licences?type=TAC005&actorId=0001"
+      ]
+    },
+    {
+      "screen": "officiel",
+      "initial": 4,
+      "resumeExtra": 0,
+      "firstTabReads": 4,
+      "revisitExtra": 0,
+      "calls": [
+        "/api/officiels?id=0001",
+        "/api/auth/me",
+        "/api/affiliations/officiel?actorId=0001",
+        "/api/acteurs/referentiels?kind=officiels",
+        "/api/affiliations/officiel?actorId=0001",
+        "/api/auth/me",
+        "/api/affiliations/referentiels",
+        "/api/actor-licences?type=TAC003&actorId=0001",
+        "/api/actor-licences?type=TAC003&actorId=0001",
+        "/api/actor-licences?type=TAC003&actorId=0001",
+        "/api/actor-licences?type=TAC003&actorId=0001"
+      ]
+    },
+    {
+      "screen": "arbitre",
+      "initial": 3,
+      "resumeExtra": 0,
+      "firstTabReads": 1,
+      "revisitExtra": 0,
+      "calls": [
+        "/api/arbitres?id=0001",
+        "/api/auth/me",
+        "/api/acteurs/referentiels?kind=arbitres",
+        "/api/actor-licences?type=TAC004&actorId=0001",
+        "/api/actor-licences?type=TAC004&actorId=0001",
+        "/api/actor-licences?type=TAC004&actorId=0001",
+        "/api/actor-licences?type=TAC004&actorId=0001"
+      ]
+    }
+  ],
+  "failures": [],
+  "errors": []
+}

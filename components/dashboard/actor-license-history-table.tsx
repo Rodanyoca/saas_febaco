@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { RefreshCw } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { StatusBadge } from "@/components/dashboard/status-badge"
@@ -11,26 +13,27 @@ export function ActorLicenseHistoryTable({ actorId, typeId }: { actorId: string;
   const [items, setItems] = useState<ActorLicenseView[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [revision, setRevision] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     let canceled = false
     setLoading(true); setItems([]); setError("")
     void (async () => {
       try {
-        const query = new URLSearchParams({ type: typeId, recherche: actorId })
+        const query = new URLSearchParams({ type: typeId, actorId })
         const response = await fetch(`/api/actor-licences?${query}`, { cache: "no-store", signal: controller.signal })
         const body = await response.json()
-        if (!response.ok) throw new Error(body.error?.message || "Lecture des licences impossible.")
+        if (!response.ok || !Array.isArray(body.licenses)) throw new Error(body.error?.message || "Lecture des licences impossible.")
         if (!canceled) setItems((body.licenses || []).filter((item: ActorLicenseView) => item.typeId === typeId && item.actorId === actorId))
       } catch (cause) {
         if (!canceled) setError(cause instanceof Error ? cause.message : "Lecture des licences impossible.")
       } finally { if (!canceled) setLoading(false) }
     })()
     return () => { canceled = true; controller.abort() }
-  }, [actorId, typeId])
+  }, [actorId, typeId, revision])
 
   return <Card>
-    <CardHeader><CardTitle>Historique des licences</CardTitle></CardHeader>
+    <CardHeader className="flex-row items-center justify-between"><CardTitle>Historique des licences</CardTitle><Button variant="outline" size="icon" disabled={loading} aria-label="Actualiser les licences" onClick={() => setRevision(value => value + 1)}><RefreshCw /></Button></CardHeader>
     <CardContent>
       {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
       <div className="overflow-x-auto rounded-lg border border-border">

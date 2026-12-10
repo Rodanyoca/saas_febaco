@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { AvatarUploadModal } from "@/components/dashboard/avatar-upload-modal"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ActorDetailTabs as Tabs, ActorDetailTabsContent as TabsContent } from "@/components/dashboard/actor-detail-tabs"
 import { Arbitre } from "@/lib/models"
 
 function initials(prenom?: string, nom?: string): string {
@@ -190,7 +191,7 @@ export default function ArbitreDetailPage() {
           }}
         />
 
-        <Tabs defaultValue="general" className="gap-4">
+        <Tabs key={arbitre.id} defaultValue="general" className="gap-4">
           <TabsList className="grid h-auto w-full grid-cols-2">
             <TabsTrigger value="general">Général</TabsTrigger>
             <TabsTrigger value="licences">Licences</TabsTrigger>

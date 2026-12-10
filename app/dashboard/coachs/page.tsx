@@ -9,9 +9,11 @@ import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
 import { Coach, getFilterOptions } from "@/lib/models"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { StatusBadge } from "@/components/dashboard/status-badge"
-import { ActorEditor } from "@/components/dashboard/actor-editor"
+import { ActorEditor, type ActorRecord } from "@/components/dashboard/actor-editor"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { compareLicenceNumbers } from "@/lib/current-season-domain"
+import { clearActorListCache, readActorListCache, writeActorListCache } from "@/lib/actor-list-cache"
+import { useActorEditAccess } from "@/hooks/use-actor-edit-access"
 
 const nameCollator = new Intl.Collator("fr", { sensitivity: "base" })
 
@@ -109,10 +111,20 @@ export default function CoachsPage() {
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const canEdit = useActorEditAccess()
 
   useEffect(() => {
     let canceled = false
     const controller = new AbortController()
+    const cacheKey = "/api/coachs"
+    if (revision > 0) clearActorListCache(cacheKey)
+    const cached = revision === 0 ? readActorListCache<Coach[]>(cacheKey) : undefined
+    if (cached) {
+      setCoachs(cached)
+      setError("")
+      setLoading(false)
+      return () => controller.abort()
+    }
     ;(async () => {
       try {
         setLoading(true); setError("")
@@ -125,13 +137,13 @@ export default function CoachsPage() {
           const normalizeSexe = actorSexLabel
 
           const raw = Array.isArray(json?.coachs) ? (json.coachs as Coach[]) : []
-          setCoachs(
-            raw.map((coach) => ({
+          const cleaned = raw.map((coach) => ({
               ...coach,
               sexe: normalizeSexe(coach.sexe),
               statut: normalize(coach.statut),
             }))
-          )
+          setCoachs(cleaned)
+          writeActorListCache(cacheKey, cleaned)
         }
       } catch (cause) {
         if (!canceled) { setCoachs([]); setError(cause instanceof Error ? cause.message : "Lecture impossible.") }
@@ -179,12 +191,12 @@ export default function CoachsPage() {
       <div className="min-w-0 flex-1 p-4 sm:p-6">
         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des coachs et des licences…</p> : null}
         {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
-        <div className="mb-4 flex justify-end"><ActorEditor kind="coachs" onSaved={() => setRevision(value => value + 1)} /></div>
+        <div className="mb-4 flex justify-end"><ActorEditor kind="coachs" canEdit={canEdit} onSaved={() => setRevision(value => value + 1)} /></div>
         <div hidden={loading||!!error}><DataTable
           data={sortedCoachs}
           showFilterLabels
           toolbarControls={<div className="space-y-1.5"><label htmlFor="coach-sort" className="text-sm font-medium">Trier par</label><Select value={sort} onValueChange={setSort}><SelectTrigger id="coach-sort" className="w-[240px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="name">Nom complet</SelectItem><SelectItem value="licence-asc">Licence : ordre croissant</SelectItem><SelectItem value="licence-desc">Licence : ordre décroissant</SelectItem></SelectContent></Select></div>}
-          renderMobileCard={item => <ActorMobileCard actor={item} kind="coachs" />}
+          renderMobileCard={item => <ActorMobileCard actor={item} kind="coachs" editAction={<ActorEditor kind="coachs" canEdit={canEdit} actor={item as unknown as ActorRecord} iconOnly onSaved={() => setRevision(value => value + 1)} />} />}
           columns={columns}
           filters={filters}
           tableClassName="table-fixed"
@@ -193,6 +205,7 @@ export default function CoachsPage() {
           searchableKeys={["licenceDisplay", "nomComplet", "sexe", "niveau", "nationalite", "idNational", "idFiba", "statut"]}
           detailHref={(item) => `/dashboard/coachs/${encodeURIComponent(item.id || item.__key || "")}`}
           idKey="__key"
+          renderActions={item => <ActorEditor kind="coachs" canEdit={canEdit} actor={item as unknown as ActorRecord} iconOnly onSaved={() => setRevision(value => value + 1)} />}
         /></div>
       </div>
     </div>

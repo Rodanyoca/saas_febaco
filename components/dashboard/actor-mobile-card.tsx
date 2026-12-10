@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { StatusBadge } from "@/components/dashboard/status-badge"
 import { actorAge, actorSexLabel } from "@/lib/actor-presentation"
@@ -8,7 +9,7 @@ import type { ActorKind } from "@/lib/actors"
 
 type CardActor = { id: string; nomComplet?: string; nom_complet?: string; prenom?: string; nom?: string; avatarUrl?: string; statut: string; sexe?: string; dateNaissance?: string; licenceDisplay?: string; licenceAmbiguous?: boolean; idNational?: string; idFiba?: string; role?: string; niveau?: string; grade?: string; specialite?: string }
 
-export function ActorMobileCard({ actor, kind }: { actor: CardActor; kind: ActorKind }) {
+export function ActorMobileCard({ actor, kind, editAction }: { actor: CardActor; kind: ActorKind; editAction?: ReactNode }) {
   const name = actor.nomComplet || actor.nom_complet || [actor.prenom, actor.nom].filter(Boolean).join(" ") || actor.id
   const age = actorAge(actor.dateNaissance)
   return <div className="rounded-xl border bg-card p-4">
@@ -23,6 +24,9 @@ export function ActorMobileCard({ actor, kind }: { actor: CardActor; kind: Actor
       {kind === "coachs" || kind === "arbitres" || kind === "medecins" ? <div><dt className="text-muted-foreground">{kind === "coachs" ? "Niveau" : kind === "arbitres" ? "Grade" : "Spécialité"}</dt><dd className="break-words">{(kind === "coachs" ? actor.niveau : kind === "arbitres" ? actor.grade : actor.specialite) || "Non renseigné"}</dd></div> : null}
       {kind !== "autres" ? <><div><dt className="text-muted-foreground">ID national</dt><dd className="break-all">{actor.idNational || "Non renseigné"}</dd></div><div><dt className="text-muted-foreground">ID international</dt><dd className="break-all">{actor.idFiba || "Non renseigné"}</dd></div></> : null}
     </dl>
-    <Link className="mt-4 block rounded-md border px-3 py-2 text-center text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring" href={`/dashboard/${kind}/${encodeURIComponent(actor.id)}`}>Voir la fiche</Link>
+    <div className="mt-4 flex gap-2">
+      <Link className="min-w-0 flex-1 rounded-md border px-3 py-2 text-center text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring" href={`/dashboard/${kind}/${encodeURIComponent(actor.id)}`}>Voir la fiche</Link>
+      {editAction}
+    </div>
   </div>
 }

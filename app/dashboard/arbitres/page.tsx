@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Header } from "@/components/dashboard/header"
 import { DataTable, Column, Filter } from "@/components/dashboard/data-table"
 import { StatusBadge } from "@/components/dashboard/status-badge"
-import { ActorEditor } from "@/components/dashboard/actor-editor"
+import { ActorEditor, type ActorRecord } from "@/components/dashboard/actor-editor"
 import { Arbitre, getFilterOptions } from "@/lib/models"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { clearActorListCache, readActorListCache, writeActorListCache } from "@/lib/actor-list-cache"
+import { useActorEditAccess } from "@/hooks/use-actor-edit-access"
 
 function initials(prenom?: string, nom?: string): string {
   const p = String(prenom ?? "").trim()
@@ -90,10 +92,20 @@ export default function ArbitresPage() {
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const canEdit = useActorEditAccess()
 
   useEffect(() => {
     let canceled = false
     const controller = new AbortController()
+    const cacheKey = "/api/arbitres"
+    if (revision > 0) clearActorListCache(cacheKey)
+    const cached = revision === 0 ? readActorListCache<Arbitre[]>(cacheKey) : undefined
+    if (cached) {
+      setArbitres(cached)
+      setError("")
+      setLoading(false)
+      return () => controller.abort()
+    }
     ;(async () => {
       try {
         setLoading(true); setError("")
@@ -105,13 +117,13 @@ export default function ArbitresPage() {
           const normalizeSexe = actorSexLabel
 
           const raw = Array.isArray(json?.arbitres) ? (json.arbitres as Arbitre[]) : []
-          setArbitres(
-            raw.map((arbitre) => ({
+          const cleaned = raw.map((arbitre) => ({
               ...arbitre,
               sexe: normalizeSexe(arbitre.sexe),
               statut: normalize(arbitre.statut),
             }))
-          )
+          setArbitres(cleaned)
+          writeActorListCache(cacheKey, cleaned)
         }
       } catch (cause) {
         if (!canceled) { setArbitres([]); setError(cause instanceof Error ? cause.message : "Lecture impossible.") }
@@ -157,11 +169,11 @@ export default function ArbitresPage() {
       <div className="min-w-0 flex-1 p-4 sm:p-6">
         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">Chargement des arbitres et des licences…</p> : null}
         {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
-        <div className="mb-4 flex justify-end"><ActorEditor kind="arbitres" onSaved={() => setRevision(value => value + 1)} /></div>
+        <div className="mb-4 flex justify-end"><ActorEditor kind="arbitres" canEdit={canEdit} onSaved={() => setRevision(value => value + 1)} /></div>
         <div hidden={loading||!!error}><DataTable
           data={arbitres}
           showFilterLabels
-          renderMobileCard={item => <ActorMobileCard actor={item} kind="arbitres" />}
+          renderMobileCard={item => <ActorMobileCard actor={item} kind="arbitres" editAction={<ActorEditor kind="arbitres" canEdit={canEdit} actor={item as unknown as ActorRecord} iconOnly onSaved={() => setRevision(value => value + 1)} />} />}
           columns={columns}
           filters={filters}
           tableClassName="table-fixed"
@@ -170,6 +182,7 @@ export default function ArbitresPage() {
           searchableKeys={["licenceDisplay", "nomComplet", "sexe", "grade", "idNational", "idFiba", "statut"]}
           detailHref={(item) => `/dashboard/arbitres/${encodeURIComponent(item.id || item.__key || "")}`}
           idKey="__key"
+          renderActions={item => <ActorEditor kind="arbitres" canEdit={canEdit} actor={item as unknown as ActorRecord} iconOnly onSaved={() => setRevision(value => value + 1)} />}
         /></div>
       </div>
     </div>

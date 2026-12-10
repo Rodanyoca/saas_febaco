@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import { createResumeRefresh } from "@/lib/resume-refresh"
+import { useEffect, useMemo, useState } from "react"
+import { RefreshCw } from "lucide-react"
 import { actorAge as calcAge, actorNameCollator, actorSexLabel } from "@/lib/actor-presentation"
 import { ActorMobileCard } from "@/components/dashboard/actor-mobile-card"
 import { Button } from "@/components/ui/button"
@@ -11,9 +11,11 @@ import { getFilterOptions } from "@/lib/models"
 import type { AthleteTableRow } from "@/lib/athlete-table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { StatusBadge } from "@/components/dashboard/status-badge"
-import { ActorEditor } from "@/components/dashboard/actor-editor"
+import { ActorEditor, type ActorRecord } from "@/components/dashboard/actor-editor"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { compareLicenceNumbers, type SeasonOption } from "@/lib/current-season-domain"
+import { clearActorListCache, readActorListCache, writeActorListCache } from "@/lib/actor-list-cache"
+import { useActorEditAccess } from "@/hooks/use-actor-edit-access"
 
 function initials(prenom?: string, nom?: string): string {
   const p = String(prenom ?? "").trim()
@@ -99,14 +101,22 @@ export default function AthletesPage() {
   const [sort, setSort] = useState("name")
   const [revision, setRevision] = useState(0)
   const [hasRead, setHasRead] = useState(false)
-  const readPending = useRef(true)
-  const resumeScheduler = useRef<ReturnType<typeof createResumeRefresh> | null>(null)
+  const canEdit = useActorEditAccess()
 
   useEffect(() => {
     let canceled = false
     const controller = new AbortController()
-    resumeScheduler.current?.cancel()
-    readPending.current = true
+    const cacheKey = "/api/athletes?view=table"
+    if (revision > 0) clearActorListCache(cacheKey)
+    const cached = revision === 0 ? readActorListCache<{ athletes: AthleteTableRow[]; season: SeasonOption | null }>(cacheKey) : undefined
+    if (cached) {
+      setAthletes(cached.athletes)
+      setSeason(cached.season)
+      setHasRead(true)
+      setError("")
+      setLoading(false)
+      return () => controller.abort()
+    }
     ;(async () => {
       try {
         setLoading(true); setError("")
@@ -126,12 +136,14 @@ export default function AthletesPage() {
             return next
           })
 
+          const currentSeason = json.currentSeason || null
           setAthletes(cleaned)
-          setSeason(json.currentSeason || null)
+          setSeason(currentSeason)
+          writeActorListCache(cacheKey, { athletes: cleaned, season: currentSeason })
         }
       } catch (cause) {
         if (!canceled) { setAthletes([]); setError(cause instanceof Error ? cause.message : "Lecture impossible.") }
-      } finally { if (!canceled) { readPending.current = false; setHasRead(true); setLoading(false) } }
+      } finally { if (!canceled) { setHasRead(true); setLoading(false) } }
     })()
 
     return () => {
@@ -141,17 +153,11 @@ export default function AthletesPage() {
   }, [revision])
 
   useEffect(() => {
-    const resume = createResumeRefresh(() => { readPending.current = true; setRevision(value => value + 1) }, () => readPending.current)
-    resumeScheduler.current = resume
-    const refresh = () => { resume.cancel(); readPending.current = true; setRevision(value => value + 1) }
-    const visible = () => { if (document.visibilityState === "visible") resume.signal() }
-    const focus = () => { if (document.visibilityState === "visible") resume.signal() }
-    window.addEventListener("focus", focus)
+    const refresh = () => setRevision(value => value + 1)
     window.addEventListener("febaco:season-changed", refresh)
-    document.addEventListener("visibilitychange", visible)
     const channel = "BroadcastChannel" in window ? new BroadcastChannel("febaco-season") : null
     if (channel) channel.onmessage = refresh
-    return () => { resume.dispose(); if (resumeScheduler.current === resume) resumeScheduler.current = null; window.removeEventListener("focus", focus); window.removeEventListener("febaco:season-changed", refresh); document.removeEventListener("visibilitychange", visible); channel?.close() }
+    return () => { window.removeEventListener("febaco:season-changed", refresh); channel?.close() }
   }, [])
 
   const sortedAthletes = useMemo(() => [...athletes].sort((a, b) => sort === "name"
@@ -185,8 +191,9 @@ export default function AthletesPage() {
         {!loading && !error && !season ? <div role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">Aucune saison courante n’est définie. Demandez à un administrateur autorisé de la configurer dans Paramètres. Les cellules Licence restent vides.</div> : null}
         {error ? <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>Lecture temporairement indisponible.</p><Button variant="outline" onClick={()=>setRevision(value=>value+1)}>Réessayer</Button></div> : null}
         {loading ? <p role="status" className="mb-4 text-sm text-muted-foreground">{hasRead ? "Actualisation des athlètes et des licences…" : "Chargement des athlètes et des licences…"}</p> : null}
-        <div className="mb-4 flex justify-end">
-          <ActorEditor kind="athletes" buttonLabel="Créer un athlète" onSaved={() => setRevision(value => value + 1)} />
+        <div className="mb-4 flex justify-end gap-2">
+          <Button variant="outline" size="icon" aria-label="Actualiser les athlètes" disabled={loading} onClick={() => setRevision(value => value + 1)}><RefreshCw /></Button>
+          <ActorEditor kind="athletes" canEdit={canEdit} buttonLabel="Créer un athlète" onSaved={() => setRevision(value => value + 1)} />
         </div>
         <div hidden={loading||!!error}><DataTable
           data={sortedAthletes}
@@ -201,7 +208,8 @@ export default function AthletesPage() {
           searchableKeys={["id", "licenceDisplay", "nomComplet", "sexe", "dateNaissance", "idNational", "idFiba", "statut"]}
           detailHref={(item) => `/dashboard/athletes/${encodeURIComponent(item.id || item.__key || "")}`}
           idKey="__key"
-          renderMobileCard={item => <ActorMobileCard actor={item} kind="athletes" />}
+          renderActions={item => <ActorEditor kind="athletes" canEdit={canEdit} actor={item as unknown as ActorRecord} iconOnly onSaved={() => setRevision(value => value + 1)} />}
+          renderMobileCard={item => <ActorMobileCard actor={item} kind="athletes" editAction={<ActorEditor kind="athletes" canEdit={canEdit} actor={item as unknown as ActorRecord} iconOnly onSaved={() => setRevision(value => value + 1)} />} />}
         /></div>
       </div>
     </div>

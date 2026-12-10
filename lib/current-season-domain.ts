@@ -56,9 +56,11 @@ export function currentSeasonLicenceIndex(rows: SheetRow[], seasonId: string): M
 }
 
 export const missingSeasonLicence: AthleteSeasonLicence = { licenceNumero: "", licenceDisplay: "", licenceState: "MISSING" }
+const licenceNumberCollator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" })
+const licenceNameCollator = new Intl.Collator("fr", { sensitivity: "base" })
 export function compareLicenceNumbers(a: { licenceNumero?: string; nomComplet?: string; id: string }, b: { licenceNumero?: string; nomComplet?: string; id: string }, direction: "asc" | "desc" = "asc") {
   const left = clean(a.licenceNumero), right = clean(b.licenceNumero)
   if (!left || !right) { if (left) return -1; if (right) return 1 }
-  const comparison = left.localeCompare(right, "fr", { numeric: true, sensitivity: "base" })
-  return (direction === "desc" ? -comparison : comparison) || clean(a.nomComplet).localeCompare(clean(b.nomComplet), "fr", { sensitivity: "base" }) || a.id.localeCompare(b.id)
+  const comparison = licenceNumberCollator.compare(left, right)
+  return (direction === "desc" ? -comparison : comparison) || licenceNameCollator.compare(clean(a.nomComplet), clean(b.nomComplet)) || a.id.localeCompare(b.id)
 }

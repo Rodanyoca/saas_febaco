@@ -14,7 +14,8 @@ import { StatusBadge } from "@/components/dashboard/status-badge"
 import { ActorEditor } from "@/components/dashboard/actor-editor"
 import { AffiliationsPanel } from "@/components/dashboard/affiliations-panel"
 import { CoachLicensesPanel } from "@/components/dashboard/coach-licenses-panel"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ActorDetailTabs as Tabs, ActorDetailTabsContent as TabsContent } from "@/components/dashboard/actor-detail-tabs"
 import type { Coach } from "@/lib/models"
 
 function initials(prenom?: string, nom?: string): string {
@@ -198,7 +199,7 @@ export default function CoachDetailPage() {
           }}
         />
 
-        <Tabs defaultValue="general" className="gap-4">
+        <Tabs key={coach.id} defaultValue="general" className="gap-4">
           <TabsList className="grid h-auto w-full grid-cols-3">
             <TabsTrigger value="general" className="w-full">
               Général
@@ -254,7 +255,7 @@ export default function CoachDetailPage() {
           </TabsContent>
 
           <TabsContent value="affiliation">
-            <AffiliationsPanel kind="coach" actorId={coach.id} />
+            <AffiliationsPanel kind="coach" actorId={coach.id} deferReferences />
 
           </TabsContent>
           <TabsContent value="licences">

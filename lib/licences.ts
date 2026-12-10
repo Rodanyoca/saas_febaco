@@ -4,6 +4,8 @@ import { kinshasaDay } from "@/lib/athlete-profile-presentation";
 import { appendSheetRowsAtomically, readSheetRows, upsertSheetRowsAtomically, type SheetRow } from "@/lib/google-sheets";
 
 const clean = (value: unknown) => String(value ?? "").trim();
+const seasonCollator = new Intl.Collator("fr", { numeric: true });
+const nameCollator = new Intl.Collator("fr");
 function activeAffiliation(row: SheetRow, today = kinshasaDay()) {
   try {
     const start = formatDateForSheet(clean(row.date_debut)), end = formatDateForSheet(clean(row.date_fin));
@@ -72,14 +74,21 @@ function view(row: SheetRow, maps: ReturnType<typeof indexes>, today?: string) {
 
 export async function listAthleteLicences(filters: Filters, scope: AccessScope, deps: Dependencies = defaults) {
   const data = await load(deps), maps = indexes(data), search = clean(filters.search).toLocaleLowerCase("fr"), today = kinshasaDay();
-  const licences = data.licences.filter((row) => !filters.athleteId || clean(row.id_athlete) === filters.athleteId).map((row) => view(row, maps, today)).filter((item) => allowed(scope, item)).filter((item) => !filters.seasonId || item.seasonId === filters.seasonId).filter((item) => !filters.teamId || item.equipeId === filters.teamId).filter((item) => !filters.statusId || item.statusId === filters.statusId).filter((item) => !search || `${item.athleteNom} ${item.athleteId} ${item.numero}`.toLocaleLowerCase("fr").includes(search)).sort((a, b) => b.saison.localeCompare(a.saison, "fr", { numeric: true }) || b.dateDelivrance.localeCompare(a.dateDelivrance) || a.athleteNom.localeCompare(b.athleteNom, "fr"));
+  const licences = data.licences.filter((row) => !filters.athleteId || clean(row.id_athlete) === filters.athleteId).map((row) => view(row, maps, today)).filter((item) => allowed(scope, item)).filter((item) => !filters.seasonId || item.seasonId === filters.seasonId).filter((item) => !filters.teamId || item.equipeId === filters.teamId).filter((item) => !filters.statusId || item.statusId === filters.statusId).filter((item) => !search || `${item.athleteNom} ${item.athleteId} ${item.numero}`.toLocaleLowerCase("fr").includes(search)).sort((a, b) => seasonCollator.compare(b.saison, a.saison) || b.dateDelivrance.localeCompare(a.dateDelivrance) || nameCollator.compare(a.athleteNom, b.athleteNom));
   const teams = data.teams.map((team) => { const club = maps.clubs.get(clean(team.id_club)), entente = maps.ententes.get(clean(club?.id_entente)), ligueId = clean(entente?.id_ligue) || clean(club?.id_ligue_historique); return { id: clean(team.id_equipe), label: clean(team.nom_equipe) || clean(team.id_equipe), clubId: clean(club?.id_club), clubLabel: clean(club?.nom_club), ententeId: clean(club?.id_entente), ententeLabel: clean(entente?.nom_entente), ligueId, ligueLabel: clean(maps.ligues.get(ligueId)?.nom_ligue) }; }).filter((team) => team.id && allowed(scope, team));
   const clubs = data.clubs.map(club=>{const entente=maps.ententes.get(clean(club.id_entente)),ligueId=clean(entente?.id_ligue)||clean(club.id_ligue_historique);return {id:clean(club.id_club),label:clean(club.nom_club),ententeId:clean(club.id_entente),ententeLabel:clean(entente?.nom_entente),ligueId,ligueLabel:clean(maps.ligues.get(ligueId)?.nom_ligue)}}).filter(club=>club.id&&allowed(scope,club));
   const unique = [...new Map(licences.map((item) => [`${item.athleteId}:${item.seasonId}`, item])).values()];
   const summarize = (rows: typeof unique) => ({ total: rows.length, hommes: rows.filter((item) => item.sexId === "SEX001").length, femmes: rows.filter((item) => item.sexId === "SEX002").length, actives: rows.filter((item) => item.valid).length, nonActives: rows.filter((item) => !item.valid).length });
   const summary = summarize(unique);
-  const teamSummary = teams.map((team) => ({ ...team, ...summarize(unique.filter((item) => item.equipeId === team.id)) })).filter((item) => item.total > 0);
-  return { licences, summary, teamSummary, references: { clubs, seasons: [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true })), statuses: [...maps.statuses].map(([id, label]) => ({ id, label })), teams, athletes: [] } };
+  const teamCounts = new Map<string, ReturnType<typeof summarize>>();
+  for (const item of unique) {
+    const counts = teamCounts.get(item.equipeId) || {total:0,hommes:0,femmes:0,actives:0,nonActives:0};
+    counts.total++; if(item.sexId === "SEX001")counts.hommes++; if(item.sexId === "SEX002")counts.femmes++;
+    if(item.valid)counts.actives++;else counts.nonActives++;
+    teamCounts.set(item.equipeId,counts);
+  }
+  const teamSummary = teams.filter(team => teamCounts.has(team.id)).map(team => ({...team,...teamCounts.get(team.id)!}));
+  return { licences, summary, teamSummary, references: { clubs, seasons: [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => seasonCollator.compare(b.label, a.label)), statuses: [...maps.statuses].map(([id, label]) => ({ id, label })), teams, athletes: [] } };
 }
 
 export async function athleteLicenceOptions(deps: Dependencies = defaults) {
@@ -91,7 +100,12 @@ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Depend
   const data = await load(deps), maps = indexes(data), today = kinshasaDay();
   const clubs = data.clubs.map(club=>{const entente=maps.ententes.get(clean(club.id_entente)),ligueId=clean(entente?.id_ligue)||clean(club.id_ligue_historique);return {id:clean(club.id_club),label:clean(club.nom_club),ententeId:clean(club.id_entente),ententeLabel:clean(entente?.nom_entente),ligueId,ligueLabel:clean(maps.ligues.get(ligueId)?.nom_ligue)}}).filter(club=>club.id&&allowed(scope,club));
   const clubIds = new Set(clubs.map(club => club.id));
-  const rows: Array<{ athleteId: string; seasonId: string; clubId: string; sexId: string; valid: boolean; saison: string; dateDelivrance: string }> = [];
+  const rows: Array<{ athleteId: string; seasonId: string; clubId: string; sexId: string; valid: boolean; saison: string; dateDelivrance: string; athleteNom: string }> = [];
+  const affiliationValidity = new Map<SheetRow, boolean>();
+  const isActive = (affiliation: SheetRow) => {
+    if (!affiliationValidity.has(affiliation)) affiliationValidity.set(affiliation, activeAffiliation(affiliation, today));
+    return affiliationValidity.get(affiliation)!;
+  };
   let unresolved = 0;
   // Records, not holders or lifelong numbers. Aggregate only after authorisation.
   const kpiSeasons = new Map<string, {seasonId:string;total:number;hommes:number;femmes:number;actives:number;nonActives:number}>();
@@ -106,14 +120,13 @@ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Depend
     if (sex === "SEX002") kpi.femmes++;
     if (clean(licence.id_statut_licence) === "STL001") kpi.actives++; else kpi.nonActives++;
     kpiSeasons.set(seasonId, kpi);
-    rows.push({ athleteId, seasonId, clubId: place.clubId, sexId: clean(maps.athletes.get(athleteId)?.id_sexe), valid: clean(licence.id_statut_licence) === "STL001" && clean(affiliation.id_athlete) === athleteId && activeAffiliation(affiliation, today), saison: maps.seasons.get(seasonId) || seasonId, dateDelivrance: clean(licence.date_delivrance) });
+    rows.push({ athleteId, seasonId, clubId: place.clubId, sexId: clean(maps.athletes.get(athleteId)?.id_sexe), valid: clean(licence.id_statut_licence) === "STL001" && clean(affiliation.id_athlete) === athleteId && isActive(affiliation), saison: maps.seasons.get(seasonId) || seasonId, dateDelivrance: clean(licence.date_delivrance), athleteNom: clean(maps.athletes.get(athleteId)?.nom_complet) || athleteId });
     // Count unresolved licences before deduplication, as in the full reader.
     if (!clubIds.has(place.clubId)) unresolved++;
   }
   // Preserve the full reader's priority and stable ties: they select the first
   // licence per athlete/season and determine the order of the output groups.
-  const seasonCollator = new Intl.Collator("fr", { numeric: true }), nameCollator = new Intl.Collator("fr");
-  rows.sort((a, b) => seasonCollator.compare(b.saison, a.saison) || b.dateDelivrance.localeCompare(a.dateDelivrance) || nameCollator.compare(clean(maps.athletes.get(a.athleteId)?.nom_complet) || a.athleteId, clean(maps.athletes.get(b.athleteId)?.nom_complet) || b.athleteId));
+  rows.sort((a, b) => seasonCollator.compare(b.saison, a.saison) || b.dateDelivrance.localeCompare(a.dateDelivrance) || nameCollator.compare(a.athleteNom, b.athleteNom));
   const groups = new Map<string, {clubId:string;seasonId:string;total:number;hommes:number;femmes:number;actives:number;nonActives:number}>();
   const seen = new Set<string>();
   for (const row of rows) {
@@ -126,7 +139,7 @@ export async function athleteLicenceClubSummary(scope: AccessScope, deps: Depend
     if(row.valid)group.actives++;else group.nonActives++;
     groups.set(key,group);
   }
-  const seasons = [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => b.label.localeCompare(a.label, "fr", { numeric: true }));
+  const seasons = [...maps.seasons].map(([id, label]) => ({ id, label })).sort((a, b) => seasonCollator.compare(b.label, a.label));
   for (const seasonId of kpiSeasons.keys()) if (seasonId && !seasons.some(s => s.id === seasonId)) seasons.push({id:seasonId,label:`Saison non référencée (${seasonId})`});
   return {clubs,seasons,summary:[...groups.values()],unresolved,kpiSeasons:[...kpiSeasons.values()]};
 }

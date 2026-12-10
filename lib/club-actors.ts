@@ -69,8 +69,9 @@ export async function loadClubActors(clubId: string, teams: { id: string }[], so
           result.groups.coachs.length ? source.batch({ block: "referentiel", sheets: ["STATUT_LICENCE"] }) : Promise.resolve({ STATUT_LICENCE: [] }),
           result.groups.athletes.length ? source.season() : Promise.resolve(null),
         ])
-        const athleteIndex = currentSeasonLicenceIndex(licences.ATHLETE_LICENCES || [], season?.currentSeasonId || "")
-        const coachIndex = coachLicenceIndex(licences.ACTEURS_LICENCES || [], statuses.STATUT_LICENCE || [], today)
+        const athleteIds = new Set(result.groups.athletes.map(actor => actor.id)), coachIds = new Set(result.groups.coachs.map(actor => actor.id))
+        const athleteIndex = currentSeasonLicenceIndex((licences.ATHLETE_LICENCES || []).filter(row => athleteIds.has(text(row.id_athlete))), season?.currentSeasonId || "")
+        const coachIndex = coachLicenceIndex((licences.ACTEURS_LICENCES || []).filter(row => text(row.id_type_acteur) === "TAC002" && coachIds.has(text(row.id_acteur))), statuses.STATUT_LICENCE || [], today)
         for (const actor of result.groups.athletes) actor.licence = athleteIndex.get(actor.id)?.licenceDisplay || "—"
         for (const actor of result.groups.coachs) { const licence = coachIndex.get(actor.id); actor.licence = licence?.licenceAmbiguous ? "Licence ambiguë" : licence?.licenceDisplay || "—" }
       } catch { result.licencesAvailable = false; for (const actor of [...result.groups.athletes,...result.groups.coachs]) actor.licence = "Indisponible" }

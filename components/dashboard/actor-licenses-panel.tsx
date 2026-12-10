@@ -15,7 +15,7 @@ export function ActorLicensesPanel({ actorId, typeId }: { actorId: string; typeI
   const load = useCallback(async () => {
     setLoading(true); setError("")
     try {
-      const query = new URLSearchParams({ type: typeId, recherche: actorId })
+      const query = new URLSearchParams({ type: typeId, actorId })
       const response = await fetch(`/api/actor-licences?${query}`, { cache: "no-store" })
       const payload = await response.json()
       if (!response.ok) throw new Error(payload?.error?.message || "Lecture impossible.")
