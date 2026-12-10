@@ -12,8 +12,7 @@ import type { AthleteTableRow } from "@/lib/athlete-table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { StatusBadge } from "@/components/dashboard/status-badge"
 import { ActorEditor, type ActorRecord } from "@/components/dashboard/actor-editor"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { compareLicenceNumbers, type SeasonOption } from "@/lib/current-season-domain"
+import type { SeasonOption } from "@/lib/current-season-domain"
 import { clearActorListCache, readActorListCache, writeActorListCache } from "@/lib/actor-list-cache"
 import { useActorEditAccess } from "@/hooks/use-actor-edit-access"
 
@@ -98,7 +97,6 @@ export default function AthletesPage() {
   const [filterValues, setFilterValues] = useState<Record<string, string>>({})
   const [season, setSeason] = useState<SeasonOption | null>(null)
   const [loading, setLoading] = useState(true), [error, setError] = useState("")
-  const [sort, setSort] = useState("name")
   const [revision, setRevision] = useState(0)
   const [hasRead, setHasRead] = useState(false)
   const canEdit = useActorEditAccess()
@@ -160,9 +158,8 @@ export default function AthletesPage() {
     return () => { window.removeEventListener("febaco:season-changed", refresh); channel?.close() }
   }, [])
 
-  const sortedAthletes = useMemo(() => [...athletes].sort((a, b) => sort === "name"
-    ? actorNameCollator.compare(a.nomComplet || "", b.nomComplet || "")
-    : compareLicenceNumbers(a, b, sort === "licence-desc" ? "desc" : "asc")), [athletes, sort])
+  const sortedAthletes = useMemo(() => [...athletes].sort((a, b) =>
+    actorNameCollator.compare(a.nomComplet || "", b.nomComplet || "")), [athletes])
 
   const filters: Filter[] = useMemo(() => {
     return [
@@ -198,7 +195,6 @@ export default function AthletesPage() {
         <div hidden={loading||!!error}><DataTable
           data={sortedAthletes}
           showFilterLabels
-          toolbarControls={<div className="space-y-1.5"><label htmlFor="athlete-sort" className="text-sm font-medium">Trier par</label><Select value={sort} onValueChange={setSort}><SelectTrigger id="athlete-sort" aria-label="Trier les athlètes" className="w-[240px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="name">Nom complet</SelectItem><SelectItem value="licence-asc">Licence : ordre croissant</SelectItem><SelectItem value="licence-desc">Licence : ordre décroissant</SelectItem></SelectContent></Select></div>}
           columns={columns}
           filters={filters}
           filterValues={filterValues}
